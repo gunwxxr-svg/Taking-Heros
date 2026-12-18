@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Talking Heros</string>
+    <string name="company_name">X LLC</string>
+    <string name="tagline">Interactive 3D Voice Hero</string>
+    <string name="copyright_notice">© 2026 X LLC. All rights reserved.</string>
+    <string name="gallery_title">My Hero Videos</string>
+    <string name="mic_listening">Mic Ready</string>
+    <string name="mic_disabled">Tap for Mic</string>
+    <string name="mic_permission_rationale">Microphone permission lets your hero listen and repeat everything you say in a funny voice.</string>
+    <string name="recording_started">Recording video…</string>
+    <string name="recording_saved">Video saved to My Hero Videos</string>
+    <string name="recording_failed">Could not record video on this device</string>
+    <string name="no_videos_yet">No recorded videos yet.\nTap the orange camera button to record!</string>
+    <string name="share_video_title">Share Talking Heros Video</string>
+    <string name="share_video_text">Check out my clip from Talking Heros by X LLC!</string>
+    <string name="about_how_to_play">• Speak near the microphone and Chai Wala repeats it in a funny voice.\n• Pet or swipe his head or belly to make him happy.\n• Tap his head, belly, or feet for funny reactions (3 head pokes = knockout!).\n• Tap Food, Gas, or Scratch buttons for special animations.\n• Tap Record to save and share MP4 clips.</string>
+    <string name="info_privacy">Talking Heros processes microphone audio locally on your device solely to play back your funny voice in real time. No audio is uploaded or shared without you tapping Share.</string>
+    <string name="close">Close</string>
+    <string name="share">Share</string>
+    <string name="save_to_gallery">Save</string>
+    <string name="delete">Delete</string>
+    <string name="play">Play</string>
+    <string name="saved_to_device_movies">Saved to Movies/Talking Heros</string>
+</resources>

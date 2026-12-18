@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="th_bg_dark">#161B2E</color>
+    <color name="th_surface">#232B45</color>
+    <color name="th_accent">#F59E0B</color>
+    <color name="th_accent_dark">#D97706</color>
+    <color name="th_text_primary">#FFFFFF</color>
+    <color name="th_text_secondary">#CBD5E1</color>
+    <color name="th_pill_bg">#88121626</color>
+    <color name="th_rec_red">#EF4444</color>
+</resources>
