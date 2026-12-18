@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="infoWebBigButtonsPaddingTopBottom">0.0dp</dimen>
+    <dimen name="news_buttons_margin_bottom">60.0dp</dimen>
+    <dimen name="news_image_width_height">170.0dp</dimen>
+    <dimen name="news_margin_padding">10.0dp</dimen>
+    <dimen name="picker_buttons_container_margin_bottom">42.0dp</dimen>
+    <dimen name="promo_button_margin_bottom">20.0dp</dimen>
+    <dimen name="promo_imgs_height">240.0dp</dimen>
+    <dimen name="promo_imgs_margin_top">20.0dp</dimen>
+    <dimen name="promo_imgs_width">200.0dp</dimen>
+    <dimen name="promo_text_width">270.0dp</dimen>
+    <dimen name="recorder_menu_margin">15.0dp</dimen>
+    <dimen name="grid_gallery_height">310.0dp</dimen>
+    <dimen name="news_title_text_size">20.0dp</dimen>
+</resources>

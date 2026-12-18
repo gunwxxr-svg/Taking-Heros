@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.bee7.gamewall.GameWallView android:orientation="vertical" android:layout_width="match_parent" android:layout_height="match_parent" style="@style/bee7_gamewallStyle"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <RelativeLayout android:layout_width="match_parent" android:layout_height="match_parent" android:layout_alignParentTop="true">
+        <ScrollView android:id="@id/gamewallScrollView" android:scrollbars="none" android:layout_width="match_parent" android:layout_height="match_parent" style="@style/bee7_gamewallScrollView">
+            <LinearLayout android:orientation="vertical" android:layout_width="match_parent" android:layout_height="wrap_content">
+                <include layout="@layout/gamewall_content_container" />
+                <include layout="@layout/gamewall_footer" />
+            </LinearLayout>
+        </ScrollView>
+        <ImageView android:id="@id/bee7_gamewall_scrollview_bottom_bar" android:visibility="visible" android:layout_width="match_parent" style="@style/bee7_gamewallScrollViewBottomBar" />
+        <include layout="@layout/gamewall_header_holder" />
+        <com.bee7.gamewall.views.Bee7FrameLayout android:id="@id/gamewall_top_unit_holder" android:visibility="gone" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_below="@id/gamewall_header_holder" />
+        <Button android:id="@id/debugButton" android:visibility="gone" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Debug" />
+    </RelativeLayout>
+</com.bee7.gamewall.GameWallView>

@@ -1,0 +1,5 @@
+package mf.org.w3c.dom;
+
+/* JADX INFO: loaded from: classes4.dex */
+public interface EntityReference extends Node {
+}

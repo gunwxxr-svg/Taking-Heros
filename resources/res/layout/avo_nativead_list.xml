@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.avocarrot.sdk.nativead.ListNativeAdView android:layout_width="match_parent" android:layout_height="wrap_content" app:avoStarRatingStyle="MEDIUM"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <LinearLayout android:orientation="vertical" android:paddingTop="@dimen/avo_nativead_4_dp" android:layout_width="match_parent" android:layout_height="wrap_content">
+        <RelativeLayout android:gravity="center_vertical" android:layout_gravity="end" android:paddingLeft="0.0dp" android:paddingRight="10.0dp" android:layout_width="wrap_content" android:layout_height="wrap_content">
+            <TextView android:textColor="@android:color/darker_gray" android:gravity="center_vertical" android:id="@id/native_ad_attribution" android:layout_width="wrap_content" android:layout_height="wrap_content" android:lines="1" android:textIsSelectable="false" />
+            <FrameLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_toRightOf="@id/native_ad_attribution">
+                <ImageView android:id="@id/native_ad_choices_icon" android:paddingLeft="@dimen/avo_nativead_8_dp" android:paddingRight="0.0dp" android:layout_width="20.0dp" android:layout_height="20.0dp" />
+                <FrameLayout android:id="@id/native_ad_choices_container" android:paddingLeft="@dimen/avo_nativead_8_dp" android:paddingRight="0.0dp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minWidth="20.0dp" android:minHeight="20.0dp" />
+            </FrameLayout>
+        </RelativeLayout>
+        <LinearLayout android:orientation="horizontal" android:paddingLeft="10.0dp" android:paddingRight="10.0dp" android:paddingBottom="@dimen/avo_nativead_8_dp" android:layout_width="match_parent" android:layout_height="wrap_content">
+            <ImageView android:id="@id/native_ad_icon" android:background="@null" android:layout_width="64.0dp" android:layout_height="64.0dp" android:layout_marginRight="10.0dp" />
+            <LinearLayout android:orientation="vertical" android:layout_width="0.0dp" android:layout_height="wrap_content" android:layout_weight="1.0">
+                <TextView android:ellipsize="end" android:id="@id/native_ad_title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:lines="1" android:textIsSelectable="false" />
+                <TextView android:id="@id/native_ad_text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textIsSelectable="false" />
+                <LinearLayout android:orientation="vertical" android:layout_width="match_parent" android:layout_height="wrap_content">
+                    <RatingBar android:layout_gravity="start" android:id="@id/native_ad_star_rating" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+                    <Button android:id="@id/native_ad_call_to_action" style="@style/avo_nativead_lower_case.avo_nativead_feed_call_to_action_button" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</com.avocarrot.sdk.nativead.ListNativeAdView>

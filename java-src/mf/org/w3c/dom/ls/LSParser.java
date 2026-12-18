@@ -1,0 +1,33 @@
+package mf.org.w3c.dom.ls;
+
+import mf.org.w3c.dom.DOMConfiguration;
+import mf.org.w3c.dom.DOMException;
+import mf.org.w3c.dom.Document;
+import mf.org.w3c.dom.Node;
+
+/* JADX INFO: loaded from: classes3.dex */
+public interface LSParser {
+    public static final short ACTION_APPEND_AS_CHILDREN = 1;
+    public static final short ACTION_INSERT_AFTER = 4;
+    public static final short ACTION_INSERT_BEFORE = 3;
+    public static final short ACTION_REPLACE = 5;
+    public static final short ACTION_REPLACE_CHILDREN = 2;
+
+    void abort();
+
+    boolean getAsync();
+
+    boolean getBusy();
+
+    DOMConfiguration getDomConfig();
+
+    LSParserFilter getFilter();
+
+    Document parse(LSInput lSInput) throws LSException, DOMException;
+
+    Document parseURI(String str) throws LSException, DOMException;
+
+    Node parseWithContext(LSInput lSInput, Node node, short s) throws LSException, DOMException;
+
+    void setFilter(LSParserFilter lSParserFilter);
+}

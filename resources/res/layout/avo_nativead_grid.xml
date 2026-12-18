@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.avocarrot.sdk.nativead.GridNativeAdView android:layout_width="match_parent" android:layout_height="match_parent"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <RelativeLayout android:layout_gravity="center" android:padding="@dimen/avo_nativead_4_dp" android:layout_width="match_parent" android:layout_height="match_parent">
+        <ImageView android:id="@id/native_ad_image" style="@style/avo_nativead_image_view" />
+        <RelativeLayout android:id="@id/native_ad_media_container" android:visibility="gone" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_above="@id/panel" />
+        <ImageView android:id="@id/native_ad_choices_icon" style="@style/avo_nativead_adchoice_image_view" />
+        <FrameLayout android:id="@id/native_ad_choices_container" style="@style/avo_nativead_adchoice_image_view" />
+        <LinearLayout android:orientation="vertical" android:id="@id/panel" android:background="@color/avo_nativead_colorBlack80PercentTransparency" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_alignParentBottom="true">
+            <TextView android:id="@id/native_ad_title" android:layout_marginLeft="@dimen/avo_nativead_8_dp" android:layout_marginRight="@dimen/avo_nativead_4_dp" android:textIsSelectable="false" style="@style/avo_nativead_upper_case.avo_nativead_text_view_theme_in_upper_case.avo_nativead_title_text_view" />
+            <RelativeLayout android:paddingLeft="@dimen/avo_nativead_8_dp" android:paddingRight="@dimen/avo_nativead_4_dp" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="@dimen/avo_nativead_4_dp">
+                <TextView android:id="@id/native_ad_attribution" android:layout_marginRight="@dimen/avo_nativead_2_dp" android:layout_toLeftOf="@id/native_ad_call_to_action" android:textIsSelectable="false" style="@style/avo_nativead_lower_case.avo_nativead_text_view_theme_in_lower_case.avo_nativead_attribution_text_view" />
+                <Button android:id="@id/native_ad_call_to_action" android:paddingLeft="@dimen/avo_nativead_4_dp" android:paddingRight="@dimen/avo_nativead_4_dp" android:minWidth="@dimen/avo_nativead_0_dp" android:minHeight="@dimen/avo_nativead_0_dp" android:maxLength="@integer/avo_nativead_max_call_to_action_string_length" style="@style/avo_nativead_upper_case.avo_nativead_text_view_theme_in_upper_case.avo_nativead_grid_call_to_action_button" />
+            </RelativeLayout>
+        </LinearLayout>
+    </RelativeLayout>
+</com.avocarrot.sdk.nativead.GridNativeAdView>

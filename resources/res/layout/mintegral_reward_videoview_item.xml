@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout android:background="@color/mintegral_reward_black" android:layout_width="match_parent" android:layout_height="match_parent"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <com.mintegral.msdk.playercommon.PlayerView android:id="@id/mintegral_vfpv" android:layout_width="match_parent" android:layout_height="match_parent" />
+    <TextView android:textSize="12.0sp" android:textColor="@color/mintegral_reward_white" android:gravity="center" android:id="@id/mintegral_tv_sound" android:background="@drawable/mintegral_reward_shape_progress" android:visibility="gone" android:layout_width="30.0dp" android:layout_height="30.0dp" android:layout_margin="10.0dp" android:layout_alignParentLeft="true" android:layout_alignParentTop="true" />
+    <com.mintegral.msdk.video.widget.SoundImageView android:id="@id/mintegral_sound_switch" android:visibility="gone" android:layout_width="35.0dp" android:layout_height="35.0dp" android:layout_marginLeft="10.0dp" android:layout_marginBottom="10.0dp" android:layout_alignParentLeft="true" android:layout_alignParentBottom="true" />
+    <RelativeLayout android:id="@id/mintegral_rl_playing_close" android:visibility="gone" android:layout_width="35.0dp" android:layout_height="35.0dp" android:layout_margin="10.0dp" android:layout_alignParentRight="true">
+        <ImageView android:layout_width="wrap_content" android:layout_height="wrap_content" android:src="@drawable/mintegral_reward_close" android:layout_centerInParent="true" />
+    </RelativeLayout>
+</RelativeLayout>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="grid_button_close_margin_right">50.0dp</dimen>
+    <dimen name="grid_button_close_margin_top">4.0dp</dimen>
+    <dimen name="news_button_height">70.0dp</dimen>
+    <dimen name="news_buttons_margin_bottom">120.0dp</dimen>
+    <dimen name="news_image_width_height">400.0dp</dimen>
+    <dimen name="news_margin_padding">50.0dp</dimen>
+    <dimen name="news_newgreen_width_height">96.0dp</dimen>
+    <dimen name="news_text_height">200.0dp</dimen>
+    <dimen name="news_title_height">112.0dp</dimen>
+    <dimen name="normal_text_size">30.0dp</dimen>
+    <dimen name="picker_buttons_container_margin">100.0dp</dimen>
+    <dimen name="picker_buttons_container_margin_bottom">60.0dp</dimen>
+    <dimen name="view_height">640.0dp</dimen>
+    <dimen name="view_width">960.0dp</dimen>
+    <dimen name="grid_gallery_height">410.0dp</dimen>
+    <dimen name="grid_gallery_margin_top">50.0dp</dimen>
+    <dimen name="picker_buttons_margin_padding">10.0dp</dimen>
+</resources>

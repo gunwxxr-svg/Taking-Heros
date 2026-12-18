@@ -1,0 +1,49 @@
+package com.facebook.ads.internal.v.a;
+
+import com.safedk.android.internal.partials.FacebookAudienceNetworkNetworkBridge;
+import java.io.IOException;
+import java.net.HttpURLConnection;
+import java.util.List;
+import java.util.Map;
+
+/* JADX INFO: loaded from: classes4.dex */
+public class n {
+    private int a;
+    private String b;
+    private Map<String, List<String>> c;
+    private byte[] d;
+
+    public n(HttpURLConnection httpURLConnection, byte[] bArr) {
+        try {
+            this.a = FacebookAudienceNetworkNetworkBridge.httpUrlConnectionGetResponseCode(httpURLConnection);
+            this.b = httpURLConnection.getURL().toString();
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        this.c = httpURLConnection.getHeaderFields();
+        this.d = bArr;
+    }
+
+    public int a() {
+        return this.a;
+    }
+
+    public String b() {
+        return this.b;
+    }
+
+    public Map<String, List<String>> c() {
+        return this.c;
+    }
+
+    public byte[] d() {
+        return this.d;
+    }
+
+    public String e() {
+        if (this.d != null) {
+            return new String(this.d);
+        }
+        return null;
+    }
+}

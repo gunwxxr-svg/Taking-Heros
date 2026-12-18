@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout android:background="#f0f1f2" android:layout_width="match_parent" android:layout_height="match_parent"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <RelativeLayout android:id="@id/mobvista_banner_rl_root" android:background="#ffffff" android:layout_width="match_parent" android:layout_height="50.0dp">
+        <ImageView android:id="@id/mobvista_banner_iv_icon" android:layout_width="50.0dp" android:layout_height="50.0dp" />
+        <TextView android:textSize="15.0sp" android:typeface="sans" android:textColor="#ffffff" android:gravity="center" android:id="@id/mobvista_banner_tv_cta" android:background="@drawable/mobvista_native_banner_cta" android:layout_width="82.0dp" android:layout_height="30.0dp" android:layout_marginLeft="8.0dp" android:layout_marginRight="8.0dp" android:layout_alignParentRight="true" android:layout_centerVertical="true" />
+        <LinearLayout android:orientation="vertical" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginLeft="15.0dp" android:layout_marginTop="5.0dp" android:layout_marginRight="20.0dp" android:layout_toLeftOf="@id/mobvista_banner_tv_cta" android:layout_toRightOf="@id/mobvista_banner_iv_icon">
+            <TextView android:textSize="12.0sp" android:textColor="#333333" android:ellipsize="end" android:id="@id/mobvista_banner_tv_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:singleLine="true" />
+            <TextView android:textSize="9.0sp" android:textColor="#5f5f5f" android:ellipsize="end" android:id="@id/mobvista_banner_tv_app_desc" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2.0dp" android:maxLines="2" />
+        </LinearLayout>
+    </RelativeLayout>
+    <ProgressBar android:id="@id/mobvista_banner_progress" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_centerInParent="true" style="?android:attr/progressBarStyleLarge" />
+</RelativeLayout>

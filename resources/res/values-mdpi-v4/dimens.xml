@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="close_button_margin">3.0dp</dimen>
+    <dimen name="food_item_height">60.0dp</dimen>
+    <dimen name="food_item_width">80.0dp</dimen>
+    <dimen name="food_purchase_title_margin_top">70.0dp</dimen>
+    <dimen name="food_purchase_title_size">60.0dp</dimen>
+    <dimen name="infoWebBigButtonsPaddingTopBottom">0.0dp</dimen>
+    <dimen name="number_picker_divider_width">70.0dp</dimen>
+    <dimen name="number_picker_dividers_distance">30.0dp</dimen>
+    <dimen name="rate_this_app_button_text_size">20.0dp</dimen>
+    <dimen name="style_big_text_size">22.0dp</dimen>
+    <dimen name="update_banner_button_margin_top_bottom">5.0dp</dimen>
+    <dimen name="update_banner_negative_margin_top">-140.0dp</dimen>
+    <dimen name="ok_button_width">100.0dp</dimen>
+</resources>

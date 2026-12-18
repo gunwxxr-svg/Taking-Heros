@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
+    <PreferenceCategory
+        android:title="@string/violence_title"
+        android:key="violence_category">
+        <CheckBoxPreference
+            android:title="@string/violence_title"
+            android:key="violence"
+            android:summary="@string/violence_summary"
+            android:defaultValue="true"/>
+    </PreferenceCategory>
+    <PreferenceCategory
+        android:title="@string/notifications"
+        android:key="notifications_category">
+        <CheckBoxPreference
+            android:title="@string/notifications_title"
+            android:key="notifications"
+            android:summary="@string/notifications_summary"
+            android:defaultValue="false"/>
+    </PreferenceCategory>
+    <PreferenceCategory
+        android:title="@string/settings"
+        android:key="settings_category">
+        <CheckBoxPreference
+            android:title="@string/listen_title"
+            android:key="listenLong"
+            android:summary="@string/listen_summary"
+            android:defaultValue="false"/>
+        <ListPreference
+            android:entries="@array/countries"
+            android:title="@string/country"
+            android:key="country"
+            android:entryValues="@array/county_codes"/>
+        <PreferenceScreen
+            android:title="@string/gdpr_best_possible_exp_text"
+            android:key="consent"/>
+    </PreferenceCategory>
+    <PreferenceCategory
+        android:title="Development"
+        android:key="debugCategory">
+        <CheckBoxPreference
+            android:title="Debug mode"
+            android:key="debugMode"
+            android:summary="Run app in debug mode?"
+            android:defaultValue="false"/>
+        <CheckBoxPreference
+            android:title="Use CDN S2S Templates?"
+            android:key="useCDNS2STemplates"
+            android:defaultValue="false"/>
+        <CheckBoxPreference
+            android:title="Use dev backend"
+            android:key="devBackend"
+            android:summary="dev.o7apps.appspot.com"
+            android:defaultValue="false"/>
+        <CheckBoxPreference
+            android:title="Stack trace mode"
+            android:key="traceMode"
+            android:summary="Show stack trace on restart after FC?"
+            android:defaultValue="true"/>
+        <CheckBoxPreference
+            android:title="Run ads in test mode"
+            android:key="adsInTestMode"/>
+        <CheckBoxPreference
+            android:title="Cycle through selected ads"
+            android:key="cycleAds"/>
+        <CheckBoxPreference
+            android:title="Localization testing"
+            android:key="localizationTesting"
+            android:summary="Enable faster localization testing"
+            android:defaultValue="false"/>
+        <PreferenceScreen
+            android:title="Consume the non-consumable!"
+            android:key="consume"/>
+        <PreferenceScreen
+            android:title="Give free food"
+            android:key="addFoodPack"/>
+        <PreferenceScreen
+            android:title="Take All Food"
+            android:key="takeAllFood"/>
+        <Preference
+            android:title="Debug info"
+            android:key="debugInfo"
+            android:summary="##debug_info##"/>
+    </PreferenceCategory>
+</PreferenceScreen>

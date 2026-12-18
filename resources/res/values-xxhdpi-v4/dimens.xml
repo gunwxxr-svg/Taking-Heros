@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="switch_thumb_radius">20.0dp</dimen>
+    <dimen name="update_app_text_update_available_size">22.0dp</dimen>
+</resources>

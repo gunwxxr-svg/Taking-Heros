@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout android:layout_gravity="bottom" android:orientation="vertical" android:layout_width="match_parent" android:layout_height="wrap_content"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <LinearLayout android:orientation="vertical" android:id="@id/bottomLeftButtons" android:paddingBottom="@dimen/food_button_layout_margin_bottom" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_alignParentBottom="true">
+        <ImageView android:id="@id/gasmask" android:layout_width="wrap_content" android:layout_height="wrap_content" android:src="@drawable/btngasmask" android:scaleType="fitCenter" />
+        <ImageView android:id="@id/pawn" android:paddingBottom="@dimen/food_button_padding_bottom" android:layout_width="wrap_content" android:layout_height="wrap_content" android:src="@drawable/btnprint" android:scaleType="fitCenter" />
+    </LinearLayout>
+    <LinearLayout android:orientation="vertical" android:id="@id/foodButtonFrameLayout" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_alignParentRight="true" android:layout_alignParentBottom="true">
+        <LinearLayout android:clipChildren="true" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="@dimen/food_button_negative_bottom_margin">
+            <LinearLayout android:layout_gravity="center" android:orientation="vertical" android:id="@id/foodItemsContainer" android:background="@drawable/food_picker" android:visibility="invisible" android:layout_width="match_parent" android:layout_height="wrap_content">
+                <ImageView android:id="@id/foodItemChilly" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginRight="1.0dp" android:src="@drawable/food_pepper" />
+                <ImageView android:id="@id/foodItemSandwich" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="@dimen/food_items_negative_top_margin" android:layout_marginRight="1.0dp" android:src="@drawable/food_sandwich" />
+                <ImageView android:id="@id/foodItemMilk" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="@dimen/food_items_negative_top_margin" android:layout_marginRight="1.0dp" android:src="@drawable/food_milk" />
+                <ImageView android:id="@id/foodItemCake" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="@dimen/food_items_negative_top_margin" android:layout_marginRight="1.0dp" android:src="@drawable/food_cake" />
+                <ImageView android:id="@id/foodItemIceCream" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="@dimen/food_items_negative_top_margin" android:layout_marginRight="1.0dp" android:src="@drawable/food_icecream" />
+                <ImageView android:id="@id/foodItemWatermelon" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="@dimen/food_items_negative_top_margin" android:layout_marginRight="1.0dp" android:src="@drawable/food_watermelon" />
+                <ImageView android:visibility="invisible" android:layout_width="wrap_content" android:layout_height="@dimen/food_empty_item_height" />
+            </LinearLayout>
+        </LinearLayout>
+        <include android:layout_gravity="bottom" android:layout_width="wrap_content" android:layout_height="wrap_content" layout="@layout/food_button" />
+    </LinearLayout>
+</RelativeLayout>

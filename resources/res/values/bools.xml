@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <bool name="promoNewsLandscapeMark">false</bool>
+    <bool name="abc_action_bar_embed_tabs">true</bool>
+    <bool name="useInterstitials">true</bool>
+    <bool name="bee7_gamewallIsPhone">true</bool>
+    <bool name="isTablet">false</bool>
+    <bool name="xlargeLayout">false</bool>
+    <bool name="abc_allow_stacked_button_bar">false</bool>
+    <bool name="abc_config_actionMenuItemAllCaps">true</bool>
+    <bool name="abc_config_showMenuShortcutsWhenKeyboardPresent">false</bool>
+    <bool name="barcodeContainerAboveBanner">true</bool>
+    <bool name="immersiveMode">true</bool>
+    <bool name="isSmartBannerEnabled">true</bool>
+    <bool name="shouldResizeIconToHalfOfSize">true</bool>
+    <bool name="useFloaters">false</bool>
+</resources>

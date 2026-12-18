@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="bee7_gamewallListItemIconHot">
+        <item name="android:src">@drawable/bee7_icon_hot_zh</item>
+    </style>
+    <style name="bee7_gamewallListItemIconNew">
+        <item name="android:src">@drawable/bee7_icon_new_zh</item>
+    </style>
+    <style name="mediumWhiteTextWithShadowBold" parent="@style/mediumWhiteTextWithShadow">
+        <item name="android:textStyle">normal</item>
+    </style>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout android:id="@id/adLayout" android:visibility="gone" android:layout_width="match_parent" android:layout_height="wrap_content"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <RelativeLayout android:id="@id/adBarCodeContainer" android:visibility="gone" android:layout_width="match_parent" android:layout_height="2.0px" android:layout_centerHorizontal="true" />
+    <RelativeLayout android:id="@id/activead" android:visibility="invisible" android:layout_width="320.0dp" android:layout_height="50.0dp" android:layout_below="@id/adBarCodeContainer" android:layout_centerHorizontal="true" />
+    <FrameLayout android:id="@id/adLabelContainer" android:visibility="visible" android:layout_width="320.0dp" android:layout_height="10.0dp" android:layout_below="@id/activead" android:layout_centerHorizontal="true">
+        <ImageView android:id="@id/adLabel" android:layout_width="wrap_content" android:layout_height="wrap_content" android:src="@drawable/ad_label" />
+    </FrameLayout>
+</RelativeLayout>

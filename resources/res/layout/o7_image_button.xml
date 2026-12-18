@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.outfit7.talkingtom.util.AutoResizeO7ImageButton style="@style/O7ImageButtonStyle"
+  xmlns:android="http://schemas.android.com/apk/res/android" />

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout android:id="@id/banner_notification_parent_layout" android:layout_width="match_parent" android:layout_height="wrap_content"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <LinearLayout android:orientation="horizontal" android:id="@id/banner_notification_layout" android:background="@drawable/bee7_banner_bg" android:layout_width="match_parent" android:layout_height="@dimen/bee7_banner_notification_height">
+        <ImageView android:layout_gravity="center_vertical" android:id="@id/banner_notification_offer_icon" android:layout_width="@dimen/bee7_banner_notification_icon_size_small" android:layout_height="@dimen/bee7_banner_notification_icon_size_small" android:layout_marginLeft="@dimen/bee7_banner_notification_icon_margin" android:src="@drawable/default_game_icon" />
+        <ImageView android:layout_gravity="center_vertical" android:id="@id/banner_notification_offer_icon_2" android:layout_width="@dimen/bee7_banner_notification_icon_size_small" android:layout_height="@dimen/bee7_banner_notification_icon_size_small" android:layout_marginLeft="@dimen/bee7_banner_notification_item_margin" android:layout_marginRight="@dimen/bee7_banner_notification_item_margin" android:src="@drawable/default_game_icon" />
+        <ImageView android:layout_gravity="center_vertical" android:id="@id/banner_notification_offer_icon_3" android:layout_width="@dimen/bee7_banner_notification_icon_size_small" android:layout_height="@dimen/bee7_banner_notification_icon_size_small" android:layout_marginRight="@dimen/bee7_banner_notification_icon_margin" android:src="@drawable/default_game_icon" />
+        <LinearLayout android:layout_gravity="center_vertical" android:orientation="horizontal" android:id="@id/bee7_banner_notification_button" android:layout_width="wrap_content" android:layout_height="wrap_content" style="@style/bee7_banner_notification_button">
+            <ImageView android:layout_gravity="center_vertical" android:id="@id/banner_notification_reward_icon" android:layout_width="@dimen/bee7_banner_notification_text_size" android:layout_height="@dimen/bee7_banner_notification_text_size" android:layout_marginRight="@dimen/bee7_banner_notification_item_margin" android:src="@drawable/bee7_icon_reward" />
+            <TextView android:id="@id/banner_notification_reward" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/bee7_banner_notification_earn" style="@style/bee7_banner_notification_button_text" />
+        </LinearLayout>
+    </LinearLayout>
+    <ImageView android:id="@id/banner_notification_close" android:layout_alignParentTop="true" android:layout_alignParentRight="true" style="@style/bee7_banner_notification_close" />
+    <ImageView android:layout_width="match_parent" android:layout_height="wrap_content" android:src="@drawable/bee7_banner_shadow" android:scaleType="fitXY" android:layout_below="@id/banner_notification_layout" />
+    <ImageView android:layout_width="match_parent" android:layout_height="wrap_content" android:src="@drawable/bee7_banner_shadow" android:scaleType="fitXY" android:layout_below="@id/banner_notification_layout" />
+</RelativeLayout>

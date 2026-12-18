@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="bee7_gamewallListItemIconHot" parent="">
+        <item name="android:src">@drawable/bee7_icon_hot_ko</item>
+    </style>
+    <style name="bee7_gamewallListItemIconNew" parent="">
+        <item name="android:src">@drawable/bee7_icon_new_ko</item>
+    </style>
+</resources>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <PreferenceCategory android:title="Development" android:key="debugCategory">
+        <CheckBoxPreference android:title="Debug mode" android:key="debugMode" android:summary="Run app in debug mode?" android:defaultValue="false" />
+        <PreferenceScreen android:title="Ads">
+            <CheckBoxPreference android:enabled="false" android:title="Debug ads" android:key="debugAds" android:summary="not yet implemented" />
+            <CheckBoxPreference android:title="Run ads in test mode" android:key="adsInTestMode" />
+            <CheckBoxPreference android:title="Cycle through selected ads" android:key="cycleAds" />
+        </PreferenceScreen>
+        <PreferenceScreen android:title="Net">
+            <CheckBoxPreference android:title="Use dev backend" android:key="devBackend" android:summary="dev.o7apps.appspot.com" android:defaultValue="false" />
+            <EditTextPreference android:title="Grid check interval (in seconds)" android:key="gridCheckIntervalMillisDebug" android:summary="Specify how often grid is downloaded in devel builds." android:defaultValue="60" android:inputType="number" />
+        </PreferenceScreen>
+        <PreferenceScreen android:title="IAP">
+            <PreferenceScreen android:title="Consume the non-consumable!" android:key="consume" />
+        </PreferenceScreen>
+        <PreferenceScreen android:title="Misc">
+            <CheckBoxPreference android:title="Stack trace mode" android:key="traceMode" android:summary="Show stack trace on restart after FC?" android:defaultValue="true" />
+            <CheckBoxPreference android:title="Age gate force check" android:key="ageGateCheck" android:summary="Should age gate dialog be forced to show on first share?" android:defaultValue="false" />
+        </PreferenceScreen>
+        <Preference android:title="Debug info" android:key="debugInfo" android:summary="##debug_info##" />
+    </PreferenceCategory>
+</PreferenceScreen>

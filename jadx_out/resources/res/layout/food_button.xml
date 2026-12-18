@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:gravity="bottom"
+    android:orientation="horizontal"
+    android:paddingBottom="@dimen/food_button_layout_margin_bottom"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:ignoreGravity="@+id/foodButton">
+    <ImageView
+        android:id="@+id/foodButton"
+        android:paddingBottom="@dimen/food_button_padding_bottom"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:src="@drawable/btnfood"
+        android:scaleType="fitCenter"/>
+    <TextView
+        android:textStyle="bold"
+        android:textColor="@android:color/black"
+        android:gravity="center"
+        android:id="@+id/foodButtonNumber"
+        android:background="@drawable/btnfoodcounter"
+        android:visibility="gone"
+        android:layout_centerHorizontal="true"
+        style="@style/recordingTimeLeftTextViewStyle"/>
+</RelativeLayout>

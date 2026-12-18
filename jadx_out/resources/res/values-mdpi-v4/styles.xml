@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="O7DialogText" parent="@style/whiteText">
+        <item name="android:textColor">#3b3a38</item>
+    </style>
+    <style name="infoWebLink" parent="@style/infoWebMainViewTextStyle">
+        <item name="android:textSize">@dimen/normal_text_size</item>
+        <item name="android:textColorLink">#0c81b0</item>
+        <item name="android:layout_gravity">0x1</item>
+        <item name="android:padding">2dp</item>
+    </style>
+</resources>

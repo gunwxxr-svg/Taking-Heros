@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/video_gallery_layout"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+    <com.outfit7.funnetworks.ui.videogallery.webview.VideoEnabledWebView
+        android:id="@+id/videoGalleryWebView"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"/>
+    <ImageView
+        android:id="@+id/closeVideoGalleryHtml"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:src="@drawable/button_close_video_gallery"
+        android:layout_alignParentTop="true"
+        android:layout_alignParentRight="true"/>
+</RelativeLayout>

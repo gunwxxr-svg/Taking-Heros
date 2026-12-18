@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:background="@drawable/dialog_background" android:layout_width="match_parent" android:layout_height="match_parent"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <LinearLayout android:layout_gravity="center" android:orientation="vertical" android:layout_width="match_parent" android:layout_height="match_parent">
+        <ImageView android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_marginTop="10.0dp" android:src="@drawable/consent_illustration" android:layout_weight="1.0" />
+        <TextView android:theme="@style/ConsentTextStyle" android:textStyle="bold" android:gravity="center" android:layout_gravity="center" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/consent_best_possible_exp_text" android:textAllCaps="true" android:textAlignment="center" />
+        <TextView android:textSize="16.0sp" android:textColor="@color/bee7_dialog_background_color" android:textColorHighlight="@color/transparent" android:textColorLink="@color/custom_text_color" android:gravity="center" android:layout_gravity="center" android:id="@id/txbGdprFirstScreenExplanation" android:paddingTop="8.0dp" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/gdpr_explanation_text" android:textAlignment="center" />
+        <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10.0dp" android:layout_marginBottom="10.0dp">
+            <Button android:textStyle="bold" android:textColor="@color/white" android:layout_gravity="center" android:id="@id/btnNo" android:background="@drawable/consent_btn_generic2" android:layout_width="0.0dp" android:layout_height="wrap_content" android:layout_marginLeft="5.0dp" android:layout_marginRight="5.0dp" android:text="@string/no" android:layout_weight="1.0" android:textAllCaps="true" />
+            <Button android:textStyle="bold" android:textColor="@color/white" android:layout_gravity="center" android:id="@id/btnYes" android:background="@drawable/consent_btn_generic1" android:layout_width="0.0dp" android:layout_height="wrap_content" android:layout_marginLeft="5.0dp" android:layout_marginRight="5.0dp" android:text="@string/yes" android:layout_weight="1.0" android:textAllCaps="true" android:backgroundTint="@color/custom_text_color" />
+        </LinearLayout>
+        <LinearLayout android:layout_gravity="center" android:orientation="vertical" android:layout_width="match_parent" android:layout_height="wrap_content">
+            <TextView android:textColor="@color/bee7_dialog_background_color" android:gravity="center" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/privacy_policy_gdpr" />
+            <TextView android:textColor="@color/custom_text_color" android:autoLink="all" android:layout_gravity="center" android:id="@id/txvPrivacyPolicyLink" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginBottom="10.0dp" android:text="@string/select_third_party_partners_privacy_link" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

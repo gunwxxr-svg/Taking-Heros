@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout android:background="#ffe7ff" android:layout_width="match_parent" android:layout_height="match_parent"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <FrameLayout android:gravity="center" android:layout_gravity="center" android:orientation="vertical" android:id="@id/ingamewall_video_layout" android:layout_width="match_parent" android:layout_height="match_parent" android:layout_centerInParent="true" />
+    <ProgressBar android:layout_gravity="center" android:id="@id/progressBar" android:visibility="gone" android:layout_width="wrap_content" android:layout_height="wrap_content" android:indeterminate="false" android:layout_centerInParent="true" />
+    <RelativeLayout android:id="@id/ingamewall_controls_layout" android:visibility="invisible" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_alignParentTop="true">
+        <ImageView android:id="@id/ingamewall_video_mute" android:padding="@dimen/bee7_video_control_item_padding" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_alignParentLeft="true" android:layout_alignParentBottom="true" style="@style/bee7_gamewall_video_control_mute" />
+        <ImageView android:id="@id/ingamewall_video_close" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_margin="10.0dp" android:layout_alignParentTop="true" android:layout_alignParentRight="true" style="@style/bee7_gamewall_video_control_close" />
+        <TextView android:textSize="15.0dp" android:textColor="#ffffff" android:gravity="center" android:id="@id/ingamewall_video_counter" android:background="@drawable/bee7_icon_counter_circle" android:layout_width="30.0dp" android:layout_height="30.0dp" android:layout_margin="10.0dp" android:text="##" android:layout_alignParentLeft="true" android:layout_alignParentTop="true" />
+        <ImageView android:id="@id/ingamewall_video_download" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_margin="10.0dp" android:src="@drawable/bee7_btn_dl" android:layout_alignParentRight="true" android:layout_alignParentBottom="true" />
+    </RelativeLayout>
+    <RelativeLayout android:id="@id/ingamewall_video_notice_layout" android:background="#cc000000" android:visibility="gone" android:layout_width="match_parent" android:layout_height="match_parent">
+        <LinearLayout android:gravity="center_horizontal" android:orientation="vertical" android:layout_width="match_parent" android:layout_height="match_parent">
+            <TextView android:textSize="18.0dp" android:textStyle="bold" android:textColor="#ffffff" android:gravity="center|bottom" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_marginLeft="45.0dp" android:layout_marginRight="45.0dp" android:layout_marginBottom="14.0dp" android:text="@string/video_dialog_message" android:layout_weight="0.5" android:lineSpacingExtra="2.0dp" />
+            <LinearLayout android:gravity="center_horizontal" android:layout_gravity="center_horizontal" android:orientation="vertical" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="0.5">
+                <TextView android:textSize="20.0dp" android:textStyle="bold" android:gravity="center" android:layout_gravity="center_horizontal" android:id="@id/ingamewall_video_notice_text" android:background="@drawable/bee7_btn_blank_selector" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2.0dp" android:text="@string/video_dialog_keep_watching" android:includeFontPadding="false" style="@style/bee7_button_text" />
+            </LinearLayout>
+        </LinearLayout>
+    </RelativeLayout>
+    <RelativeLayout android:id="@id/ingamewall_cta_layout" android:visibility="invisible" android:layout_width="match_parent" android:layout_height="match_parent" style="@style/bee7_fullscreenVideo_end">
+        <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="match_parent">
+            <ImageView android:layout_gravity="center" android:id="@id/gamewallGamesListCTAImage" android:padding="15.0dp" android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="0.65" />
+            <LinearLayout android:gravity="center" android:layout_gravity="center" android:orientation="vertical" android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="0.35">
+                <LinearLayout android:gravity="center" android:layout_gravity="center" android:orientation="vertical" android:layout_width="match_parent" android:layout_height="wrap_content">
+                    <RelativeLayout android:layout_width="wrap_content" android:layout_height="wrap_content">
+                        <ProgressBar android:id="@id/gamewallGamesListItemSpinner" android:layout_width="100.0dp" android:layout_height="100.0dp" android:indeterminate="true" android:layout_centerInParent="true" />
+                        <ImageView android:id="@id/gamewallGamesListItemIcon" android:layout_width="100.0dp" android:layout_height="100.0dp" />
+                    </RelativeLayout>
+                    <LinearLayout android:gravity="center_vertical" android:orientation="vertical" android:padding="15.0dp" android:layout_width="wrap_content" android:layout_height="wrap_content">
+                        <TextView android:gravity="center" android:id="@id/gamewallGamesListItemTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" style="@style/bee7_gamewallGamesListItemTitle" />
+                        <TextView android:gravity="center" android:id="@id/gamewallGamesListItemDescription" android:visibility="gone" android:layout_width="wrap_content" android:layout_height="wrap_content" style="@style/bee7_gamewallGamesListItemDescription" />
+                        <LinearLayout android:gravity="center" android:layout_gravity="center" android:orientation="horizontal" android:id="@id/gamewallGamesListItemRatingLayout" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+                    </LinearLayout>
+                    <ImageView android:id="@id/video_offer_button" android:layout_width="wrap_content" android:layout_height="45.0dp" android:src="@drawable/bee7_btn_dl" android:adjustViewBounds="true" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+        <ImageView android:id="@id/replay_icon" android:paddingLeft="10.0dp" android:paddingBottom="10.0dp" android:visibility="gone" android:layout_width="45.0dp" android:layout_height="45.0dp" android:layout_marginTop="10.0dp" android:layout_toLeftOf="@id/close_icon" style="@style/bee7_gamewall_video_control_replay" />
+        <ImageView android:id="@id/close_icon" android:paddingLeft="10.0dp" android:paddingBottom="10.0dp" android:layout_width="45.0dp" android:layout_height="45.0dp" android:layout_marginTop="10.0dp" android:layout_marginRight="10.0dp" android:layout_alignParentRight="true" style="@style/bee7_gamewall_video_control_close" />
+    </RelativeLayout>
+</RelativeLayout>

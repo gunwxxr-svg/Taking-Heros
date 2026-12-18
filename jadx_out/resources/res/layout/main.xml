@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.outfit7.talkingfriends.gui.O7RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/topLevel"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+    <FrameLayout
+        android:id="@+id/inactivead"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_alignParentTop="true"
+        android:layout_centerHorizontal="true"/>
+    <include layout="@layout/premium"/>
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+        <SurfaceView
+            android:id="@+id/surface"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"/>
+        <RelativeLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"/>
+    </FrameLayout>
+    <include
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_below="@+id/main_banner_view"
+        layout="@layout/scene"/>
+    <com.outfit7.talkingfriends.gui.BackgroundImageView
+        android:id="@+id/background"
+        android:visibility="gone"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="centerCrop"/>
+    <include layout="@layout/floater"/>
+    <include
+        android:visibility="gone"
+        layout="@layout/soft_view_placeholder"/>
+    <com.outfit7.funnetworks.ui.SoftViewPlaceholderView
+        android:gravity="center"
+        android:visibility="gone"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"/>
+    <com.outfit7.funnetworks.ui.SoftViewPlaceholderView
+        android:gravity="center"
+        android:visibility="gone"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"/>
+    <include layout="@layout/splash_view"/>
+    <FrameLayout
+        android:layout_gravity="center_horizontal"
+        android:id="@+id/main_banner_view"
+        android:visibility="gone"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"/>
+    <include layout="@layout/ads"/>
+</com.outfit7.talkingfriends.gui.O7RelativeLayout>

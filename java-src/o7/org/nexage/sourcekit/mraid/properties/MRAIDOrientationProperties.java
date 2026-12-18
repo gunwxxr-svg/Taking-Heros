@@ -1,0 +1,44 @@
+package o7.org.nexage.sourcekit.mraid.properties;
+
+import java.util.Arrays;
+import java.util.List;
+
+/* JADX INFO: loaded from: classes2.dex */
+public final class MRAIDOrientationProperties {
+    public static final int FORCE_ORIENTATION_LANDSCAPE = 1;
+    public static final int FORCE_ORIENTATION_NONE = 2;
+    public static final int FORCE_ORIENTATION_PORTRAIT = 0;
+    public boolean allowOrientationChange;
+    public int forceOrientation;
+
+    public MRAIDOrientationProperties() {
+        this(true, 2);
+    }
+
+    public MRAIDOrientationProperties(boolean allowOrientationChange, int forceOrienation) {
+        this.allowOrientationChange = allowOrientationChange;
+        this.forceOrientation = forceOrienation;
+    }
+
+    public static int forceOrientationFromString(String name) {
+        List<String> names = Arrays.asList("portrait", "landscape", "none");
+        int idx = names.indexOf(name);
+        if (idx != -1) {
+            return idx;
+        }
+        return 2;
+    }
+
+    public String forceOrientationString() {
+        switch (this.forceOrientation) {
+            case 0:
+                return "portrait";
+            case 1:
+                return "landscape";
+            case 2:
+                return "none";
+            default:
+                return "error";
+        }
+    }
+}

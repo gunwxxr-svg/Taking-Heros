@@ -1,0 +1,14 @@
+package mf.org.w3c.dom.svg;
+
+import mf.org.w3c.dom.events.EventTarget;
+
+/* JADX INFO: loaded from: classes.dex */
+public interface SVGForeignObjectElement extends SVGElement, SVGTests, SVGLangSpace, SVGExternalResourcesRequired, SVGStylable, SVGTransformable, EventTarget {
+    SVGAnimatedLength getHeight();
+
+    SVGAnimatedLength getWidth();
+
+    SVGAnimatedLength getX();
+
+    SVGAnimatedLength getY();
+}

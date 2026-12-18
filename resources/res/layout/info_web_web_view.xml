@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.outfit7.talkingfriends.gui.view.infowebview.InfoWebWebView android:gravity="center" android:orientation="vertical" android:background="@drawable/view_background_fullscreen_solid" android:layout_width="match_parent" android:layout_height="match_parent"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <RelativeLayout android:gravity="center" android:layout_width="match_parent" android:layout_height="wrap_content" android:ignoreGravity="@id/infoWebButtonClose" style="@style/infoWebHeaderBackground">
+        <ImageView android:id="@id/infoWebButtonClose" android:layout_width="wrap_content" android:layout_height="wrap_content" android:adjustViewBounds="true" android:layout_alignParentRight="true" style="@style/infoWebViewButtonClose" />
+        <TextView android:id="@id/infoWebHeaderTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="MMy website" android:layout_centerHorizontal="true" style="@style/infoWebHeaderText" />
+    </RelativeLayout>
+    <TextView android:id="@id/infoWebButtonMoreSettingsWebState" android:background="@drawable/info_web_button_background" android:visibility="gone" android:text="@string/settings" android:drawableRight="@drawable/info_web_arrow" style="@style/infoWebMainViewButtonTextStyle" />
+    <RelativeLayout android:layout_width="match_parent" android:layout_height="match_parent">
+        <ProgressBar android:id="@id/infoWebWebViewLoadingProgresBar" android:visibility="gone" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_centerInParent="true" style="@android:style/Widget.ProgressBar" />
+        <WebView android:id="@id/infoWebWebView" android:layout_width="match_parent" android:layout_height="match_parent" />
+    </RelativeLayout>
+</com.outfit7.talkingfriends.gui.view.infowebview.InfoWebWebView>

@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <script type='text/javascript' src='%s'>
+        </script>
+    </head>
+    <body style='margin: 0;'>
+        <div id='slot' style="position: relative;">
+            <video id='videoSlot' preload="none" poster='none' style="position: absolute; left: 0px; top: 0px;" autoplay>
+            </video>
+        </div>
+        <script type='text/javascript'>
+
+
+
+         function O7Ad() {
+             var slot = document.getElementById('slot');
+             var videoSlot = document.getElementById('videoSlot');
+             var ad, adLoaded, lastVolume, interval = -1, duration = 0;
+             var adStopped, forceSkippable = false, unknownDurationCycles = 0;
+             var adPaused, pausedDurationCycles = 0;
+
+             var log = function(msg) {
+                 console.log('==JS O7Ad== ' + msg);
+             };
+
+             var REMAINING_TIME_UPDATE_INTERVAL_MILLIS = 500;
+             var MAX_TIME_UNTIL_DURATION_KNOWN_MILLIS = 5 * 1000;
+             var MAX_TIME_PAUSED_MILLIS = 3 * 1000;
+             var AD_LOADED_WAIT_MILLIS = 3 * 1000;
+             var AD_STARTED_WAIT_MILLIS = 3 * 1000;
+             var TOTAL_WAIT_MILLIS = 3 * 1000;
+             var ENABLE_SKIP_AFTER_VIDEO_FINISHED_MILLIS = 2 * 1000;
+             var adStarted;
+             var remainingTimeIsZeroCycles = 0;
+
+             var installTimer = function() {
+                 if(interval != -1) return;
+
+                 interval = setInterval(function() {
+                     log('>>> --- AdDuration       = ' + ad.getAdDuration());
+                     log('>>> --- AdRemainingTime  = ' + ad.getAdRemainingTime());
+                     log('>>> --- AdSkippableState = ' + ad.getAdSkippableState());
+
+                     var remainingTime = ad.getAdRemainingTime();
+                     var adDuration = ad.getAdDuration();
+                     if(adDuration !== adDuration) adDuration = 0;
+                     if(duration !== duration || duration <= 0) duration = adDuration;
+                     if(duration !== duration || duration < 0) duration = 0;
+                     if(adDuration > duration) duration = adDuration;
+                     if(remainingTime !== remainingTime || remainingTime < 0) remainingTime = 0;
+
+                     log('duration      = ' + duration);
+                     log('remainingTime = ' + remainingTime);
+
+                     if(duration == 0 && remainingTime == 0) {
+                         if(unknownDurationCycles++ > MAX_TIME_UNTIL_DURATION_KNOWN_MILLIS
+                             / REMAINING_TIME_UPDATE_INTERVAL_MILLIS) {
+                             forceSkippable = true;
+                         }
+                     }
+
+                     if(remainingTime == 0 && duration > 0) {
+                         if(adPaused) {
+                             remainingTimeIsZeroCycles = 0;
+                         }
+                         else {
+                             ++remainingTimeIsZeroCycles;
+                             log('remainingTimeIsZeroCycles = ' + remainingTimeIsZeroCycles);
+                             if(remainingTimeIsZeroCycles > ENABLE_SKIP_AFTER_VIDEO_FINISHED_MILLIS
+                                 / REMAINING_TIME_UPDATE_INTERVAL_MILLIS) {
+                                 forceSkippable = true;
+                             }
+                         }
+                     }
+
+                     if(adPaused) {
+                         if(pausedDurationCycles++ > MAX_TIME_PAUSED_MILLIS
+                             / REMAINING_TIME_UPDATE_INTERVAL_MILLIS) {
+                             o7s2s.enableCloseBtn();
+                         }
+                     }
+                     else if(pausedDurationCycles > 0) {
+                         o7s2s.disableCloseBtn();
+                         pausedDurationCycles = 0;
+                     }
+
+                     if(duration >= 0 && remainingTime >= 0) {
+                         o7s2s.tick(duration, remainingTime, forceSkippable || ad.getAdSkippableState());
+                     }
+
+                     if(!o7s2s.canPlay() && !adStopped) {
+                         ad.pauseAd();
+                         removeTimer();
+                     }
+                 }, 500);
+             }
+
+             var removeTimer = function() {
+                 if(interval == -1) return;
+                 clearInterval(interval);
+                 interval = -1;
+             };
+
+             var init = function() {
+                 videoSlot.style.width = '' + window.innerWidth + 'px';
+                 videoSlot.style.height = '' + window.innerHeight + 'px';
+                 ad = getVPAIDAd();
+                 var version = ad.handshakeVersion("2.0");
+                 log('030.version = ' + version);
+
+                 ad.subscribe(function() {
+                     log('030.AdLoaded');
+                     adLoaded = true;
+                     var startAdWD = setInterval(function() {
+                         clearInterval(startAdWD);
+                         if(!adStarted) {
+                             log('030.adStarted wait failed');
+                             o7s2s.wontPlay();
+                             o7s2s.closeAd();
+                         }
+                         else {
+                             log('030.adStarted wait ok');
+                         }
+                     }, AD_STARTED_WAIT_MILLIS);
+                     ad.startAd();
+                 }, "AdLoaded");
+
+                 ad.subscribe(function() {
+                     log('030.AdStarted');
+                     o7s2s.adStarted();
+                     o7s2s.fireTrackingEvent('creativeView');
+                     lastVolume = ad.getAdVolume();
+                     adStarted = true;
+                     installTimer();
+                 }, "AdStarted");
+
+                 ad.subscribe(function(url, id, playerHandles) {
+                     log('030.AdClickThru');
+                     log('030.url = ' + url);
+                     log('030.id = ' + id);
+                     log('030.playerHandles = ' + playerHandles);
+                     o7s2s.clickTracking();
+                     try {
+                         if(playerHandles) {
+                             o7s2s.handleClick(url);
+                         }
+                         else {
+                             o7s2s.vpaidHandleClick();
+                         }
+                     }
+                     catch(err) {
+                     }
+                 }, "AdClickThru");
+
+                 ad.subscribe(function() {
+                     log('030.AdPaused');
+                     o7s2s.fireTrackingEvent('pause');
+                     adPaused = true;
+                 }, "AdPaused");
+
+                 ad.subscribe(function(err) {
+                     log('030.AdError = ' + err);
+                     o7s2s.error();
+                 }, "AdError");
+
+                 ad.subscribe(function() {
+                     log('030.AdVideoStart');
+                     o7s2s.fireTrackingEvent('start');
+                 }, "AdVideoStart");
+
+                 ad.subscribe(function() {
+                     log('030.AdVideoFirstQuartile');
+                     o7s2s.fireTrackingEvent('firstQuartile');
+                 }, "AdVideoFirstQuartile");
+
+                 ad.subscribe(function() {
+                     log('030.AdVideoMidpoint');
+                     o7s2s.fireTrackingEvent('midpoint');
+                 }, "AdVideoMidpoint");
+
+                 ad.subscribe(function() {
+                     log('030.AdVideoThirdQuartile');
+                     o7s2s.fireTrackingEvent('thirdQuartile');
+                 }, "AdVideoThirdQuartile");
+
+                 ad.subscribe(function() {
+                     log('030.AdRemainingTimeChange');
+                 }, "AdRemainingTimeChange");
+
+                 ad.subscribe(function() {
+                     log('030.AdImpression');
+                     o7s2s.impression();
+                 }, "AdImpression");
+
+                 ad.subscribe(function() {
+                     log('030.AdVideoComplete');
+                     o7s2s.fireTrackingEvent('complete');
+                     o7s2s.closeAd();
+                 }, "AdVideoComplete");
+
+                 ad.subscribe(function() {
+                     log('030.AdStopped');
+                     removeTimer();
+                     o7s2s.stopped();
+                     adStopped = true;
+                 }, "AdStopped");
+
+                 ad.subscribe(function() {
+                     log('030.AdVolumeChange');
+                     if(adStopped) return;
+                     if(ad.getAdVolume() == 0 && lastVolume != 0) {
+                         o7s2s.fireTrackingEvent('mute');
+                     }
+                     else if(ad.getAdVolume() != 0 && lastVolume == 0) {
+                         o7s2s.fireTrackingEvent('unmute');
+                     }
+                     lastVolume = ad.getAdVolume();
+                 }, "AdVolumeChange");
+
+                 ad.subscribe(function() {
+                     log('030.AdSizeChange');
+                 }, "AdSizeChange");
+
+                 ad.subscribe(function() {
+                     log('030.AdSkipped');
+                     o7s2s.skip();
+                     o7s2s.closeAd();
+                 }, "AdSkipped");
+
+                 ad.subscribe(function() {
+                     log('030.AdSkippableStateChange = ' + ad.getAdSkippableState());
+                 }, "AdSkippableStateChange");
+
+                 ad.subscribe(function() {
+                     log('030.AdLinearChange');
+                 }, "AdLinearChange");
+
+                 ad.subscribe(function() {
+                     log('030.AdDurationChange');
+                     if(adStopped) return;
+                     var newDuration = ad.getAdDuration();
+                     if(newDuration === newDuration && newDuration > 0) duration = newDuration;
+                     log('duration = ' + duration);
+                 }, "AdDurationChange");
+
+                 ad.subscribe(function() {
+                     log('030.AdExpandedChange');
+                 }, "AdExpandedChange");
+
+                 ad.subscribe(function(id) {
+                     log('030.AdInteraction = ' + id);
+                 }, "AdInteraction");
+
+                 ad.subscribe(function() {
+                     log('030.AdUserAcceptInvitation');
+                     o7s2s.fireTrackingEvent('acceptInvitation');
+                 }, "AdUserAcceptInvitation");
+
+                 ad.subscribe(function() {
+                     log('030.AdUserMinimize');
+                     o7s2s.fireTrackingEvent('collapse');
+                 }, "AdUserMinimize");
+
+                 ad.subscribe(function() {
+                     log('030.AdUserClose');
+                     o7s2s.fireTrackingEvent('close');
+                 }, "AdUserClose");
+
+                 ad.subscribe(function() {
+                     log('030.AdPlaying');
+                     o7s2s.fireTrackingEvent('resume');
+                     adPaused = false;
+                     adStopped = false;
+                 }, "AdPlaying");
+
+                 ad.subscribe(function(msg) {
+                     log('030.AdLog = ' + msg);
+                 }, "AdLog");
+
+                 var adEnv = {
+                     slot: slot,
+                     videoSlot: videoSlot,
+                     videoSlotCanAutoPlay: true
+                 };
+                 var initAdWD = setInterval(function() {
+                     clearInterval(initAdWD);
+                     if(!adLoaded) {
+                         log('030.adLoaded wait failed');
+                         o7s2s.wontPlay();
+                         o7s2s.closeAd();
+                     }
+                     else {
+                         log('030.adLoaded wait ok');
+                     }
+                 }, AD_LOADED_WAIT_MILLIS);
+                 var totalAdWD = setInterval(function() {
+                     clearInterval(totalAdWD);
+                     if(!adStarted) {
+                         log('030.totalWait failed');
+                         o7s2s.wontPlay();
+                         o7s2s.closeAd();
+                     }
+                     else {
+                         log('030.totalWait ok');
+                     }
+                 }, TOTAL_WAIT_MILLIS);
+                 ad.initAd(window.innerWidth, window.innerHeight, 'fullscreen', 128, { AdParameters: '%s' }, adEnv);
+             };
+
+             if(document.readyState == 'complete') {
+                 init();
+             }
+             else {
+                 window.onload = function() {
+                     init();
+                 }
+             };
+
+             this.onResume = function() {
+                 log('O7Ad.onResume()');
+                 if(!adLoaded) return;
+                 if(adStopped) return;
+                 ad.resumeAd();
+                 installTimer();
+             };
+
+             this.onPause = function() {
+                 log('O7Ad.onPause()');
+                 if(!adLoaded) return;
+                 if(adStopped) return;
+                 ad.pauseAd();
+                 removeTimer();
+             };
+
+             this.stopAd = function() {
+                 log('O7Ad.stopAd()');
+             };
+         }
+
+         var o7Ad = new O7Ad();
+
+
+
+        </script>
+    </body>
+</html>
+
+<!-- Local Variables: -->
+<!-- mode: web -->
+<!-- End: -->

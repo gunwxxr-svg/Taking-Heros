@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="ageNumberPickerStyle">
+        <item name="android:background">#00000000</item>
+        <item name="android:layout_height">250.0dp</item>
+        <item name="android:layout_margin">@dimen/sharing_age_screening_picker_margin</item>
+        <item name="solidColor">#00000000</item>
+        <item name="selectionDivider">@color/numberPickerDivider</item>
+        <item name="selectionDividersDistance">@dimen/number_picker_dividers_distance</item>
+        <item name="internalMinWidth">@dimen/number_picker_divider_width</item>
+        <item name="virtualButtonPressedDrawable">@color/onIncrementDecrementButtonPressBackground</item>
+    </style>
+</resources>

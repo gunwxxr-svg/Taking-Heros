@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="TextAppearance.AppCompat.Tooltip" parent="@style/TextAppearance.AppCompat">
+        <item name="android:textSize">14sp</item>
+        <item name="android:fontFamily">sans-serif</item>
+    </style>
+    <style name="avo_nativead_lower_case.avo_core_text_view_theme_in_lower_case" parent="@style/avo_nativead_lower_case">
+        <item name="android:textSize">10sp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:lines">1</item>
+        <item name="android:fontFamily">sans-serif-light</item>
+    </style>
+    <style name="avo_nativead_upper_case.avo_core_text_view_theme_in_upper_case" parent="@style/avo_nativead_upper_case">
+        <item name="android:textSize">10sp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:lines">1</item>
+        <item name="android:fontFamily">sans-serif-light</item>
+    </style>
+</resources>

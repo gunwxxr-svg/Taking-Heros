@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout android:id="@id/scene" android:layout_width="match_parent" android:layout_height="match_parent"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <LinearLayout android:orientation="vertical" android:layout_width="match_parent" android:layout_height="match_parent">
+        <RelativeLayout android:layout_width="match_parent" android:layout_height="match_parent">
+            <RelativeLayout android:id="@id/recAndVideoBtnZone" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_alignParentLeft="true">
+                <include android:id="@id/buttonRecordingLayout" android:layout_width="wrap_content" android:layout_height="wrap_content" layout="@layout/button_recording" />
+                <include android:id="@id/videoSharingGalleryButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_toRightOf="@id/buttonRecordingLayout" layout="@layout/button_video_sharing" />
+            </RelativeLayout>
+            <RelativeLayout android:id="@id/infoAndGridBtnZone" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_alignParentRight="true">
+                <include android:id="@id/buttonInfo" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="@dimen/info_button_margin_top" layout="@layout/button_info" />
+                <include android:id="@id/gridButtonLayout" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_toRightOf="@id/buttonInfo" layout="@layout/button_grid" />
+            </RelativeLayout>
+            <FrameLayout android:layout_width="match_parent" android:layout_height="match_parent">
+                <View android:id="@id/emptyContainer" android:background="#00000000" android:visibility="gone" android:layout_width="match_parent" android:layout_height="match_parent" />
+                <ImageView android:layout_gravity="center_vertical" android:id="@id/foodRewardHand" android:visibility="invisible" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginLeft="-5.0dp" android:src="@drawable/food_reward_hand" />
+                <include layout="@layout/bottom_button_layout" />
+            </FrameLayout>
+        </RelativeLayout>
+    </LinearLayout>
+    <include android:id="@id/updateAppViewStub" android:visibility="invisible" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_alignParentTop="true" android:layout_centerHorizontal="true" layout="@layout/update_app" />
+</RelativeLayout>

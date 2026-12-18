@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout android:layout_width="match_parent" android:layout_height="match_parent"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <WebView android:id="@id/gridWebView" android:layout_width="match_parent" android:layout_height="match_parent" />
+    <ImageView android:id="@id/closeGridHtml" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_margin="@dimen/picker_buttons_margin_padding" android:src="@drawable/close_news" android:layout_alignParentRight="true" />
+</RelativeLayout>

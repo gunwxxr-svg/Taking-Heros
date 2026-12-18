@@ -1,0 +1,17 @@
+package com.outfit7.repackaged.com.google.gson;
+
+/* JADX INFO: loaded from: classes2.dex */
+final class NullExclusionStrategy implements ExclusionStrategy {
+    NullExclusionStrategy() {
+    }
+
+    @Override // com.outfit7.repackaged.com.google.gson.ExclusionStrategy
+    public boolean shouldSkipField(FieldAttributes f) {
+        return false;
+    }
+
+    @Override // com.outfit7.repackaged.com.google.gson.ExclusionStrategy
+    public boolean shouldSkipClass(Class<?> clazz) {
+        return false;
+    }
+}

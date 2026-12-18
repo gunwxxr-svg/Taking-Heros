@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="bee7_dialog_icon_vc_size">20.0dp</dimen>
+    <dimen name="bee7_dialog_publisher_icon_size">25.0dp</dimen>
+    <dimen name="bee7_dialog_text_size">15.0dp</dimen>
+    <dimen name="info_web_buttons_container_margin_top_left">0.0dp</dimen>
+    <dimen name="info_web_buttons_margin_left_right">0.0dp</dimen>
+    <dimen name="bee7_dialog_advertiser_icon_size">25.0dp</dimen>
+    <dimen name="bee7_dialog_button_padding_horizontal">25.0dp</dimen>
+    <dimen name="bee7_dialog_currency_text_size">20.0dp</dimen>
+    <dimen name="bee7_dialog_icon_arrow_size">20.0dp</dimen>
+    <dimen name="bee7_dialog_item_margin">10.0dp</dimen>
+    <dimen name="bee7_dialog_item_padding">5.0dp</dimen>
+    <dimen name="bee7_dialog_margin_horizontal">15.0dp</dimen>
+    <dimen name="bee7_dialog_min_height">230.0dp</dimen>
+    <dimen name="bee7_dialog_min_width">230.0dp</dimen>
+    <dimen name="bee7_dialog_padding">10.0dp</dimen>
+    <dimen name="bee7_dialog_padding_top">10.0dp</dimen>
+    <dimen name="bee7_dialog_reward_advertiser_icon_size_big">20.0dp</dimen>
+    <dimen name="bee7_dialog_reward_vc_icon_size">20.0dp</dimen>
+    <dimen name="bee7_gamewall_item_banner_padding_horizontal">5.0dp</dimen>
+    <dimen name="bee7_gamewall_list_item_icon_flag_left">-4.0dp</dimen>
+    <dimen name="bee7_gamewall_list_item_icon_flag_size">46.0dp</dimen>
+    <dimen name="bee7_gamewall_list_item_icon_flag_top">-2.0dp</dimen>
+    <dimen name="bee7_gamewall_list_item_icon_horizontal_offset">37.0dp</dimen>
+    <dimen name="bee7_gamewall_list_item_icon_size">65.0dp</dimen>
+    <dimen name="bee7_gamewall_list_item_icon_vertical_offset">41.0dp</dimen>
+    <dimen name="bee7_gamewall_list_item_reward_icon_size">10.0dp</dimen>
+    <dimen name="bee7_gamewall_list_item_reward_text_size">10.0dp</dimen>
+    <dimen name="bee7_style_medium_text">16.0dp</dimen>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.outfit7.talkingfriends.ad.O7AdContainer android:id="@id/adLayout" android:visibility="gone" android:layout_width="match_parent" android:layout_height="wrap_content"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <RelativeLayout android:id="@id/adBarCodeContainer" android:visibility="gone" android:layout_width="match_parent" android:layout_height="2.0px" />
+    <com.outfit7.talkingfriends.gui.AdRelativeLayout android:id="@id/activead" android:visibility="invisible" android:layout_width="@dimen/o7_banner_width" android:layout_height="@dimen/o7_banner_height" android:layout_below="@id/adBarCodeContainer" android:layout_centerHorizontal="true" />
+    <FrameLayout android:id="@id/adLabelContainer" android:visibility="gone" android:layout_width="match_parent" android:layout_height="wrap_content">
+        <com.outfit7.talkingfriends.gui.O7AdLabelImageView android:id="@id/adLabel" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+    </FrameLayout>
+</com.outfit7.talkingfriends.ad.O7AdContainer>

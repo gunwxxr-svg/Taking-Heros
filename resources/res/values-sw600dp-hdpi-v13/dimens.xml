@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="rate_close_margin">-10.0dp</dimen>
+    <dimen name="rate_container_edittext_padding">10.0dp</dimen>
+    <dimen name="rate_container_margin">15.0dp</dimen>
+    <dimen name="rate_container_padding">27.0dp</dimen>
+</resources>

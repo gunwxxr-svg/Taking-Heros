@@ -1,0 +1,106 @@
+package com.google.android.exoplayer2.metadata.emsg;
+
+import android.os.Parcel;
+import android.os.Parcelable;
+import android.support.annotation.Nullable;
+import com.google.android.exoplayer2.metadata.Metadata;
+import com.google.android.exoplayer2.util.Util;
+import com.ironsource.mediationsdk.logger.IronSourceError;
+import com.safedk.android.analytics.StartTimeStats;
+import com.safedk.android.internal.DexBridge;
+import com.safedk.android.utils.Logger;
+import java.util.Arrays;
+
+/* JADX INFO: loaded from: classes3.dex */
+public final class EventMessage implements Metadata.Entry {
+    public static final Parcelable.Creator<EventMessage> CREATOR = null;
+    public final long durationMs;
+    private int hashCode;
+    public final long id;
+    public final byte[] messageData;
+    public final long presentationTimeUs;
+    public final String schemeIdUri;
+    public final String value;
+
+    static {
+        Logger.d("ExoPlayer|SafeDK: Execution> Lcom/google/android/exoplayer2/metadata/emsg/EventMessage;-><clinit>()V");
+        if (DexBridge.isSDKEnabled("com.google.android.exoplayer")) {
+            StartTimeStats startTimeStats = StartTimeStats.getInstance();
+            startTimeStats.startMeasure("com.google.android.exoplayer", "Lcom/google/android/exoplayer2/metadata/emsg/EventMessage;-><clinit>()V");
+            safedk_EventMessage_clinit_e1248efae5c15c8965dc67dc5be43b0c();
+            startTimeStats.stopMeasure("Lcom/google/android/exoplayer2/metadata/emsg/EventMessage;-><clinit>()V");
+        }
+    }
+
+    public EventMessage(String schemeIdUri, String value, long durationMs, long id, byte[] messageData, long presentationTimeUs) {
+        this.schemeIdUri = schemeIdUri;
+        this.value = value;
+        this.durationMs = durationMs;
+        this.id = id;
+        this.messageData = messageData;
+        this.presentationTimeUs = presentationTimeUs;
+    }
+
+    EventMessage(Parcel in) {
+        this.schemeIdUri = in.readString();
+        this.value = in.readString();
+        this.presentationTimeUs = in.readLong();
+        this.durationMs = in.readLong();
+        this.id = in.readLong();
+        this.messageData = in.createByteArray();
+    }
+
+    public int hashCode() {
+        if (this.hashCode == 0) {
+            int result = (this.schemeIdUri != null ? this.schemeIdUri.hashCode() : 0) + IronSourceError.ERROR_NON_EXISTENT_INSTANCE;
+            this.hashCode = (((((((((result * 31) + (this.value != null ? this.value.hashCode() : 0)) * 31) + ((int) (this.presentationTimeUs ^ (this.presentationTimeUs >>> 32)))) * 31) + ((int) (this.durationMs ^ (this.durationMs >>> 32)))) * 31) + ((int) (this.id ^ (this.id >>> 32)))) * 31) + Arrays.hashCode(this.messageData);
+        }
+        return this.hashCode;
+    }
+
+    public boolean equals(@Nullable Object obj) {
+        if (this == obj) {
+            return true;
+        }
+        if (obj == null || getClass() != obj.getClass()) {
+            return false;
+        }
+        EventMessage other = (EventMessage) obj;
+        return this.presentationTimeUs == other.presentationTimeUs && this.durationMs == other.durationMs && this.id == other.id && Util.areEqual(this.schemeIdUri, other.schemeIdUri) && Util.areEqual(this.value, other.value) && Arrays.equals(this.messageData, other.messageData);
+    }
+
+    public String toString() {
+        return "EMSG: scheme=" + this.schemeIdUri + ", id=" + this.id + ", value=" + this.value;
+    }
+
+    @Override // android.os.Parcelable
+    public int describeContents() {
+        return 0;
+    }
+
+    @Override // android.os.Parcelable
+    public void writeToParcel(Parcel dest, int flags) {
+        dest.writeString(this.schemeIdUri);
+        dest.writeString(this.value);
+        dest.writeLong(this.presentationTimeUs);
+        dest.writeLong(this.durationMs);
+        dest.writeLong(this.id);
+        dest.writeByteArray(this.messageData);
+    }
+
+    static void safedk_EventMessage_clinit_e1248efae5c15c8965dc67dc5be43b0c() {
+        CREATOR = new Parcelable.Creator<EventMessage>() { // from class: com.google.android.exoplayer2.metadata.emsg.EventMessage.1
+            /* JADX WARN: Can't rename method to resolve collision */
+            @Override // android.os.Parcelable.Creator
+            public EventMessage createFromParcel(Parcel in) {
+                return new EventMessage(in);
+            }
+
+            /* JADX WARN: Can't rename method to resolve collision */
+            @Override // android.os.Parcelable.Creator
+            public EventMessage[] newArray(int size) {
+                return new EventMessage[size];
+            }
+        };
+    }
+}

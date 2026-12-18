@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:orientation="horizontal" android:id="@id/GwUnitOfferListItem_listview" android:layout_width="match_parent" android:layout_height="@dimen/bee7_games_list_holder_height"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <include layout="@layout/gamewall_unit_offer_list_inner" />
+    <include layout="@layout/gamewall_unit_offer_list_item" />
+    <include layout="@layout/gamewall_unit_offer_list_item" />
+    <include layout="@layout/gamewall_unit_offer_list_item" />
+</LinearLayout>

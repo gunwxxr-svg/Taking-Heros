@@ -1,0 +1,50 @@
+package com.my.target;
+
+/* JADX INFO: compiled from: MyTargetKeys.java */
+/* JADX INFO: loaded from: classes5.dex */
+public interface i {
+    public static final String ANDROID_ID = "android_id";
+    public static final String DEVICE = "device";
+    public static final String E = "connection";
+    public static final String EMAIL = "email";
+    public static final String F = "os";
+    public static final String G = "manufacture";
+    public static final String H = "osver";
+    public static final String HEIGHT = "h";
+    public static final String I = "app";
+    public static final String J = "appver";
+    public static final String K = "appbuild";
+    public static final String L = "lang";
+    public static final String LOCATION = "location";
+    public static final String M = "g";
+    public static final String N = "a";
+    public static final String O = "app_lang";
+    public static final String P = "timezone";
+    public static final String Q = "sim_loc";
+    public static final String R = "euname";
+    public static final String S = "dpi";
+    public static final String T = "density";
+    public static final String U = "operator_id";
+    public static final String V = "operator_name";
+    public static final String W = "sim_operator_id";
+    public static final String WIDTH = "w";
+    public static final String X = "wifi";
+    public static final String Y = "cell";
+    public static final String Z = "formats";
+    public static final String aa = "location_provider";
+    public static final String ab = "adman_ver";
+    public static final String ac = "exb";
+    public static final String ad = "connection_type";
+    public static final String ae = "preloadvideo";
+    public static final String af = "count";
+    public static final String ag = "user_consent";
+    public static final String ah = "user_age_restricted";
+    public static final String ai = "mrgs_device_id";
+    public static final String aj = "mrgs_user_id";
+    public static final String ak = "mrgs_app_id";
+    public static final String al = "icq_id";
+    public static final String am = "ok_id";
+    public static final String an = "vk_id";
+    public static final String ao = "advertising_id";
+    public static final String ap = "advertising_tracking_enabled";
+}

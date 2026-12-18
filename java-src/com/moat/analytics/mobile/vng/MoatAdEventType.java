@@ -1,0 +1,77 @@
+package com.moat.analytics.mobile.vng;
+
+import com.my.target.bj;
+import com.safedk.android.analytics.StartTimeStats;
+import com.safedk.android.utils.Logger;
+
+/* JADX WARN: Failed to restore enum class, 'enum' modifier and super class removed */
+/* JADX INFO: loaded from: classes4.dex */
+public final class MoatAdEventType {
+    public static final MoatAdEventType AD_EVT_COMPLETE = null;
+    public static final MoatAdEventType AD_EVT_ENTER_FULLSCREEN = null;
+    public static final MoatAdEventType AD_EVT_EXIT_FULLSCREEN = null;
+    public static final MoatAdEventType AD_EVT_FIRST_QUARTILE = null;
+    public static final MoatAdEventType AD_EVT_MID_POINT = null;
+    public static final MoatAdEventType AD_EVT_PAUSED = null;
+    public static final MoatAdEventType AD_EVT_PLAYING = null;
+    public static final MoatAdEventType AD_EVT_SKIPPED = null;
+    public static final MoatAdEventType AD_EVT_START = null;
+    public static final MoatAdEventType AD_EVT_STOPPED = null;
+    public static final MoatAdEventType AD_EVT_THIRD_QUARTILE = null;
+    public static final MoatAdEventType AD_EVT_VOLUME_CHANGE = null;
+    private static final /* synthetic */ MoatAdEventType[] b = null;
+    private final String a;
+
+    static {
+        Logger.d("MoatAnalytics|SafeDK: Execution> Lcom/moat/analytics/mobile/vng/MoatAdEventType;-><clinit>()V");
+        StartTimeStats startTimeStats = StartTimeStats.getInstance();
+        startTimeStats.startMeasure("com.moat.analytics", "Lcom/moat/analytics/mobile/vng/MoatAdEventType;-><clinit>()V");
+        safedk_MoatAdEventType_clinit_6b19fd8a977547727df2c19cc3537cbd();
+        startTimeStats.stopMeasure("Lcom/moat/analytics/mobile/vng/MoatAdEventType;-><clinit>()V");
+    }
+
+    private MoatAdEventType(String str, int i, String str2) {
+        super(str, i);
+        this.a = str2;
+    }
+
+    public static MoatAdEventType fromString(String str) {
+        if (str != null) {
+            for (MoatAdEventType moatAdEventType : values()) {
+                if (str.equalsIgnoreCase(moatAdEventType.toString())) {
+                    return moatAdEventType;
+                }
+            }
+        }
+        return null;
+    }
+
+    static void safedk_MoatAdEventType_clinit_6b19fd8a977547727df2c19cc3537cbd() {
+        AD_EVT_FIRST_QUARTILE = new MoatAdEventType("AD_EVT_FIRST_QUARTILE", 0, "AdVideoFirstQuartile");
+        AD_EVT_MID_POINT = new MoatAdEventType("AD_EVT_MID_POINT", 1, "AdVideoMidpoint");
+        AD_EVT_THIRD_QUARTILE = new MoatAdEventType("AD_EVT_THIRD_QUARTILE", 2, "AdVideoThirdQuartile");
+        AD_EVT_COMPLETE = new MoatAdEventType("AD_EVT_COMPLETE", 3, "AdVideoComplete");
+        AD_EVT_PAUSED = new MoatAdEventType("AD_EVT_PAUSED", 4, "AdPaused");
+        AD_EVT_PLAYING = new MoatAdEventType("AD_EVT_PLAYING", 5, "AdPlaying");
+        AD_EVT_START = new MoatAdEventType("AD_EVT_START", 6, "AdVideoStart");
+        AD_EVT_STOPPED = new MoatAdEventType("AD_EVT_STOPPED", 7, "AdStopped");
+        AD_EVT_SKIPPED = new MoatAdEventType("AD_EVT_SKIPPED", 8, "AdSkipped");
+        AD_EVT_VOLUME_CHANGE = new MoatAdEventType("AD_EVT_VOLUME_CHANGE", 9, "AdVolumeChange");
+        AD_EVT_ENTER_FULLSCREEN = new MoatAdEventType("AD_EVT_ENTER_FULLSCREEN", 10, "fullScreen");
+        AD_EVT_EXIT_FULLSCREEN = new MoatAdEventType("AD_EVT_EXIT_FULLSCREEN", 11, bj.gm);
+        b = new MoatAdEventType[]{AD_EVT_FIRST_QUARTILE, AD_EVT_MID_POINT, AD_EVT_THIRD_QUARTILE, AD_EVT_COMPLETE, AD_EVT_PAUSED, AD_EVT_PLAYING, AD_EVT_START, AD_EVT_STOPPED, AD_EVT_SKIPPED, AD_EVT_VOLUME_CHANGE, AD_EVT_ENTER_FULLSCREEN, AD_EVT_EXIT_FULLSCREEN};
+    }
+
+    public static MoatAdEventType valueOf(String str) {
+        return (MoatAdEventType) Enum.valueOf(MoatAdEventType.class, str);
+    }
+
+    public static MoatAdEventType[] values() {
+        return (MoatAdEventType[]) b.clone();
+    }
+
+    @Override // java.lang.Enum
+    public String toString() {
+        return this.a;
+    }
+}

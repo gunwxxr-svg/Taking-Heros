@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.outfit7.funnetworks.ui.UpdateAppView android:layout_width="wrap_content" android:layout_height="wrap_content"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <ImageView android:id="@id/update_app_background" android:visibility="gone" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+    <ImageView android:id="@id/update_app_icon" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+    <LinearLayout android:gravity="bottom" android:orientation="vertical" android:id="@id/update_app_inner_layout" android:background="@drawable/app_update_background" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="@dimen/update_banner_negative_margin_top">
+        <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content">
+            <LinearLayout android:layout_gravity="center" android:orientation="vertical" android:layout_width="wrap_content" android:layout_height="wrap_content">
+                <com.outfit7.talkingfriends.gui.AutoResizeTextView android:textSize="@dimen/style_big_text_size" android:textColor="#3b3a38" android:gravity="center" android:id="@id/update_app_text_new_update_available" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/app_update_dialog_title" android:lines="2" android:minLines="2" />
+                <TextView android:textSize="@dimen/style_big_text_size" android:textColor="@android:color/white" android:gravity="center" android:layout_gravity="center" android:id="@id/update_app_text_update_now" android:background="@drawable/button_update" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="@dimen/update_banner_button_margin_top_bottom" android:layout_marginBottom="@dimen/update_banner_button_margin_top_bottom" android:text="@string/app_update_dialog_button" android:singleLine="true" />
+            </LinearLayout>
+            <ImageView android:layout_gravity="right" android:id="@id/update_app_close_button" android:visibility="gone" android:layout_width="wrap_content" android:layout_height="wrap_content" style="@style/infoWebButtonClose" />
+        </FrameLayout>
+    </LinearLayout>
+</com.outfit7.funnetworks.ui.UpdateAppView>

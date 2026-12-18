@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bee7_gamewallSourceIconDPI">xxhdpi</string>
+    <string name="scaleFactor">2.0</string>
+    <string name="bee7_gamewallIconSize">large</string>
+</resources>

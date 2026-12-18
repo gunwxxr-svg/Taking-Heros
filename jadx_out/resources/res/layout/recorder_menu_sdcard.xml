@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:orientation="vertical"
+    android:padding="@dimen/recorder_menu_margin"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:layout_centerInParent="true">
+    <ImageView
+        android:layout_gravity="center_horizontal"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/sharing_screen_icon_margin_top"
+        android:src="@drawable/recorder_menu_button_icon_gallery_large"/>
+    <LinearLayout
+        android:gravity="center"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+        <TextView
+            android:gravity="center"
+            android:layout_gravity="center"
+            android:id="@+id/recorderSDCardConvertingTextView"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/recorder_menu_video_saved_to_gallery"
+            style="@style/sharingMenuDefaultTextStyle"/>
+    </LinearLayout>
+</LinearLayout>

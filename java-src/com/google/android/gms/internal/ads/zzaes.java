@@ -1,0 +1,19 @@
+package com.google.android.gms.internal.ads;
+
+import android.os.IBinder;
+import android.os.Parcel;
+import android.os.RemoteException;
+
+/* JADX INFO: loaded from: classes2.dex */
+public final class zzaes extends zzej implements zzaeq {
+    zzaes(IBinder iBinder) {
+        super(iBinder, "com.google.android.gms.ads.internal.request.IAdResponseListener");
+    }
+
+    @Override // com.google.android.gms.internal.ads.zzaeq
+    public final void zza(zzaej zzaejVar) throws RemoteException {
+        Parcel parcelObtainAndWriteInterfaceToken = obtainAndWriteInterfaceToken();
+        zzel.zza(parcelObtainAndWriteInterfaceToken, zzaejVar);
+        transactAndReadExceptionReturnVoid(1, parcelObtainAndWriteInterfaceToken);
+    }
+}

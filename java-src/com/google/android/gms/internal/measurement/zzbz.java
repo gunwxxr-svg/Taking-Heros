@@ -1,0 +1,80 @@
+package com.google.android.gms.internal.measurement;
+
+import android.os.Handler;
+import com.google.android.gms.common.internal.Preconditions;
+
+/* JADX INFO: loaded from: classes4.dex */
+abstract class zzbz {
+    private static volatile Handler handler;
+    private final zzaw zzvy;
+    private final Runnable zzyo;
+    private volatile long zzyp;
+
+    zzbz(zzaw zzawVar) {
+        Preconditions.checkNotNull(zzawVar);
+        this.zzvy = zzawVar;
+        this.zzyo = new zzca(this);
+    }
+
+    public abstract void run();
+
+    public final void zzh(long j) {
+        cancel();
+        if (j >= 0) {
+            this.zzyp = this.zzvy.zzbx().currentTimeMillis();
+            if (!getHandler().postDelayed(this.zzyo, j)) {
+                this.zzvy.zzby().zze("Failed to schedule delayed post. time", Long.valueOf(j));
+            }
+        }
+    }
+
+    public final void zzi(long j) {
+        if (zzej()) {
+            if (j < 0) {
+                cancel();
+                return;
+            }
+            long jAbs = j - Math.abs(this.zzvy.zzbx().currentTimeMillis() - this.zzyp);
+            long j2 = jAbs >= 0 ? jAbs : 0L;
+            getHandler().removeCallbacks(this.zzyo);
+            if (!getHandler().postDelayed(this.zzyo, j2)) {
+                this.zzvy.zzby().zze("Failed to adjust delayed post. time", Long.valueOf(j2));
+            }
+        }
+    }
+
+    public final long zzei() {
+        if (this.zzyp == 0) {
+            return 0L;
+        }
+        return Math.abs(this.zzvy.zzbx().currentTimeMillis() - this.zzyp);
+    }
+
+    public final boolean zzej() {
+        return this.zzyp != 0;
+    }
+
+    public final void cancel() {
+        this.zzyp = 0L;
+        getHandler().removeCallbacks(this.zzyo);
+    }
+
+    private final Handler getHandler() {
+        Handler handler2;
+        if (handler != null) {
+            return handler;
+        }
+        synchronized (zzbz.class) {
+            if (handler == null) {
+                handler = new zzdx(this.zzvy.getContext().getMainLooper());
+            }
+            handler2 = handler;
+        }
+        return handler2;
+    }
+
+    static /* synthetic */ long zza(zzbz zzbzVar, long j) {
+        zzbzVar.zzyp = 0L;
+        return 0L;
+    }
+}

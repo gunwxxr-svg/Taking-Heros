@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout android:padding="10.0dp" android:layout_width="match_parent" android:layout_height="match_parent"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <TextView android:id="@id/eulaTextView" android:paddingTop="10.0dp" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/eula_do_you_accept" android:layout_alignParentBottom="true" />
+    <RelativeLayout android:layout_width="match_parent" android:layout_height="match_parent" android:layout_above="@id/eulaTextView">
+        <WebView android:id="@id/eulaWebView" android:layout_width="match_parent" android:layout_height="match_parent" />
+        <ProgressBar android:id="@id/eulaProgressBar" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_centerInParent="true" />
+    </RelativeLayout>
+</RelativeLayout>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout android:background="@drawable/dialog_background" android:layout_width="match_parent" android:layout_height="match_parent"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <LinearLayout android:layout_gravity="center" android:orientation="vertical" android:layout_width="match_parent" android:layout_height="match_parent">
+        <FrameLayout android:orientation="horizontal" android:paddingBottom="20.0dp" android:layout_width="match_parent" android:layout_height="wrap_content">
+            <TextView android:theme="@style/ConsentTextStyleTablet" android:gravity="center" android:id="@id/consentsScreenTitleTextView" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/interest_based_ad_consents" android:lines="2" android:textAllCaps="true" />
+            <ImageButton android:layout_gravity="right|center" android:id="@id/consentDialogCloseButton" android:background="@android:color/transparent" android:visibility="gone" android:layout_width="wrap_content" android:layout_height="wrap_content" android:src="@drawable/consent_btn_x" android:tint="@color/custom_text_color" />
+        </FrameLayout>
+        <TextView android:textSize="24.0sp" android:textColor="@color/bee7_dialog_background_color" android:textColorHighlight="@color/transparent" android:textColorLink="@color/custom_text_color" android:gravity="center" android:autoLink="all" android:layout_gravity="center" android:id="@id/consentsScreenExplanationTextView" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/select_third_party_partners" />
+        <ScrollView android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0">
+            <TableLayout android:id="@id/tblIbaConsentss" android:layout_width="match_parent" android:layout_height="match_parent" />
+        </ScrollView>
+        <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content">
+            <Button android:textSize="16.0sp" android:textStyle="bold" android:textColor="@color/white" android:layout_gravity="center" android:id="@id/btnSelectAll" android:background="@drawable/consent_btn_generic2" android:padding="10.0dp" android:layout_width="0.0dp" android:layout_height="match_parent" android:text="@string/select_all" android:layout_weight="1.0" android:textAllCaps="true" />
+            <Button android:textSize="16.0sp" android:textStyle="bold" android:textColor="@color/white" android:layout_gravity="center" android:id="@id/btnDeselectAll" android:background="@drawable/consent_btn_generic2" android:padding="10.0dp" android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_marginLeft="20.0dp" android:layout_marginRight="20.0dp" android:text="@string/de_select_all" android:layout_weight="1.0" android:textAllCaps="true" />
+            <Button android:textSize="16.0sp" android:textStyle="bold" android:textColor="@color/white" android:layout_gravity="center" android:id="@id/btnSubmit" android:background="@drawable/consent_btn_generic1" android:padding="10.0dp" android:layout_width="0.0dp" android:layout_height="match_parent" android:text="@string/submit" android:layout_weight="1.0" android:textAllCaps="true" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

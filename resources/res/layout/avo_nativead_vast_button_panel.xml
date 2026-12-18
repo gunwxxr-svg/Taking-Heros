@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <FrameLayout android:layout_gravity="start|bottom" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_weight="1.0">
+        <ImageButton android:layout_gravity="center_horizontal" android:id="@id/avo_nativead_vast_replay" android:layout_width="wrap_content" android:layout_height="wrap_content" android:src="@drawable/avo_nativead_vast_ic_replay_24dp" android:contentDescription="@null" style="@style/avo_nativead_vast_button" />
+    </FrameLayout>
+    <FrameLayout android:layout_gravity="center|bottom" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_weight="1.0">
+        <ImageButton android:layout_gravity="center_horizontal" android:id="@id/avo_nativead_vast_sound_on" android:layout_width="wrap_content" android:layout_height="wrap_content" android:src="@drawable/avo_nativead_vast_ic_not_muted_24dp" android:contentDescription="@null" style="@style/avo_nativead_vast_button" />
+        <ImageButton android:layout_gravity="center_horizontal" android:id="@id/avo_nativead_vast_sound_off" android:layout_width="wrap_content" android:layout_height="wrap_content" android:src="@drawable/avo_nativead_vast_ic_muted_24dp" android:contentDescription="@null" style="@style/avo_nativead_vast_button" />
+    </FrameLayout>
+    <FrameLayout android:layout_gravity="end|bottom" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_weight="1.0">
+        <ImageButton android:layout_gravity="center_horizontal" android:id="@id/avo_nativead_vast_fullscreen_on" android:layout_width="wrap_content" android:layout_height="wrap_content" android:src="@drawable/avo_nativead_vast_ic_fullscreen_24dp" android:contentDescription="@null" style="@style/avo_nativead_vast_button" />
+        <ImageButton android:layout_gravity="center_horizontal" android:id="@id/avo_nativead_vast_fullscreen_off" android:layout_width="wrap_content" android:layout_height="wrap_content" android:src="@drawable/avo_nativead_vast_ic_fullscreen_exit_24dp" android:contentDescription="@null" style="@style/avo_nativead_vast_button" />
+    </FrameLayout>
+</merge>

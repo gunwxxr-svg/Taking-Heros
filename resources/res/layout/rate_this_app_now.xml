@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.outfit7.funnetworks.ui.dialog.RateThisAppNowView android:layout_width="wrap_content" android:layout_height="wrap_content" style="@style/O7DialogContainer"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <LinearLayout android:orientation="vertical" android:id="@id/rateNowMainLayout" style="@style/RateThisAppNowContainerStyle">
+        <LinearLayout android:gravity="center" android:orientation="vertical" android:layout_width="wrap_content" android:layout_height="wrap_content">
+            <com.outfit7.talkingfriends.gui.AutoResizeTextView android:gravity="center" android:id="@id/rateItNowTitleText" android:text="@string/rate_this_app_rate_title" android:lines="2" style="@style/RateThisAppTitleStyle" />
+            <ImageView style="@style/RateThisAppEmptySpace" />
+            <com.outfit7.talkingfriends.gui.AutoResizeTextView android:id="@id/rateItNowButton" android:text="@string/rate_this_app_rate_now" android:singleLine="true" android:layout_weight="1.0" style="@style/RateThisAppButtonStyle" />
+            <com.outfit7.talkingfriends.gui.AutoResizeTextView android:id="@id/notNowButton" android:text="@string/rate_this_app_rate_not_now" android:singleLine="true" android:layout_weight="1.0" style="@style/RateThisAppButtonStyle" />
+            <com.outfit7.talkingfriends.gui.AutoResizeTextView android:id="@id/notLikeButton" android:text="@string/rate_this_app_rate_not_like" android:singleLine="true" android:layout_weight="1.0" style="@style/RateThisAppButtonStyle" />
+        </LinearLayout>
+    </LinearLayout>
+</com.outfit7.funnetworks.ui.dialog.RateThisAppNowView>

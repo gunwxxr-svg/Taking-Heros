@@ -1,0 +1,28 @@
+package mf.org.apache.xerces.impl.dv.dtd;
+
+import java.util.StringTokenizer;
+import mf.org.apache.xerces.impl.dv.DatatypeValidator;
+import mf.org.apache.xerces.impl.dv.InvalidDatatypeValueException;
+import mf.org.apache.xerces.impl.dv.ValidationContext;
+import org.codehaus.jackson.util.MinimalPrettyPrinter;
+
+/* JADX INFO: loaded from: classes4.dex */
+public class ListDatatypeValidator implements DatatypeValidator {
+    final DatatypeValidator fItemValidator;
+
+    public ListDatatypeValidator(DatatypeValidator itemDV) {
+        this.fItemValidator = itemDV;
+    }
+
+    @Override // mf.org.apache.xerces.impl.dv.DatatypeValidator
+    public void validate(String content, ValidationContext context) throws InvalidDatatypeValueException {
+        StringTokenizer parsedList = new StringTokenizer(content, MinimalPrettyPrinter.DEFAULT_ROOT_VALUE_SEPARATOR);
+        int numberOfTokens = parsedList.countTokens();
+        if (numberOfTokens == 0) {
+            throw new InvalidDatatypeValueException("EmptyList", null);
+        }
+        while (parsedList.hasMoreTokens()) {
+            this.fItemValidator.validate(parsedList.nextToken(), context);
+        }
+    }
+}

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.outfit7.funnetworks.ui.dialog.RateThisAppView android:layout_width="wrap_content" android:layout_height="wrap_content"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <RelativeLayout android:id="@id/o7DialogMainLayout" style="@style/O7AlertDialogMain">
+        <LinearLayout android:gravity="center" android:orientation="vertical" android:id="@id/rateMainLayout" android:paddingTop="15.0dp" android:visibility="visible" android:layout_width="wrap_content" android:layout_height="wrap_content">
+            <TextView android:id="@id/rateDialogTitle" android:paddingBottom="10.0dp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/rate_how_much_do_you_like" style="@style/O7DialogTitleText" />
+            <LinearLayout android:orientation="horizontal" android:id="@id/rateMainStarLayout" android:layout_width="wrap_content" android:layout_height="wrap_content">
+                <ImageView android:id="@id/rate_star1" android:src="@drawable/rate_star_sad" style="@style/RateThisAppDialogStarsLayout" />
+                <ImageView android:id="@id/rate_star2" android:src="@drawable/rate_star" style="@style/RateThisAppDialogStarsLayout" />
+                <ImageView android:id="@id/rate_star3" android:src="@drawable/rate_star_neutral" style="@style/RateThisAppDialogStarsLayout" />
+                <ImageView android:id="@id/rate_star4" android:src="@drawable/rate_star" style="@style/RateThisAppDialogStarsLayout" />
+                <ImageView android:id="@id/rate_star5" android:src="@drawable/rate_star_happy" style="@style/RateThisAppDialogStarsLayout" />
+            </LinearLayout>
+            <Button android:id="@id/rateMainButton" android:background="@drawable/gray_btn" android:visibility="invisible" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="@dimen/rate_container_margin" android:text="@string/ok" style="@style/O7DialogButtonText" />
+        </LinearLayout>
+        <LinearLayout android:gravity="center" android:orientation="vertical" android:id="@id/rateGoodRatingLayout" android:visibility="gone" android:layout_width="wrap_content" android:layout_height="wrap_content">
+            <TextView android:id="@id/rateGoodRatingOnMarketTitleText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/rate_thanks" android:drawableRight="@drawable/full_star_happy" style="@style/O7DialogTitleText" />
+            <TextView android:gravity="center" android:id="@id/rateGoodRatingOnMarketText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="@dimen/rate_container_margin" android:text="@string/rate_can_you_also_rate_it" android:singleLine="false" style="@style/O7DialogMessageText" />
+            <Button android:id="@id/rateGoodRatingButton" android:background="@drawable/gray_btn" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="@dimen/rate_container_margin" android:text="@string/rate_button" style="@style/O7DialogButtonText" />
+        </LinearLayout>
+        <LinearLayout android:gravity="center" android:orientation="vertical" android:id="@id/rateBadRatingLayout" android:visibility="gone" android:layout_width="wrap_content" android:layout_height="wrap_content">
+            <TextView android:gravity="center" android:id="@id/rateBadRatingTitleText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/rate_what_you_didnt_like" android:singleLine="false" style="@style/O7DialogMessageText" />
+            <EditText android:gravity="top" android:id="@id/rateBadRatingEditText" android:background="@drawable/text_field" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="@dimen/rate_container_margin" android:hint="@string/rate_your_text" style="@style/whiteText" />
+            <Button android:id="@id/rateBadRatingButton" android:background="@drawable/gray_btn" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="@dimen/rate_container_margin" android:text="@string/rate_send_button" style="@style/O7DialogButtonText" />
+        </LinearLayout>
+    </RelativeLayout>
+    <ImageView android:id="@id/rateButtonClose" style="@style/O7AlertDialogButtonClose" />
+</com.outfit7.funnetworks.ui.dialog.RateThisAppView>

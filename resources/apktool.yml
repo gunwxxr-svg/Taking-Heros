@@ -1,0 +1,59 @@
+version: 3.0.3
+apkFileName: orig-legacy-2019.apk
+usesFramework:
+  ids:
+  - 1
+sdkInfo:
+  minSdkVersion: 16
+  targetSdkVersion: 28
+versionInfo:
+  versionCode: 560
+  versionName: 3.6.10.10
+resourcesInfo:
+  packageId: 127
+  keepRawValues: true
+doNotCompress:
+- arsc
+- jpg
+- m4a
+- png
+- wav
+- webp
+- META-INF/android.arch.core_runtime.version
+- META-INF/android.arch.lifecycle_livedata-core.version
+- META-INF/android.arch.lifecycle_runtime.version
+- META-INF/android.arch.lifecycle_viewmodel.version
+- META-INF/com.android.support_animated-vector-drawable.version
+- META-INF/com.android.support_appcompat-v7.version
+- META-INF/com.android.support_recyclerview-v7.version
+- META-INF/com.android.support_support-vector-drawable.version
+- firebase-common.properties
+- firebase-iid-interop.properties
+- firebase-iid.properties
+- firebase-measurement-connector.properties
+- firebase-messaging.properties
+- play-services-ads-base.properties
+- play-services-ads-identifier.properties
+- play-services-ads-lite.properties
+- play-services-ads.properties
+- play-services-analytics-impl.properties
+- play-services-analytics.properties
+- play-services-audience.properties
+- play-services-auth-api-phone.properties
+- play-services-auth-base.properties
+- play-services-auth.properties
+- play-services-base.properties
+- play-services-basement.properties
+- play-services-drive.properties
+- play-services-games.properties
+- play-services-gass.properties
+- play-services-gcm.properties
+- play-services-identity.properties
+- play-services-iid.properties
+- play-services-maps.properties
+- play-services-measurement-base.properties
+- play-services-plus.properties
+- play-services-stats.properties
+- play-services-tagmanager-v4-impl.properties
+- play-services-tasks.properties
+- res/raw/animation.vp8

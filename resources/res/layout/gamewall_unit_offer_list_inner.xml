@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.bee7.gamewall.GameWallUnitOfferListItemInnerApp android:orientation="vertical" android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="1.0"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <RelativeLayout android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="0.95">
+        <RelativeLayout android:id="@id/icon_layout" android:layout_width="@dimen/bee7_gamewall_list_item_vault_size" android:layout_height="@dimen/bee7_gamewall_list_item_vault_size" android:layout_alignParentBottom="true" android:layout_centerHorizontal="true">
+            <ProgressBar android:id="@id/gamewallGamesListItemSpinner" android:padding="10.0dp" android:visibility="invisible" android:layout_width="match_parent" android:layout_height="match_parent" android:indeterminate="true" />
+            <com.bee7.gamewall.views.Bee7ImageView android:id="@id/gamewallGamesListItemIcon" android:layout_width="match_parent" android:layout_height="match_parent" style="@style/bee7_gamewallListItemIcon" />
+        </RelativeLayout>
+        <RelativeLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginLeft="@dimen/bee7_gamewallListItemIconLblLeft" android:layout_marginTop="@dimen/bee7_gamewallListItemIconLblTop" android:layout_alignLeft="@id/icon_layout" android:layout_alignTop="@id/icon_layout">
+            <TextView android:textSize="@dimen/bee7_gamewallListItemIconLblSize" android:textStyle="bold" android:textColor="@color/bee7_text_color" android:id="@id/bee7_gamewallListItemIconLbl" android:visibility="gone" android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" />
+        </RelativeLayout>
+    </RelativeLayout>
+    <LinearLayout android:layout_gravity="center_horizontal" android:orientation="vertical" android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_marginTop="@dimen/bee7_gamewall_list_item_vault_title_top" android:layout_weight="0.3">
+        <RelativeLayout android:layout_gravity="center_horizontal" android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="@dimen/bee7_gamewall_list_item_vault_small_key_size">
+            <TextView android:textSize="@dimen/bee7_gamewall_list_item_text_size" android:textStyle="bold" android:textColor="@color/bee7_text_color" android:gravity="center" android:id="@id/bee7_gamewallGamesListItemTitle" android:background="@drawable/bee7_vault_title_bg" android:paddingLeft="@dimen/bee7_gamewall_list_item_vault_text_left" android:paddingRight="@dimen/bee7_gamewall_list_item_vault_text_right" android:paddingBottom="@dimen/bee7_gamewall_list_item_vault_text_shadow" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="@dimen/bee7_gamewall_list_item_vault_text_top" android:text="@string/bee7_free" android:includeFontPadding="true" android:layout_centerInParent="true" />
+            <FrameLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginLeft="@dimen/bee7_gamewall_list_item_vault_small_key_left" android:layout_alignLeft="@id/bee7_gamewallGamesListItemTitle">
+                <com.bee7.gamewall.views.Bee7ImageView android:id="@id/bee7_vault_key" android:layout_width="@dimen/bee7_gamewall_list_item_vault_small_key_size" android:layout_height="@dimen/bee7_gamewall_list_item_vault_small_key_size" android:src="@drawable/bee7_vault_key" />
+            </FrameLayout>
+        </RelativeLayout>
+    </LinearLayout>
+</com.bee7.gamewall.GameWallUnitOfferListItemInnerApp>

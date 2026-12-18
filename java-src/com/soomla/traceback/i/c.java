@@ -1,0 +1,34 @@
+package com.soomla.traceback.i;
+
+/* JADX INFO: loaded from: classes2.dex */
+public final class c {
+    /* JADX INFO: renamed from: ˋ, reason: contains not printable characters */
+    public static void m1097(int i, int i2, boolean z, int i3, int[] iArr, int[][] iArr2, int[] iArr3) {
+        if (!z) {
+            m1098(iArr);
+        }
+        int i4 = 0;
+        while (i4 < i3) {
+            int i5 = iArr[i4] ^ i;
+            i = (((iArr2[0][i5 >>> 24] + iArr2[1][(i5 >>> 16) & 255]) ^ iArr2[2][(i5 >>> 8) & 255]) + iArr2[3][i5 & 255]) ^ i2;
+            i4++;
+            i2 = i5;
+        }
+        int i6 = iArr[iArr.length - 2] ^ i;
+        int i7 = iArr[iArr.length - 1] ^ i2;
+        if (!z) {
+            m1098(iArr);
+        }
+        iArr3[0] = i7;
+        iArr3[1] = i6;
+    }
+
+    /* JADX INFO: renamed from: ˋ, reason: contains not printable characters */
+    private static void m1098(int[] iArr) {
+        for (int i = 0; i < iArr.length / 2; i++) {
+            int i2 = iArr[i];
+            iArr[i] = iArr[(iArr.length - i) - 1];
+            iArr[(iArr.length - i) - 1] = i2;
+        }
+    }
+}

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.outfit7.funnetworks.ui.dialog.O7AlertDialogView android:layout_width="match_parent" android:layout_height="match_parent" style="@style/O7DialogContainer"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <FrameLayout android:layout_width="wrap_content" android:layout_height="wrap_content">
+        <LinearLayout android:orientation="vertical" android:id="@id/o7DialogMainLayout" style="@style/O7AlertDialogMain">
+            <TextView android:id="@id/o7DialogTitle" android:layout_width="wrap_content" android:layout_height="0.0dp" android:layout_weight="1.0" style="@style/O7DialogTitleTextBold" />
+            <ImageView android:id="@id/o7DialogSeparatorLine" style="@style/O7DialogSeparatorLine" />
+            <ImageView android:id="@id/o7DialogMessageIcon" android:visibility="gone" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+            <TextView android:id="@id/o7DialogMessage" android:layout_width="wrap_content" android:layout_height="0.0dp" android:layout_weight="3.0" style="@style/O7DialogMessageText" />
+            <ImageView android:id="@id/o7DialogBottomSeparatorLine" style="@style/O7DialogBottomSeparatorLine" />
+            <LinearLayout android:gravity="center" android:orientation="horizontal" style="@style/DialogButtonContainerStyle">
+                <ImageView style="@style/O7DialogSeparator" />
+                <com.outfit7.talkingfriends.gui.AutoResizeTextView android:id="@id/o7DialogButtonPositive" android:text="@string/yes" android:singleLine="true" android:layout_weight="1.0" style="@style/O7DialogButtonText" />
+                <ImageView android:id="@id/O7AlertDialogMiddleSeparator" style="@style/O7DialogSeparator" />
+                <com.outfit7.talkingfriends.gui.AutoResizeTextView android:id="@id/o7DialogButtonNeutral" android:layout_width="@dimen/ok_button_width" android:text="@string/ok" android:singleLine="true" style="@style/O7DialogButtonText" />
+                <ProgressBar android:id="@id/o7DialogProgressBarSpinner" android:visibility="gone" android:layout_width="wrap_content" android:layout_height="wrap_content" style="?android:progressBarStyle" />
+                <com.outfit7.talkingfriends.gui.AutoResizeTextView android:id="@id/o7DialogButtonNegative" android:text="@string/no" android:singleLine="true" android:layout_weight="1.0" style="@style/O7DialogButtonText" />
+                <ImageView style="@style/O7DialogSeparator" />
+            </LinearLayout>
+        </LinearLayout>
+        <ImageView android:layout_gravity="right" android:id="@id/o7DialogButtonClose" style="@style/O7AlertDialogButtonClose" />
+    </FrameLayout>
+</com.outfit7.funnetworks.ui.dialog.O7AlertDialogView>

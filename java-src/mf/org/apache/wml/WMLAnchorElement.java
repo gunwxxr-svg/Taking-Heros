@@ -1,0 +1,12 @@
+package mf.org.apache.wml;
+
+/* JADX INFO: loaded from: classes4.dex */
+public interface WMLAnchorElement extends WMLElement {
+    String getTitle();
+
+    String getXmlLang();
+
+    void setTitle(String str);
+
+    void setXmlLang(String str);
+}

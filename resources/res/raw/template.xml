@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<VAST version="2.0">
+    <Ad id="xrVrw7pPaXf2vbZiWCi7">
+        <InLine>
+            <AdSystem version="1.0">Outfit7 PlayTime</AdSystem>
+            <AdTitle>Outfit7 template</AdTitle>
+            <Error>
+                <![CDATA[http://www.target.com/error]]>
+            </Error>
+            <Impression>
+                <![CDATA[http://www.target.com/impression?impression]]>
+            </Impression>
+            <Creatives>
+                <Creative>
+                    <Linear>
+                        <Duration>00:00:48</Duration>
+                        <VideoClicks>
+                            <ClickThrough><![CDATA[http://outfit7.com]]></ClickThrough>
+                            <ClickTracking id="first"><![CDATA[htto://www.target.com/clicktracking]]></ClickTracking>
+                        </VideoClicks>
+                        <TrackingEvents>
+                            <Tracking event="firstQuartile">
+                                http://dummy.tracking.com
+                            </Tracking>
+                            <Tracking event="midpoint">
+                                http://dummy.tracking.com
+                            </Tracking>
+                            <Tracking event="thirdQuartile">
+                                http://dummy.tracking.com
+                            </Tracking>
+                            <Tracking event="complete">
+                                http://dummy.tracking.com
+                            </Tracking>
+                        </TrackingEvents>
+                        <MediaFiles>
+                            <MediaFile height="10" width="10" bitrate="720" type="video/mp4" delivery="progressive">
+                                <![CDATA[VIDEOURL]]>
+                            </MediaFile>
+                        </MediaFiles>
+                    </Linear>
+                </Creative>
+            </Creatives>
+        </InLine>
+    </Ad>
+</VAST>

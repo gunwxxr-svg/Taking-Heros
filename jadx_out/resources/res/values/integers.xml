@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <integer name="imageSharingIconsNumOfIcons">4</integer>
+    <integer name="video_gallery_text_description_lines">2</integer>
+    <integer name="avo_nativead_max_call_to_action_string_length">10</integer>
+    <integer name="abc_config_activityDefaultDur">220</integer>
+    <integer name="abc_config_activityShortDur">150</integer>
+    <integer name="bee7_gamewall_bottom_offset_percent">100</integer>
+    <integer name="bee7_notification_banner_anim_speed">550</integer>
+    <integer name="bee7_touch_effect_scale_percent">95</integer>
+    <integer name="cancel_button_image_alpha">127</integer>
+    <integer name="config_tooltipAnimTime">150</integer>
+    <integer name="displayObstructionsSupportCutoutMode">1</integer>
+    <integer name="google_play_services_version">12451000</integer>
+    <integer name="status_bar_notification_info_maxnum">999</integer>
+    <integer name="video_gallery_text_title_lines">2</integer>
+</resources>

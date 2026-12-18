@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.outfit7.talkingfriends.gui.view.infowebview.InfoWebView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+    <RelativeLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+        <include
+            android:id="@+id/infoWebMainView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_centerInParent="true"
+            layout="@layout/info_web_main_view"/>
+        <ImageView
+            android:id="@+id/infoWebButtonClose"
+            android:layout_alignTop="@+id/infoWebMainView"
+            android:layout_alignRight="@+id/infoWebMainView"
+            style="@style/infoWebButtonClose"/>
+    </RelativeLayout>
+    <RelativeLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+        <ViewStub
+            android:id="@+id/infoWebWebViewStub"
+            android:layout="@layout/info_web_web_view"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_centerInParent="true"/>
+    </RelativeLayout>
+</com.outfit7.talkingfriends.gui.view.infowebview.InfoWebView>

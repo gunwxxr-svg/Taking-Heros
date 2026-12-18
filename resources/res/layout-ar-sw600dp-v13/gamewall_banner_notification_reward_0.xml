@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout android:id="@id/banner_notification_parent_layout" android:layout_width="match_parent" android:layout_height="wrap_content"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <LinearLayout android:gravity="right" android:orientation="horizontal" android:id="@id/banner_notification_layout" android:background="@drawable/bee7_banner_bg" android:layout_width="match_parent" android:layout_height="@dimen/bee7_banner_notification_height">
+        <LinearLayout android:layout_gravity="center_vertical" android:orientation="horizontal" android:id="@id/bee7_banner_notification_button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginLeft="@dimen/bee7_banner_notification_text_size" android:layout_centerVertical="true" style="@style/bee7_banner_notification_button">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/bee7_banner_notification_more" android:textAllCaps="true" style="@style/bee7_banner_notification_button_text" />
+        </LinearLayout>
+        <ImageView android:layout_gravity="center_vertical" android:id="@id/banner_notification_reward_icon" android:layout_width="@dimen/bee7_banner_notification_reward_text_size" android:layout_height="@dimen/bee7_banner_notification_reward_text_size" android:layout_marginLeft="@dimen/bee7_banner_notification_item_margin" android:layout_marginRight="@dimen/bee7_banner_notification_icon_margin" android:src="@drawable/bee7_icon_reward" android:layout_alignParentTop="true" android:layout_alignParentRight="true" />
+        <TextView android:textSize="@dimen/bee7_banner_notification_reward_text_size" android:textStyle="bold" android:textColor="@color/bee7_banner_notification_text_color_1" android:layout_gravity="center_vertical" android:id="@id/banner_notification_reward" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="+100" />
+        <ImageView android:layout_gravity="center_vertical" android:id="@id/banner_notification_offer_icon" android:layout_width="@dimen/bee7_banner_notification_icon_size" android:layout_height="@dimen/bee7_banner_notification_icon_size" android:layout_marginLeft="@dimen/bee7_banner_notification_icon_margin" android:layout_marginRight="@dimen/bee7_banner_notification_icon_margin" android:src="@drawable/default_game_icon" />
+    </LinearLayout>
+    <ImageView android:id="@id/banner_notification_close" android:layout_alignParentLeft="true" android:layout_alignParentTop="true" style="@style/bee7_banner_notification_close" />
+    <ImageView android:layout_width="match_parent" android:layout_height="wrap_content" android:src="@drawable/bee7_banner_shadow" android:scaleType="fitXY" android:layout_below="@id/banner_notification_layout" />
+</RelativeLayout>
