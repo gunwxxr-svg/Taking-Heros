@@ -16,6 +16,7 @@ add_library(soundtouch_jni SHARED
     "${SOUNDTOUCH_DIR}/src/RateTransposer.cpp"
     "${SOUNDTOUCH_DIR}/src/SoundTouch.cpp"
     "${SOUNDTOUCH_DIR}/src/TDStretch.cpp"
+    "${SOUNDTOUCH_DIR}/src/cpu_detect_x86.cpp"
 )
 
 target_include_directories(soundtouch_jni PRIVATE
