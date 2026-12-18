@@ -1,0 +1,28 @@
+# Keystores & secrets (NEVER commit release keystores or passwords)
+*.jks
+*.keystore
+*KEYSTORE_INFO*
+*.p12
+*.pem
+local.properties
+
+# Android / Gradle build outputs
+.gradle/
+build/
+*/build/
+.cxx/
+*/.cxx/
+*.apk
+*.ap_
+*.aab
+*.dex
+captures/
+.externalNativeBuild/
+
+# IDE
+.idea/
+*.iml
+.DS_Store
+__pycache__/
+*.pyc
+tmp/
