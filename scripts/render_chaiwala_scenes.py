@@ -1101,7 +1101,7 @@ class RigAnimator:
         m_candy = make_candy_candle_mat()
         m_flame = make_mat('Flame', (1.0, 0.80, 0.22), r=0.2, em=(1.0, 0.68, 0.12), em_s=16.0)
         m_smoke = make_mat('Smoke', (0.78, 0.80, 0.84), r=0.9, alpha=0.45)
-        m_slam_hand = make_mat('SlamHandSkin', (0.92, 0.72, 0.56), r=0.45, sub=0.10)
+        m_slam_hand = make_mat('SlamHandSkin', (0.92, 0.72, 0.56), r=0.45)
 
         cake_root = self.track(bpy.data.objects.new('CakeFloorRoot', None))
         bpy.context.scene.collection.objects.link(cake_root)
