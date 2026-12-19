@@ -50,7 +50,7 @@ jobs:
 
       - name: Render LookDev diagnostic frames
         run: |
-          /tmp/blender/blender -b --python scripts/render_chaiwala_scenes.py -- \
+          /tmp/blender/blender -b --python-exit-code 1 --python scripts/render_chaiwala_scenes.py -- \
             --fbx /tmp/in/chai_wala_rigged.fbx \
             --front-tex /tmp/in/tex_front_dilated.png \
             --back-tex /tmp/in/tex_back_dilated.png \
@@ -141,7 +141,7 @@ jobs:
 
       - name: Render assigned animation shard (${{ matrix.shard.clips }})
         run: |
-          /tmp/blender/blender -b --python scripts/render_chaiwala_scenes.py -- \
+          /tmp/blender/blender -b --python-exit-code 1 --python scripts/render_chaiwala_scenes.py -- \
             --fbx /tmp/in/chai_wala_rigged.fbx \
             --front-tex /tmp/in/tex_front_dilated.png \
             --back-tex /tmp/in/tex_back_dilated.png \

@@ -842,8 +842,11 @@ class RigAnimator:
             bmesh.ops.bisect_plane(
                 bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:],
                 plane_co=(0.0, 0.0, 0.0), plane_no=(-s_sgn, 0.0, 0.0),
-                clear_inner=True, use_fill=True
+                clear_inner=True
             )
+            b_edges = [e for e in bm.edges if e.is_boundary]
+            if b_edges:
+                bmesh.ops.contextual_create(bm, geom=b_edges)
             bm.to_mesh(p_obj.data); bm.free()
             # Frosting smear disc adhered on top of plate half
             bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=0.20 * H, depth=0.010 * H)
@@ -853,8 +856,11 @@ class RigAnimator:
             bmesh.ops.bisect_plane(
                 bm2, geom=bm2.verts[:] + bm2.edges[:] + bm2.faces[:],
                 plane_co=(0.0, 0.0, 0.0), plane_no=(-s_sgn, 0.0, 0.0),
-                clear_inner=True, use_fill=True
+                clear_inner=True
             )
+            b_edges2 = [e for e in bm2.edges if e.is_boundary]
+            if b_edges2:
+                bmesh.ops.contextual_create(bm2, geom=b_edges2)
             bm2.to_mesh(ic_half.data); bm2.free()
             ic_half.parent = p_obj; ic_half.location = (0, 0, 0.008 * H)
             plate_halves.append((p_obj, ic_half, s_sgn))
