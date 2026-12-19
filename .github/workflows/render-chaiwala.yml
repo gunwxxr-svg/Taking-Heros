@@ -67,14 +67,14 @@ jobs:
           bg = Image.open('/tmp/in/alley_orig_clean.png').convert('RGBA')
           out_dir = '/tmp/out'
           names = [
-              'lookdev_front.png', 'lookdev_back.png', 'lookdev_tpose.png',
-              'lookdev_cake_0001.png', 'lookdev_cake_0032.png', 'lookdev_cake_0045.png', 'lookdev_cake_0078.png'
+              'lookdev_front.png', 'lookdev_mouth_open.png', 'lookdev_blink.png', 'lookdev_tpose.png',
+              'lookdev_cake_0001.png', 'lookdev_cake_0032.png', 'lookdev_cake_0045.png', 'lookdev_cake_0078.png',
+              'lookdev_watermelon_0001.png', 'lookdev_watermelon_0045.png'
           ]
           tiles = []
           for nm in names:
               fg = Image.open(os.path.join(out_dir, nm)).convert('RGBA')
-              if 'back' in nm or 'tpose' in nm:
-                  # Neutral dark studio backdrop for rig/back inspection
+              if 'tpose' in nm:
                   studio = Image.new('RGBA', fg.size, (34, 38, 46, 255))
                   comp = Image.alpha_composite(studio, fg).convert('RGB')
               else:
