@@ -1,0 +1,112 @@
+name: Render Cake Scene Prototype (Option A & Option B)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  render-cake:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download rigged FBX and clean alley plate
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p /tmp/cake_in
+          gh release download seed-assets-v0 \
+            -p "chai_wala_rigged.fbx" \
+            -p "alley_orig_clean.png" \
+            -D /tmp/cake_in \
+            -R "${{ github.repository }}"
+          ls -lh /tmp/cake_in
+
+      - name: Install Blender 4.2.3 LTS, FFmpeg & Pillow
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg xz-utils libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6
+          python3 -m pip install -q pillow
+          curl -fsSL "https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz" -o /tmp/blender.tar.xz
+          mkdir -p /tmp/blender
+          tar -xf /tmp/blender.tar.xz -C /tmp/blender --strip-components=1
+          /tmp/blender/blender --version
+
+      - name: Run Blender render for Cake scene (110 frames + 3D alley backdrop)
+        run: |
+          mkdir -p /tmp/cake_out
+          /tmp/blender/blender -b --python scripts/render_cake_prototype.py -- /tmp/cake_in/chai_wala_rigged.fbx /tmp/cake_out
+
+      - name: Composite Option A & Option B, encode MP4s & comparison sheets
+        run: |
+          python3 - << 'PY'
+          import os, subprocess
+          from PIL import Image, ImageDraw
+
+          out_dir = '/tmp/cake_out'
+          rgba_dir = os.path.join(out_dir, 'rgba_frames')
+          optA_dir = os.path.join(out_dir, 'optA_frames')
+          optB_dir = os.path.join(out_dir, 'optB_frames')
+          os.makedirs(optA_dir, exist_ok=True)
+          os.makedirs(optB_dir, exist_ok=True)
+
+          bgA = Image.open('/tmp/cake_in/alley_orig_clean.png').convert('RGBA')
+          bgB = Image.open(os.path.join(out_dir, 'alley_blender3d_bg.png')).convert('RGBA')
+
+          for fr in range(1, 111):
+              fg = Image.open(os.path.join(rgba_dir, f'{fr:04d}.png')).convert('RGBA')
+              Image.alpha_composite(bgA, fg).convert('RGB').save(os.path.join(optA_dir, f'{fr:04d}.png'))
+              Image.alpha_composite(bgB, fg).convert('RGB').save(os.path.join(optB_dir, f'{fr:04d}.png'))
+
+          wav = 'app/src/main/assets/sounds/16000/Cake_F-06.wav'
+          # Audio starts at frame 5 (0.5s) just like CakeAnimation.java
+          for label, fdir in [('cake_optionA_exact_alley', optA_dir), ('cake_optionB_blender3d_alley', optB_dir)]:
+              subprocess.run([
+                  'ffmpeg', '-y', '-loglevel', 'error',
+                  '-framerate', '10', '-i', f'{fdir}/%04d.png',
+                  '-itsoffset', '0.5', '-i', wav,
+                  '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '96k',
+                  '-shortest', '-movflags', '+faststart',
+                  os.path.join(out_dir, f'{label}.mp4')
+              ], check=True)
+
+          # Side-by-side Option A vs Option B comparison video
+          subprocess.run([
+              'ffmpeg', '-y', '-loglevel', 'error',
+              '-i', os.path.join(out_dir, 'cake_optionA_exact_alley.mp4'),
+              '-i', os.path.join(out_dir, 'cake_optionB_blender3d_alley.mp4'),
+              '-filter_complex', '[0:v][1:v]hstack=inputs=2[v]',
+              '-map', '[v]', '-map', '0:a',
+              '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'copy',
+              '-movflags', '+faststart',
+              os.path.join(out_dir, 'cake_compare_A_vs_B.mp4')
+          ], check=True)
+
+          # Save key frames grid for quick inspection (1, 25, 32, 45, 78, 105)
+          keys = [1, 25, 32, 45, 78, 105]
+          w, h = 341, 512
+          grid = Image.new('RGB', (w * len(keys), h * 2), (18, 20, 28))
+          for ci, fr in enumerate(keys):
+              imA = Image.open(os.path.join(optA_dir, f'{fr:04d}.png')).resize((w, h), Image.Resampling.LANCZOS)
+              imB = Image.open(os.path.join(optB_dir, f'{fr:04d}.png')).resize((w, h), Image.Resampling.LANCZOS)
+              grid.paste(imA, (ci * w, 0))
+              grid.paste(imB, (ci * w, h))
+          grid.save(os.path.join(out_dir, 'cake_keyframes_A_vs_B_grid.png'))
+
+          # Copy clean bundle for artifact upload
+          os.makedirs('/tmp/cake_bundle/keyframes', exist_ok=True)
+          for fr in keys:
+              Image.open(os.path.join(optA_dir, f'{fr:04d}.png')).save(f'/tmp/cake_bundle/keyframes/optA_{fr:04d}.png')
+              Image.open(os.path.join(optB_dir, f'{fr:04d}.png')).save(f'/tmp/cake_bundle/keyframes/optB_{fr:04d}.png')
+          for fn in ('alley_blender3d_bg.png', 'cake_keyframes_A_vs_B_grid.png',
+                     'cake_optionA_exact_alley.mp4', 'cake_optionB_blender3d_alley.mp4', 'cake_compare_A_vs_B.mp4'):
+              os.replace(os.path.join(out_dir, fn), f'/tmp/cake_bundle/{fn}')
+          PY
+          ls -lh /tmp/cake_bundle /tmp/cake_bundle/keyframes
+
+      - name: Upload Cake Prototype Bundle Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: cake-prototype-comparison
+          path: /tmp/cake_bundle/
+          retention-days: 14
