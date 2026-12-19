@@ -4,7 +4,7 @@
         <item name="colorPrimary">@color/th_accent</item>
         <item name="colorPrimaryVariant">@color/th_accent_dark</item>
         <item name="colorSecondary">@color/th_accent</item>
-        <item name="android:windowBackground">@color/th_bg_dark</item>
+        <item name="android:windowBackground">@color/th_splash_white</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowFullscreen">true</item>

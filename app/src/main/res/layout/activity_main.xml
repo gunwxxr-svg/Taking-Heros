@@ -22,6 +22,7 @@
         android:id="@+id/hudLayout"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:alpha="0"
         android:fitsSystemWindows="true"
         android:padding="12dp">
 
@@ -215,39 +216,17 @@
 
     </RelativeLayout>
 
-    <!-- Branded Splash Screen (X LLC - Talking Heros) -->
-    <LinearLayout
+    <!-- Exact Tom-Style Opening Studio Splash (X LLC on crisp white) -->
+    <ImageView
         android:id="@+id/splashOverlay"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@color/th_bg_dark"
-        android:gravity="center"
-        android:orientation="vertical"
-        android:padding="24dp">
-
-        <ImageView
-            android:layout_width="128dp"
-            android:layout_height="128dp"
-            android:src="@mipmap/ic_launcher" />
-
-        <TextView
-            android:id="@+id/tvSplashTitle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="@string/app_name"
-            android:textColor="@color/th_text_primary"
-            android:textSize="32sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:text="@string/company_name"
-            android:textColor="@color/th_accent"
-            android:textSize="16sp"
-            android:textStyle="bold" />
-    </LinearLayout>
+        android:background="@color/th_splash_white"
+        android:clickable="true"
+        android:contentDescription="@string/company_name"
+        android:focusable="true"
+        android:keepScreenOn="true"
+        android:scaleType="centerCrop"
+        android:src="@drawable/splash_opening" />
 
 </FrameLayout>

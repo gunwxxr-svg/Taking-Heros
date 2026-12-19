@@ -39,14 +39,17 @@ public final class MainActivity extends AppCompatActivity {
 
     private static final int REQ_RECORD_AUDIO = 101;
     private static final long IDLE_EVENT_DELAY_MS = 24_000L;
+    private static final long SPLASH_MIN_WAIT_MS = 2_200L;
 
     private HeroStageView stageView;
     private OverlayEffectsView overlayView;
+    private View hudLayout;
     private View splashOverlay;
     private View foodTray;
     private ImageButton btnRecord;
     private TextView tvRecordTimer;
     private TextView tvMicBadge;
+    private long splashStartMs = 0L;
 
     private SoundEffectsPlayer sfxPlayer;
     private VoiceEngine voiceEngine;
@@ -98,10 +101,12 @@ public final class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        splashStartMs = android.os.SystemClock.uptimeMillis();
         setContentView(R.layout.activity_main);
 
         stageView = findViewById(R.id.heroGlView);
         overlayView = findViewById(R.id.overlayEffectsView);
+        hudLayout = findViewById(R.id.hudLayout);
         splashOverlay = findViewById(R.id.splashOverlay);
         foodTray = findViewById(R.id.foodTray);
         btnRecord = findViewById(R.id.btnRecord);
@@ -183,11 +188,26 @@ public final class MainActivity extends AppCompatActivity {
         });
 
         stageView.initStage(
-                () -> uiHandler.postDelayed(() -> splashOverlay.animate()
-                        .alpha(0f)
-                        .setDuration(380L)
-                        .withEndAction(() -> splashOverlay.setVisibility(View.GONE))
-                        .start(), 350L),
+                () -> {
+                    long elapsed = android.os.SystemClock.uptimeMillis() - splashStartMs;
+                    long waitMs = Math.max(0L, SPLASH_MIN_WAIT_MS - elapsed);
+                    uiHandler.postDelayed(() -> {
+                        if (isFinishing()) return;
+                        splashOverlay.animate()
+                                .alpha(0f)
+                                .setDuration(260L)
+                                .withEndAction(() -> {
+                                    splashOverlay.setVisibility(View.GONE);
+                                    getWindow().setBackgroundDrawable(null);
+                                })
+                                .start();
+                        hudLayout.animate()
+                                .alpha(1f)
+                                .setStartDelay(120L)
+                                .setDuration(420L)
+                                .start();
+                    }, waitMs);
+                },
                 new HeroStageView.TouchCallback() {
                     @Override
                     public void onZoneTapped(HeroAction zoneAction) {
