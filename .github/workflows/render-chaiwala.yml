@@ -1,0 +1,294 @@
+name: Render Chai Wala 23 Scenes (LookDev & Parallel 8-Shard Batch)
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'lookdev (fast 7-frame test) or render_all (all 1147 frames across 8 parallel shards)'
+        required: true
+        default: 'lookdev'
+        type: choice
+        options:
+          - lookdev
+          - render_all
+      samples:
+        description: 'Cycles CPU samples per frame (8-12)'
+        required: false
+        default: '8'
+        type: string
+
+jobs:
+  lookdev:
+    if: github.event.inputs.mode == 'lookdev'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download seed assets & AI textures
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p /tmp/in /tmp/out
+          gh release download seed-assets-v0 \
+            -p "chai_wala_rigged.fbx" \
+            -p "alley_orig_clean.png" \
+            -p "tex_front_dilated.png" \
+            -p "tex_back_dilated.png" \
+            -D /tmp/in \
+            -R "${{ github.repository }}"
+          ls -lh /tmp/in
+
+      - name: Install Blender 4.2.3 LTS & Pillow
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xz-utils libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6
+          python3 -m pip install -q pillow
+          curl -fsSL "https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz" -o /tmp/blender.tar.xz
+          mkdir -p /tmp/blender
+          tar -xf /tmp/blender.tar.xz -C /tmp/blender --strip-components=1
+
+      - name: Render LookDev diagnostic frames
+        run: |
+          /tmp/blender/blender -b --python scripts/render_chaiwala_scenes.py -- \
+            --fbx /tmp/in/chai_wala_rigged.fbx \
+            --front-tex /tmp/in/tex_front_dilated.png \
+            --back-tex /tmp/in/tex_back_dilated.png \
+            --out /tmp/out \
+            --mode lookdev \
+            --samples "${{ github.event.inputs.samples || '8' }}"
+
+      - name: Composite LookDev over Exact Alley & build inspection sheet
+        run: |
+          python3 - << 'PY'
+          import os
+          from PIL import Image, ImageDraw
+
+          bg = Image.open('/tmp/in/alley_orig_clean.png').convert('RGBA')
+          out_dir = '/tmp/out'
+          names = [
+              'lookdev_front.png', 'lookdev_back.png', 'lookdev_tpose.png',
+              'lookdev_cake_0001.png', 'lookdev_cake_0032.png', 'lookdev_cake_0045.png', 'lookdev_cake_0078.png'
+          ]
+          tiles = []
+          for nm in names:
+              fg = Image.open(os.path.join(out_dir, nm)).convert('RGBA')
+              if 'back' in nm or 'tpose' in nm:
+                  # Neutral dark studio backdrop for rig/back inspection
+                  studio = Image.new('RGBA', fg.size, (34, 38, 46, 255))
+                  comp = Image.alpha_composite(studio, fg).convert('RGB')
+              else:
+                  comp = Image.alpha_composite(bg, fg).convert('RGB')
+              comp.save(os.path.join(out_dir, 'comp_' + nm))
+              tiles.append((nm, comp))
+
+          w, h = 341, 512
+          grid = Image.new('RGB', (w * len(tiles), h + 30), (16, 18, 24))
+          d = ImageDraw.Draw(grid)
+          for idx, (nm, im) in enumerate(tiles):
+              grid.paste(im.resize((w, h), Image.Resampling.LANCZOS), (idx * w, 30))
+              d.text((idx * w + 8, 8), nm.replace('lookdev_', '').replace('.png', ''), fill=(255, 225, 100))
+          grid.save(os.path.join(out_dir, 'lookdev_grid.png'))
+          PY
+          ls -lh /tmp/out
+
+      - name: Upload LookDev Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: chaiwala-lookdev
+          path: /tmp/out/
+          retention-days: 14
+
+  render-shard:
+    if: github.event.inputs.mode == 'render_all'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard:
+          - { id: 0, clips: '02_cake,23_yawn' }
+          - { id: 1, clips: '03_chilli,04_fart,01_blink,08_listen' }
+          - { id: 2, clips: '07_iceCream,06_hungry' }
+          - { id: 3, clips: '22_watermelon,12_pokeHead' }
+          - { id: 4, clips: '09_milk,10_pokeFootLeft' }
+          - { id: 5, clips: '13_pokeKnockout,15_skretchScreen,14_pokeTail' }
+          - { id: 6, clips: '05_frenchSandwich,17_strokeHappyLong' }
+          - { id: 7, clips: '16_stomach,11_pokeFootRight,18_talk02_DC,19_talk02_IC,20_talk04_DC,21_talk04_IC' }
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download seed assets & AI textures
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p /tmp/in /tmp/out /tmp/webp
+          gh release download seed-assets-v0 \
+            -p "chai_wala_rigged.fbx" \
+            -p "tex_front_dilated.png" \
+            -p "tex_back_dilated.png" \
+            -D /tmp/in \
+            -R "${{ github.repository }}"
+
+      - name: Install Blender 4.2.3 LTS & Pillow
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xz-utils libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6
+          python3 -m pip install -q pillow
+          curl -fsSL "https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz" -o /tmp/blender.tar.xz
+          mkdir -p /tmp/blender
+          tar -xf /tmp/blender.tar.xz -C /tmp/blender --strip-components=1
+
+      - name: Render assigned animation shard (${{ matrix.shard.clips }})
+        run: |
+          /tmp/blender/blender -b --python scripts/render_chaiwala_scenes.py -- \
+            --fbx /tmp/in/chai_wala_rigged.fbx \
+            --front-tex /tmp/in/tex_front_dilated.png \
+            --back-tex /tmp/in/tex_back_dilated.png \
+            --out /tmp/out \
+            --mode render \
+            --clips "${{ matrix.shard.clips }}" \
+            --samples "${{ github.event.inputs.samples || '8' }}"
+
+      - name: Convert RGBA PNGs to compact Alpha WebP for APK assets
+        run: |
+          python3 - << 'PY'
+          import os, glob
+          from PIL import Image
+          for clip in sorted(os.listdir('/tmp/out')):
+              cdir = os.path.join('/tmp/out', clip)
+              wdir = os.path.join('/tmp/webp', clip)
+              os.makedirs(wdir, exist_ok=True)
+              for fp in sorted(glob.glob(os.path.join(cdir, '*.png'))):
+                  fn = os.path.basename(fp).replace('.png', '.webp')
+                  Image.open(fp).convert('RGBA').save(os.path.join(wdir, fn), 'WEBP', quality=86, method=4)
+          PY
+          du -sh /tmp/out /tmp/webp
+
+      - name: Upload WebP shard artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: shard-${{ matrix.shard.id }}
+          path: /tmp/webp/
+          retention-days: 7
+
+  assemble:
+    if: github.event.inputs.mode == 'render_all'
+    needs: render-shard
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download all 8 shards & clean alley plate
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p /tmp/all_webp /tmp/alley /tmp/review/videos
+          gh release download seed-assets-v0 -p "alley_orig_clean.png" -D /tmp/alley -R "${{ github.repository }}"
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: shard-*
+          path: /tmp/all_webp
+          merge-multiple: true
+
+      - name: Install FFmpeg & Pillow
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg zip
+          python3 -m pip install -q pillow
+
+      - name: Verify all 1147 frames, composite 23 MP4s & pack APK assets zip
+        run: |
+          python3 - << 'PY'
+          import os, glob, subprocess
+          from PIL import Image, ImageDraw
+
+          bg = Image.open('/tmp/alley/alley_orig_clean.png').convert('RGBA')
+          bg.convert('RGB').save('/tmp/all_webp/alley_orig_clean.webp', 'WEBP', quality=92, method=5)
+
+          wav_map = {
+              '02_cake': ('Cake_F-06.wav', '0.5'),
+              '03_chilli': ('Chili_F-05.wav', '0.4'),
+              '04_fart': ('Fart1_F-05.wav', '0.6'),
+              '05_frenchSandwich': ('FrenchSandwich_F-05.wav', '0.4'),
+              '06_hungry': ('Hungry_F-00.wav', '0.0'),
+              '07_iceCream': ('iceCream_F-01.wav', '0.0'),
+              '09_milk': ('milkStraw_F-03.wav', '0.2'),
+              '10_pokeFootLeft': ('pokeFootRight_F-00.wav', '0.0'),
+              '11_pokeFootRight': ('pokeFootLeft_F-00.wav', '0.0'),
+              '12_pokeHead': ('pokeHead_F-07.wav', '0.7'),
+              '13_pokeKnockout': ('pokeKnockout_F-05.wav', '0.5'),
+              '14_pokeTail': ('pokeTail_F-04.wav', '0.0'),
+              '15_skretchScreen': ('skretchScreenIntro_F-03.wav', '0.0'),
+              '16_stomach': ('pokeStomach_F-00.wav', '0.0'),
+              '17_strokeHappyLong': ('strokeHappyLong_F-00.wav', '0.5'),
+              '22_watermelon': ('watermelon_F-02.wav', '0.1'),
+              '23_yawn': ('yawn_F-01.wav', '0.1'),
+          }
+
+          clips = sorted([d for d in os.listdir('/tmp/all_webp') if os.path.isdir(os.path.join('/tmp/all_webp', d))])
+          total = 0
+          sheet_tiles = []
+          for cname in clips:
+              wfiles = sorted(glob.glob(os.path.join('/tmp/all_webp', cname, '*.webp')))
+              total += len(wfiles)
+              tmp_comp = f'/tmp/comp_{cname}'
+              os.makedirs(tmp_comp, exist_ok=True)
+              mid_idx = len(wfiles) // 2
+              for i, wf in enumerate(wfiles):
+                  fg = Image.open(wf).convert('RGBA')
+                  im = Image.alpha_composite(bg, fg).convert('RGB')
+                  im.save(os.path.join(tmp_comp, f'{i+1:04d}.png'))
+                  if i == mid_idx:
+                      sheet_tiles.append((f"{cname} ({len(wfiles)}f)", im))
+
+              out_mp4 = f'/tmp/review/videos/{cname}.mp4'
+              if cname in wav_map:
+                  wn, off = wav_map[cname]
+                  wp = os.path.join('app/src/main/assets/sounds/16000', wn)
+                  subprocess.run([
+                      'ffmpeg', '-y', '-loglevel', 'error',
+                      '-framerate', '10', '-i', f'{tmp_comp}/%04d.png',
+                      '-itsoffset', off, '-i', wp,
+                      '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '96k',
+                      '-shortest', '-movflags', '+faststart', out_mp4
+                  ], check=True)
+              else:
+                  subprocess.run([
+                      'ffmpeg', '-y', '-loglevel', 'error',
+                      '-framerate', '10', '-i', f'{tmp_comp}/%04d.png',
+                      '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out_mp4
+                  ], check=True)
+
+          assert total == 1147, f"Expected 1147 frames, got {total}"
+          print(f"Verified exact {total} frames across {len(clips)} clips!")
+
+          # Build summary mid-frame contact sheet of all 23 Chai Wala clips
+          cols, rows = 6, 4
+          tw, th = 220, 330
+          grid = Image.new('RGB', (tw * cols, th * rows), (18, 20, 26))
+          draw = ImageDraw.Draw(grid)
+          for idx, (label, im) in enumerate(sheet_tiles[:cols*rows]):
+              r, c = divmod(idx, cols)
+              grid.paste(im.resize((tw, th), Image.Resampling.LANCZOS), (c * tw, r * th))
+              draw.rectangle([c*tw, r*th, c*tw+tw, r*th+22], fill=(16, 20, 28))
+              draw.text((c*tw + 6, r*th + 5), label, fill=(255, 225, 90))
+          grid.save('/tmp/review/ALL_23_CHAIWALA_SCENES_GRID.png')
+          PY
+
+          (cd /tmp/all_webp && zip -qr /tmp/review/chaiwala_1147_webp_assets.zip .)
+          ls -lh /tmp/review /tmp/review/videos
+          gh release upload seed-assets-v0 /tmp/review/chaiwala_1147_webp_assets.zip --clobber -R "${{ github.repository }}"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload 23-Scene Review Bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: chaiwala-23-scenes-review
+          path: /tmp/review/
+          retention-days: 14
