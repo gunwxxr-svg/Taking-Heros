@@ -1190,18 +1190,22 @@ class RigAnimator:
             ic_half.parent = p_obj; ic_half.location = (0, 0, -0.008 * H)
             plate_halves.append((p_obj, ic_half, s_sgn))
 
-            # Pink frosting & sponge crumbs splashed onto the FRONT/crack side of broken plate!
-            for bi, (bx, by, br, is_choc) in enumerate([
-                (s_sgn * 0.032, 0.045, 0.022, False),
-                (s_sgn * 0.048, -0.035, 0.026, True),
-                (s_sgn * 0.015, -0.008, 0.018, False),
-                (s_sgn * 0.085, 0.020, 0.020, False),
-            ]):
+            # Asymmetric pink frosting & sponge crumbs splashed onto the FRONT/crack side of broken plate!
+            plate_splats = [
+                (-0.025, 0.055, 0.026, (1.5, 0.9, 0.35), False),
+                (-0.068, 0.015, 0.030, (1.2, 1.4, 0.35), True),
+                (-0.042, -0.052, 0.022, (1.4, 0.8, 0.35), False),
+            ] if s_sgn < 0 else [
+                (0.038, 0.032, 0.028, (1.3, 1.1, 0.35), False),
+                (0.075, -0.020, 0.024, (1.6, 0.8, 0.35), False),
+                (0.022, -0.048, 0.020, (1.1, 1.2, 0.35), True),
+            ]
+            for bx, by, br, bsc, is_choc in plate_splats:
                 bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=br * H)
                 sm_b = self.track(bpy.context.active_object)
                 sm_b.data.materials.append(m_sponge if is_choc else m_pink)
                 sm_b.parent = p_obj
-                sm_b.scale = (1.3, 1.0, 0.35)
+                sm_b.scale = bsc
                 sm_b.location = (bx * H, by * H, 0.008 * H)
                 for p in sm_b.data.polygons: p.use_smooth = True
                 slam_extras.append(sm_b)
@@ -1241,7 +1245,7 @@ class RigAnimator:
         splats = []
         splat_defs = [
             (0.008, 0.072, 0.082, 0.032, (1.55, 0.28, 0.85), (0.05, 0.1, 0.12), False),   # Forehead cream dollop holding candles
-            (-0.048, 0.046, 0.086, 0.020, (1.15, 0.24, 1.35), (0.0, 0.0, -0.25), False), # Left brow drip
+            (-0.044, 0.070, 0.084, 0.020, (1.30, 0.24, 1.05), (0.0, 0.0, -0.25), False), # Left brow drip above glasses
             (-0.056, -0.015, 0.088, 0.022, (1.10, 0.26, 1.40), (0.0, 0.1, 0.20), False), # Left cheek smear
             (0.002, -0.004, 0.114, 0.018, (1.10, 0.35, 0.90), (0.0, 0.05, 0.0), True),   # Nose tip frosting
             (0.042, -0.026, 0.095, 0.019, (1.25, 0.28, 0.75), (-0.1, -0.2, -0.2), True), # Right mustache smear (for licking!)
@@ -1297,10 +1301,12 @@ class RigAnimator:
         # Curved Glossy Red Chilli Pepper + Green Stem
         m_pep = make_mat('RedPepper', (0.90, 0.04, 0.02), r=0.16)
         m_stem = make_mat('GreenStem', (0.14, 0.52, 0.08), r=0.45)
-        bpy.ops.mesh.primitive_cone_add(vertices=18, radius1=0.024 * H, radius2=0.004 * H, depth=0.14 * H)
+        bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=0.024 * H, radius2=0.004 * H, depth=0.14 * H)
         pep = self.track(bpy.context.active_object); pep.data.materials.append(m_pep)
-        bpy.ops.mesh.primitive_cylinder_add(vertices=10, radius=0.007 * H, depth=0.03 * H)
+        for p in pep.data.polygons: p.use_smooth = True
+        bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.007 * H, depth=0.03 * H)
         st = self.track(bpy.context.active_object); st.data.materials.append(m_stem)
+        for p in st.data.polygons: p.use_smooth = True
         st.parent = pep; st.location = (0, 0, -0.075 * H)
         pep.location = Vector((0, 0, z_min + 0.56 * H)) + fwd * (0.28 * H) - cam_right * (0.16 * H)
         pep.rotation_euler = (0.9, 0.3, 0.2); pep.keyframe_insert('location', frame=1)
@@ -1335,15 +1341,17 @@ class RigAnimator:
         m_chz = make_mat('Cheese', (0.98, 0.80, 0.14), r=0.38)
         sub_root = self.track(bpy.data.objects.new('SubRoot', None)); bpy.context.scene.collection.objects.link(sub_root)
         sub_parts = []
-        bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=0.048 * H, depth=0.44 * H)
+        bpy.ops.mesh.primitive_cylinder_add(vertices=28, radius=0.048 * H, depth=0.44 * H)
         br = self.track(bpy.context.active_object); br.data.materials.append(m_bread); br.parent = sub_root
         br.rotation_euler = (0, math.radians(90), 0); sub_parts.append(br)
-        bpy.ops.mesh.primitive_cylinder_add(vertices=18, radius=0.052 * H, depth=0.40 * H)
+        bpy.ops.mesh.primitive_cylinder_add(vertices=20, radius=0.052 * H, depth=0.40 * H)
         lt = self.track(bpy.context.active_object); lt.data.materials.append(m_let); lt.parent = sub_root
         lt.rotation_euler = (0, math.radians(90), 0); lt.scale = (0.3, 1.0, 1.0); sub_parts.append(lt)
-        bpy.ops.mesh.primitive_cylinder_add(vertices=18, radius=0.050 * H, depth=0.38 * H)
+        bpy.ops.mesh.primitive_cylinder_add(vertices=20, radius=0.050 * H, depth=0.38 * H)
         tm = self.track(bpy.context.active_object); tm.data.materials.append(m_tom); tm.parent = sub_root
         tm.rotation_euler = (0, math.radians(90), 0); tm.scale = (0.25, 0.9, 1.0); tm.location = (0, 0, 0.01 * H); sub_parts.append(tm)
+        for o in (br, lt, tm):
+            for p in o.data.polygons: p.use_smooth = True
         bpy.ops.mesh.primitive_cube_add(size=0.04 * H)
         cz = self.track(bpy.context.active_object); cz.data.materials.append(m_chz); cz.parent = sub_root
         cz.scale = (6.0, 1.4, 0.25); cz.location = (0, 0, -0.01 * H); sub_parts.append(cz)
@@ -1410,11 +1418,16 @@ class RigAnimator:
         self.key_neutral(106); self.reset_face(106); self.key_root(106)
 
         m_steel = make_mat('JugSteel', (0.78, 0.80, 0.84), r=0.20, met=0.88)
+        m_milk = make_mat('MilkTop', (0.98, 0.98, 0.96), r=0.12)
         m_straw = make_candy_candle_mat()
-        m_bal = make_mat('BalloonPink', (0.95, 0.14, 0.48), r=0.20)
-        bpy.ops.mesh.primitive_cylinder_add(vertices=28, radius=0.075 * H, depth=0.18 * H)
+        m_bal = make_mat('BalloonPink', (0.95, 0.14, 0.48), r=0.18)
+        bpy.ops.mesh.primitive_cylinder_add(vertices=36, radius=0.075 * H, depth=0.18 * H)
         jug = self.track(bpy.context.active_object); jug.data.materials.append(m_steel)
         jug.location = Vector((0, 0, z_min + 0.50 * H)) + fwd * (0.25 * H) - cam_right * (0.16 * H)
+        for p in jug.data.polygons: p.use_smooth = True
+        bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=0.068 * H, depth=0.01 * H)
+        mlk = self.track(bpy.context.active_object); mlk.data.materials.append(m_milk)
+        mlk.parent = jug; mlk.location = (0, 0, 0.088 * H)
 
         # Crazy-Loop Spiral Straw!
         curve_d = bpy.data.curves.new('CrazyStraw', type='CURVE'); curve_d.dimensions = '3D'; curve_d.bevel_depth = 0.0055 * H
@@ -1430,10 +1443,11 @@ class RigAnimator:
         bpy.context.scene.collection.objects.link(straw_obj)
         straw_obj.data.materials.append(m_straw)
         straw_obj.location = fwd * (0.20 * H) + Vector((0, 0, z_min))
-        self.key_visibility([jug, straw_obj], [(1, 34)])
+        self.key_visibility([jug, mlk, straw_obj], [(1, 34)])
 
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=16, radius=0.18 * H)
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=36, ring_count=20, radius=0.18 * H)
         bal = self.track(bpy.context.active_object); bal.data.materials.append(m_bal)
+        for p in bal.data.polygons: p.use_smooth = True
         bal.location = Vector((0, 0, z_min + 1.08 * H)) + fwd * (0.10 * H) - cam_right * (0.06 * H)
         bal.keyframe_insert('location', frame=35)
         bal.location = Vector((0, 0, z_min + 2.4 * H)) + fwd * (0.10 * H)
