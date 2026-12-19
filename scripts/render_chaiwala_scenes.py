@@ -437,6 +437,9 @@ class RigAnimator:
         self.z_min = z_min
         self.H = H
         self.chili_val = chili_val
+        self.base_arm_loc = arm.location.copy()
+        self.base_arm_rot = arm.rotation_euler.copy()
+        self.base_arm_scale = arm.scale.copy()
 
         bpy.context.view_layer.update()
         def bdir(a, b):
@@ -474,9 +477,9 @@ class RigAnimator:
         if self.mesh_obj.data.shape_keys:
             for kb in self.mesh_obj.data.shape_keys.key_blocks:
                 kb.value = 0.0
-        self.arm.location = (0.0, 0.0, 0.0)
-        self.arm.rotation_euler = (0.0, 0.0, 0.0)
-        self.arm.scale = (1.0, 1.0, 1.0)
+        self.arm.location = self.base_arm_loc.copy()
+        self.arm.rotation_euler = self.base_arm_rot.copy()
+        self.arm.scale = self.base_arm_scale.copy()
         self.arm.hide_render = False
         self.mesh_obj.hide_render = False
         self.chili_val.outputs[0].default_value = 0.0
@@ -501,13 +504,11 @@ class RigAnimator:
         for b in self.all_bones:
             self.key_bone(b, frame, I)
 
-    def key_root(self, frame, loc=(0, 0, 0), rot=(0, 0, 0), scale=(1, 1, 1)):
-        self.arm.location = loc
-        self.arm.rotation_euler = rot
-        self.arm.scale = scale
+    def key_root(self, frame, loc=(0, 0, 0), yaw=0.0, pitch=0.0):
+        self.arm.location = self.base_arm_loc + Vector(loc)
         self.arm.keyframe_insert('location', frame=frame)
-        self.arm.keyframe_insert('rotation_euler', frame=frame)
-        self.arm.keyframe_insert('scale', frame=frame)
+        if abs(yaw) > 1e-4 or abs(pitch) > 1e-4:
+            self.key_bone('hips', frame, axis_rot(self.up, yaw) @ axis_rot(self.pos_x, pitch))
 
     def key_sk(self, name, frame, val):
         if self.mesh_obj.data.shape_keys and name in self.mesh_obj.data.shape_keys.key_blocks:
@@ -643,10 +644,9 @@ class RigAnimator:
 
         # Fall flat on back (Frames 26..58)
         fall_loc = -self.fwd * (0.25 * self.H) + Vector((0, 0, 0.14 * self.H))
-        back_rot = (-1.42, 0.0, 0.0) if self.fwd.y < 0 else (1.42, 0.0, 0.0)
         for f in (28, 56):
             self.key_neutral(f)
-            self.key_root(f, loc=fall_loc, rot=back_rot)
+            self.key_root(f, loc=fall_loc, pitch=-1.42)
             self.anim_arm('L', f, out_tilt=0.65)
             self.anim_arm('R', f, out_tilt=0.65)
             self.key_sk('EyesBlink', f, 1.0); self.key_sk('JawOpen', f, 0.30)
@@ -671,7 +671,7 @@ class RigAnimator:
             star_root.keyframe_insert('rotation_euler', frame=f)
 
         # Sit up & recover (68..83)
-        self.key_neutral(68); self.key_root(68, loc=(0, 0, 0), rot=(0, 0, 0))
+        self.key_neutral(68); self.key_root(68, loc=(0, 0, 0))
         self.key_bone('spine', 68, axis_rot(self.pos_x, 0.35))
         self.key_sk('EyesBlink', 68, 0.35); self.key_sk('JawOpen', 68, 0.0)
         self.key_neutral(83); self.reset_sk(83); self.key_root(83)
@@ -831,7 +831,7 @@ class RigAnimator:
             sm.location = (sm.location.x, sm.location.y, 0.29 * H); sm.keyframe_insert('location', frame=24)
             sm.location = (sm.location.x, sm.location.y, 0.44 * H); sm.keyframe_insert('location', frame=30)
 
-        # Breaking White Plate halves flying at face (Frames 31..43)
+        # Breaking White Plate halves (solid bisected discs!) + icing coating flying at face (Frames 31..42)
         face_c = Vector((0, 0, z_min + 0.80 * H)) + fwd * (0.14 * H)
         plate_halves = []
         for s_name, s_sgn in (('SlamPlateL', -1.0), ('SlamPlateR', 1.0)):
@@ -839,14 +839,30 @@ class RigAnimator:
             p_obj = self.track(bpy.context.active_object); p_obj.name = s_name
             p_obj.data.materials.append(m_plate)
             bm = bmesh.new(); bm.from_mesh(p_obj.data)
-            bmesh.ops.delete(bm, geom=[v for v in bm.verts if (v.co.x * s_sgn) < -0.005], context='VERTS')
+            bmesh.ops.bisect_plane(
+                bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:],
+                plane_co=(0.0, 0.0, 0.0), plane_no=(-s_sgn, 0.0, 0.0),
+                clear_inner=True, use_fill=True
+            )
             bm.to_mesh(p_obj.data); bm.free()
-            plate_halves.append((p_obj, s_sgn))
-        self.key_visibility([p for p, _ in plate_halves], [(31, 42)])
+            # Frosting smear disc adhered on top of plate half
+            bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=0.20 * H, depth=0.010 * H)
+            ic_half = self.track(bpy.context.active_object)
+            ic_half.data.materials.append(m_pink)
+            bm2 = bmesh.new(); bm2.from_mesh(ic_half.data)
+            bmesh.ops.bisect_plane(
+                bm2, geom=bm2.verts[:] + bm2.edges[:] + bm2.faces[:],
+                plane_co=(0.0, 0.0, 0.0), plane_no=(-s_sgn, 0.0, 0.0),
+                clear_inner=True, use_fill=True
+            )
+            bm2.to_mesh(ic_half.data); bm2.free()
+            ic_half.parent = p_obj; ic_half.location = (0, 0, 0.008 * H)
+            plate_halves.append((p_obj, ic_half, s_sgn))
+        all_plate_objs = [o for tup in plate_halves for o in tup[:2]]
+        self.key_visibility(all_plate_objs, [(31, 42)])
 
-        # Face-slanted base rotation pointing plate disc toward camera!
         slant_q = (-fwd).to_track_quat('Z', 'Y').to_euler()
-        for p_obj, s_sgn in plate_halves:
+        for p_obj, _, s_sgn in plate_halves:
             p_obj.location = face_c + fwd * (0.28 * H) - up * (0.22 * H) - cam_right * (0.12 * H)
             p_obj.rotation_euler = slant_q
             p_obj.keyframe_insert('location', frame=31); p_obj.keyframe_insert('rotation_euler', frame=31)
@@ -862,16 +878,15 @@ class RigAnimator:
         # Face Frosting Splat across FOREHEAD, CHEEKS, NOSE & 3 STUCK CANDLES (Frames 33..78)
         splats = []
         splat_defs = [
-            # (dx_cam_right, dh_from_0.80, dy_fwd, radius, scale_xyz, keep_until_wipe2)
-            (-0.045, 0.035, 0.095, 0.034, (1.2, 0.55, 0.9), False),
-            (0.050, 0.030, 0.095, 0.032, (1.2, 0.55, 0.9), False),
-            (0.005, 0.055, 0.090, 0.030, (1.3, 0.5, 0.8), False),
-            (-0.055, -0.025, 0.102, 0.032, (1.1, 0.5, 1.0), False),
-            (0.048, -0.030, 0.102, 0.030, (1.1, 0.5, 1.0), True),
-            (0.000, -0.015, 0.118, 0.025, (1.0, 0.6, 0.9), True),
+            (-0.048, 0.042, 0.088, 0.036, (1.35, 0.35, 0.85), False),
+            (0.052, 0.038, 0.088, 0.034, (1.30, 0.35, 0.90), False),
+            (0.004, 0.062, 0.085, 0.032, (1.45, 0.32, 0.75), False),
+            (-0.058, -0.022, 0.098, 0.034, (1.20, 0.38, 1.05), False),
+            (0.050, -0.028, 0.098, 0.032, (1.15, 0.38, 1.00), True),
+            (0.000, -0.014, 0.115, 0.026, (1.10, 0.45, 0.85), True),
         ]
         for dx, dh, df, r, sc_v, keep_long in splat_defs:
-            bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=r * H)
+            bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=r * H)
             bl = self.track(bpy.context.active_object); bl.data.materials.append(m_pink)
             bl.location = Vector((0, 0, z_min + (0.80 + dh) * H)) + cam_right * (dx * H) + fwd * (df * H)
             bl.scale = sc_v
@@ -904,16 +919,16 @@ class RigAnimator:
         # 36..62 Turn red & run off-screen viewer-right!
         self.key_chili_blush(36, 0.2); self.key_chili_blush(45, 0.85); self.key_chili_blush(105, 0.85); self.key_chili_blush(115, 0.0)
         self.key_neutral(46)
-        self.key_root(46, loc=cam_right * (0.45 * H) + Vector((0, 0, 0.06 * H)), rot=(0, 0, -1.2))
+        self.key_root(46, loc=cam_right * (0.45 * H) + Vector((0, 0, 0.06 * H)), yaw=-1.2)
         self.key_sk('JawOpen', 46, 1.0); self.key_sk('EyesBlink', 46, 0.85)
         self.anim_arm('L', 46, up_tilt=1.0, out_tilt=0.5); self.anim_arm('R', 46, up_tilt=1.0, out_tilt=0.5)
 
-        self.key_root(60, loc=cam_right * (1.85 * H), rot=(0, 0, -1.4))
-        self.key_root(92, loc=cam_right * (1.85 * H), rot=(0, 0, 1.4))
+        self.key_root(60, loc=cam_right * (1.85 * H), yaw=-1.4)
+        self.key_root(92, loc=cam_right * (1.85 * H), yaw=1.4)
 
         # 96..115 Jump back panting & fanning mouth!
         for f, fan in ((100, 0.8), (108, 0.5), (115, 0.9)):
-            self.key_neutral(f); self.key_root(f, loc=(0, 0, 0), rot=(0, 0, 0))
+            self.key_neutral(f); self.key_root(f, loc=(0, 0, 0))
             self.anim_arm('R', f, up_tilt=0.6, fwd_tilt=0.85, elbow_flex=fan + 0.4)
             self.key_sk('JawOpen', f, 0.85)
 
