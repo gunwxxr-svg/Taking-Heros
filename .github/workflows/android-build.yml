@@ -47,6 +47,20 @@ jobs:
             echo "has_ks=false" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Download 1147 rendered WebP frames & rebranded alley plate
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          rm -rf app/src/main/assets/frames
+          mkdir -p /tmp/webp_bundle app/src/main/assets/frames
+          gh release download seed-assets-v0 -p "chaiwala_1147_webp_assets.zip" -D /tmp/webp_bundle -R "${{ github.repository }}"
+          unzip -qo /tmp/webp_bundle/chaiwala_1147_webp_assets.zip -d app/src/main/assets/frames/
+          mv app/src/main/assets/frames/alley_orig_clean.webp app/src/main/assets/alley_orig_clean.webp
+          FRAME_COUNT=$(find app/src/main/assets/frames -name "*.webp" | wc -l)
+          echo "Bundled WebP frames: $FRAME_COUNT"
+          test "$FRAME_COUNT" -eq 1147
+          test -f app/src/main/assets/alley_orig_clean.webp
+
       - name: Build Signed Release APK & Play Store AAB
         env:
           TH_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -67,6 +81,8 @@ jobs:
           unzip -l "$APK_PATH" | grep "\.so$"
           unzip -l "$APK_PATH" | grep -q "lib/arm64-v8a/libsoundtouch_jni.so"
           unzip -l "$APK_PATH" | grep -q "lib/armeabi-v7a/libsoundtouch_jni.so"
+          echo "WebP frames inside APK: $(unzip -l "$APK_PATH" | grep -c "assets/frames/.*\.webp")"
+          unzip -l "$APK_PATH" | grep -q "assets/alley_orig_clean.webp"
 
           echo "=== AAPT2 Badging ==="
           "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging "$APK_PATH" | head -n 25
@@ -83,14 +99,14 @@ jobs:
             "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK_PATH"
           fi
 
-          cp "$APK_PATH" /tmp/release-out/TalkingHeros-v4.0.0-release.apk
-          cp "$AAB_PATH" /tmp/release-out/TalkingHeros-v4.0.0-playstore.aab
+          cp "$APK_PATH" /tmp/release-out/TalkingHeros-v5.0.0-release.apk
+          cp "$AAB_PATH" /tmp/release-out/TalkingHeros-v5.0.0-playstore.aab
           ls -lh /tmp/release-out/
 
       - name: Upload Release APK & AAB Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: talking-heros-release-v4.0.0
+          name: talking-heros-release-v5.0.0
           path: /tmp/release-out/
           retention-days: 30
 
@@ -98,17 +114,17 @@ jobs:
         if: steps.keystore.outputs.has_ks == 'true'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: "v4.0.0-b${{ github.run_number }}"
-          name: "Talking Heros v4.0.0 (Build #${{ github.run_number }})"
+          tag_name: "v5.0.0-b${{ github.run_number }}"
+          name: "Talking Heros v5.0.0 (Build #${{ github.run_number }})"
           body: |
             - Package: `com.x.talkingheros`
             - Company: `X LLC`
             - ABIs: `arm64-v8a` + `armeabi-v7a` (64-bit & 32-bit)
             - Target SDK: Android 15 (API 35), Min SDK: API 23
-            - Character: 3D Chai Wala (OpenGL ES 3.0) + SoundTouch 64-bit voice engine
+            - Character: 1,147-Frame Pixar Chai Wala + SoundTouch 64-bit voice engine + InputSurface H.264 Recorder
           files: |
-            /tmp/release-out/TalkingHeros-v4.0.0-release.apk
-            /tmp/release-out/TalkingHeros-v4.0.0-playstore.aab
+            /tmp/release-out/TalkingHeros-v5.0.0-release.apk
+            /tmp/release-out/TalkingHeros-v5.0.0-playstore.aab
 
       - name: Clean temporary keystore file
         if: always()

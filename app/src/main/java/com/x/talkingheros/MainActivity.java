@@ -20,7 +20,7 @@ import androidx.core.content.ContextCompat;
 import com.x.talkingheros.audio.SoundEffectsPlayer;
 import com.x.talkingheros.audio.VoiceEngine;
 import com.x.talkingheros.engine.HeroAction;
-import com.x.talkingheros.engine.HeroGLSurfaceView;
+import com.x.talkingheros.engine.HeroStageView;
 import com.x.talkingheros.engine.OverlayEffectsView;
 import com.x.talkingheros.recorder.ScreenVideoRecorder;
 import com.x.talkingheros.ui.InfoDialogFragment;
@@ -32,15 +32,15 @@ import java.util.Random;
 
 /**
  * Talking Heros (com.x.talkingheros) by X LLC.
- * Interactive 3D Chai Wala stage with 64-bit SoundTouch voice repeater,
- * classic actions, food items, and MP4 video recording.
+ * Exact 1,147-frame Pixar Chai Wala stage with 64-bit SoundTouch voice repeater,
+ * classic interactive zones, food actions, and InputSurface MP4 video recording.
  */
 public final class MainActivity extends AppCompatActivity {
 
     private static final int REQ_RECORD_AUDIO = 101;
     private static final long IDLE_EVENT_DELAY_MS = 24_000L;
 
-    private HeroGLSurfaceView glView;
+    private HeroStageView stageView;
     private OverlayEffectsView overlayView;
     private View splashOverlay;
     private View foodTray;
@@ -53,6 +53,7 @@ public final class MainActivity extends AppCompatActivity {
     private ScreenVideoRecorder videoRecorder;
 
     private final Handler uiHandler = new Handler(Looper.getMainLooper());
+    private final Object sfxToken = new Object();
     private final Random random = new Random();
 
     private int headPokeCount = 0;
@@ -70,7 +71,7 @@ public final class MainActivity extends AppCompatActivity {
         public void run() {
             if (!isFinishing() && voiceEngine != null && !voiceEngine.isPlaybackActive()) {
                 long idleFor = System.currentTimeMillis() - lastInteractionMs;
-                if (idleFor >= IDLE_EVENT_DELAY_MS && glView.getHeroRenderer().getCurrentAction() == HeroAction.IDLE) {
+                if (idleFor >= IDLE_EVENT_DELAY_MS && stageView.getCurrentAction() == HeroAction.IDLE) {
                     HeroAction act = random.nextBoolean() ? HeroAction.YAWN : HeroAction.HUNGRY;
                     playCharacterAction(act);
                 }
@@ -99,7 +100,7 @@ public final class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
-        glView = findViewById(R.id.heroGlView);
+        stageView = findViewById(R.id.heroGlView);
         overlayView = findViewById(R.id.overlayEffectsView);
         splashOverlay = findViewById(R.id.splashOverlay);
         foodTray = findViewById(R.id.foodTray);
@@ -113,9 +114,7 @@ public final class MainActivity extends AppCompatActivity {
             public void onListeningStarted() {
                 uiHandler.post(() -> {
                     lastInteractionMs = System.currentTimeMillis();
-                    if (glView.getHeroRenderer() != null) {
-                        glView.getHeroRenderer().triggerAction(HeroAction.LISTEN, 12_000L);
-                    }
+                    stageView.triggerAction(HeroAction.LISTEN, 12_000L);
                     tvMicBadge.setText("Listening…");
                 });
             }
@@ -123,8 +122,8 @@ public final class MainActivity extends AppCompatActivity {
             @Override
             public void onListeningCancelled() {
                 uiHandler.post(() -> {
-                    if (glView.getHeroRenderer() != null && glView.getHeroRenderer().getCurrentAction() == HeroAction.LISTEN) {
-                        glView.getHeroRenderer().triggerAction(HeroAction.IDLE, 100L);
+                    if (stageView.getCurrentAction() == HeroAction.LISTEN) {
+                        stageView.triggerAction(HeroAction.IDLE, 100L);
                     }
                     updateMicBadge();
                 });
@@ -134,28 +133,22 @@ public final class MainActivity extends AppCompatActivity {
             public void onTalkingStarted() {
                 uiHandler.post(() -> {
                     lastInteractionMs = System.currentTimeMillis();
-                    if (glView.getHeroRenderer() != null) {
-                        glView.getHeroRenderer().triggerAction(HeroAction.TALK, 15_000L);
-                    }
+                    stageView.triggerAction(HeroAction.TALK, 15_000L);
                     tvMicBadge.setText("Speaking");
                 });
             }
 
             @Override
             public void onTalkingAmplitude(float normalizedAmp) {
-                if (glView.getHeroRenderer() != null) {
-                    glView.getHeroRenderer().setTalkAmplitude(normalizedAmp);
-                }
+                stageView.setTalkAmplitude(normalizedAmp);
             }
 
             @Override
             public void onTalkingFinished() {
                 uiHandler.post(() -> {
                     lastInteractionMs = System.currentTimeMillis();
-                    if (glView.getHeroRenderer() != null) {
-                        glView.getHeroRenderer().setTalkAmplitude(0f);
-                        glView.getHeroRenderer().triggerAction(HeroAction.IDLE, 100L);
-                    }
+                    stageView.setTalkAmplitude(0f);
+                    stageView.triggerAction(HeroAction.IDLE, 100L);
                     updateMicBadge();
                 });
             }
@@ -168,7 +161,7 @@ public final class MainActivity extends AppCompatActivity {
             }
         });
 
-        videoRecorder = new ScreenVideoRecorder(this, findViewById(R.id.rootContainer), new ScreenVideoRecorder.Callback() {
+        videoRecorder = new ScreenVideoRecorder(this, stageView, overlayView, new ScreenVideoRecorder.Callback() {
             @Override
             public void onRecordingFinished(File outputFile) {
                 btnRecord.setImageResource(R.drawable.button_rec0);
@@ -189,13 +182,13 @@ public final class MainActivity extends AppCompatActivity {
             }
         });
 
-        glView.initRenderer(
+        stageView.initStage(
                 () -> uiHandler.postDelayed(() -> splashOverlay.animate()
                         .alpha(0f)
                         .setDuration(380L)
                         .withEndAction(() -> splashOverlay.setVisibility(View.GONE))
                         .start(), 350L),
-                new HeroGLSurfaceView.TouchCallback() {
+                new HeroStageView.TouchCallback() {
                     @Override
                     public void onZoneTapped(HeroAction zoneAction) {
                         if (foodTrayOpen) toggleFoodTray(false);
@@ -203,13 +196,18 @@ public final class MainActivity extends AppCompatActivity {
                     }
 
                     @Override
-                    public void onStroke(float screenX, float screenY) {
+                    public void onStrokeProgress(float screenX, float screenY) {
                         if (foodTrayOpen) toggleFoodTray(false);
                         lastInteractionMs = System.currentTimeMillis();
                         overlayView.triggerStrokeSparkles(screenX, screenY);
-                        if (glView.getHeroRenderer().getCurrentAction() != HeroAction.STROKE) {
+                        if (stageView.getCurrentAction() != HeroAction.STROKE) {
                             playCharacterAction(HeroAction.STROKE);
                         }
+                    }
+
+                    @Override
+                    public void onStrokeEnded() {
+                        // Let strokeHappyLong finish naturally with purr sound.
                     }
                 });
 
@@ -277,8 +275,21 @@ public final class MainActivity extends AppCompatActivity {
         }
     }
 
+    private void playSfxDelayed(String sfxName, long delayMs) {
+        if (delayMs <= 0L) {
+            sfxPlayer.play(sfxName);
+            return;
+        }
+        uiHandler.postAtTime(() -> {
+            if (!isFinishing()) {
+                sfxPlayer.play(sfxName);
+            }
+        }, sfxToken, android.os.SystemClock.uptimeMillis() + delayMs);
+    }
+
     private void playCharacterAction(HeroAction requested) {
         lastInteractionMs = System.currentTimeMillis();
+        uiHandler.removeCallbacksAndMessages(sfxToken);
         HeroAction action = requested;
 
         if (action == HeroAction.POKE_HEAD) {
@@ -291,79 +302,72 @@ public final class MainActivity extends AppCompatActivity {
             headPokeCount = 0;
         }
 
-        long durMs;
+        long durMs = Math.max(600L, stageView.getRecommendedDurationMs(action));
         switch (action) {
-            case POKE_HEAD: {
+            case POKE_HEAD:
                 sfxPlayer.play(pickRandomSlap());
-                durMs = sfxPlayer.play(SoundEffectsPlayer.POKE_HEAD);
+                playSfxDelayed(SoundEffectsPlayer.POKE_HEAD, 600L);
                 break;
-            }
-            case KNOCKOUT: {
+            case KNOCKOUT:
                 sfxPlayer.play(pickRandomSlap());
-                durMs = Math.max(2800L, sfxPlayer.play(SoundEffectsPlayer.POKE_KNOCKOUT));
-                overlayView.triggerKnockout(durMs);
+                playSfxDelayed(SoundEffectsPlayer.POKE_KNOCKOUT, 450L);
                 break;
-            }
             case POKE_BELLY:
-                durMs = sfxPlayer.play(SoundEffectsPlayer.POKE_STOMACH);
+            case POKE_SIDE:
+                durMs = Math.max(durMs, sfxPlayer.play(SoundEffectsPlayer.POKE_STOMACH));
                 break;
             case POKE_LEFT_FOOT:
-                durMs = sfxPlayer.play(SoundEffectsPlayer.POKE_FOOT_LEFT);
+                durMs = Math.max(durMs, sfxPlayer.play(SoundEffectsPlayer.POKE_FOOT_LEFT));
                 break;
             case POKE_RIGHT_FOOT:
-                durMs = sfxPlayer.play(SoundEffectsPlayer.POKE_FOOT_RIGHT);
+                durMs = Math.max(durMs, sfxPlayer.play(SoundEffectsPlayer.POKE_FOOT_RIGHT));
                 break;
-            case POKE_SIDE:
+            case POKE_TAIL:
                 tailAlternate = !tailAlternate;
-                durMs = sfxPlayer.play(tailAlternate ? SoundEffectsPlayer.POKE_TAIL_1 : SoundEffectsPlayer.POKE_TAIL_2);
+                playSfxDelayed(tailAlternate ? SoundEffectsPlayer.POKE_TAIL_1 : SoundEffectsPlayer.POKE_TAIL_2, 300L);
                 break;
             case STROKE:
-                durMs = sfxPlayer.play(SoundEffectsPlayer.STROKE_HAPPY);
+                durMs = Math.max(durMs, sfxPlayer.play(SoundEffectsPlayer.STROKE_HAPPY));
                 break;
             case FART: {
                 String[] farts = {SoundEffectsPlayer.FART_1, SoundEffectsPlayer.FART_2, SoundEffectsPlayer.FART_3};
-                durMs = Math.max(1200L, sfxPlayer.play(farts[random.nextInt(farts.length)]));
+                playSfxDelayed(farts[random.nextInt(farts.length)], 350L);
                 overlayView.triggerFart();
                 break;
             }
-            case SCRATCH: {
-                sfxPlayer.play(random.nextBoolean() ? SoundEffectsPlayer.SCRATCH_INTRO_1 : SoundEffectsPlayer.SCRATCH_INTRO_2);
-                durMs = Math.max(2200L, sfxPlayer.play(SoundEffectsPlayer.SCRATCH_LOOP));
+            case SCRATCH:
+                playSfxDelayed(random.nextBoolean() ? SoundEffectsPlayer.SCRATCH_INTRO_1 : SoundEffectsPlayer.SCRATCH_INTRO_2, 200L);
+                playSfxDelayed(SoundEffectsPlayer.SCRATCH_LOOP, 1100L);
                 overlayView.triggerScratch(durMs);
                 break;
-            }
             case CHILLI:
-                durMs = Math.max(2800L, sfxPlayer.play(SoundEffectsPlayer.CHILI));
-                overlayView.triggerFood(action, durMs);
+                playSfxDelayed(SoundEffectsPlayer.CHILI, 400L);
                 break;
             case SANDWICH:
-                durMs = Math.max(2400L, sfxPlayer.play(SoundEffectsPlayer.FRENCH_SANDWICH));
-                overlayView.triggerFood(action, durMs);
+                playSfxDelayed(SoundEffectsPlayer.FRENCH_SANDWICH, 400L);
                 break;
             case MILK:
-                durMs = Math.max(2500L, sfxPlayer.play(SoundEffectsPlayer.MILK_STRAW));
-                overlayView.triggerFood(action, durMs);
+                playSfxDelayed(SoundEffectsPlayer.MILK_STRAW, 200L);
                 break;
             case CAKE:
-                durMs = Math.max(2500L, sfxPlayer.play(SoundEffectsPlayer.CAKE));
-                overlayView.triggerFood(action, durMs);
+                playSfxDelayed(SoundEffectsPlayer.CAKE, 500L);
                 break;
             case ICE_CREAM:
-                durMs = Math.max(2600L, sfxPlayer.play(SoundEffectsPlayer.ICE_CREAM));
-                overlayView.triggerFood(action, durMs);
+                durMs = Math.max(durMs, sfxPlayer.play(SoundEffectsPlayer.ICE_CREAM));
                 break;
             case WATERMELON:
-                durMs = Math.max(2600L, sfxPlayer.play(SoundEffectsPlayer.WATERMELON));
-                overlayView.triggerFood(action, durMs);
+                playSfxDelayed(SoundEffectsPlayer.WATERMELON, 100L);
                 break;
             case YAWN:
-                durMs = Math.max(1800L, sfxPlayer.play(SoundEffectsPlayer.YAWN));
+                playSfxDelayed(SoundEffectsPlayer.YAWN, 100L);
                 break;
             case HUNGRY:
-                durMs = Math.max(1800L, sfxPlayer.play(SoundEffectsPlayer.HUNGRY));
+                durMs = Math.max(durMs, sfxPlayer.play(SoundEffectsPlayer.HUNGRY));
+                break;
+            case DUMPSTER:
+                durMs = Math.max(1000L, sfxPlayer.play(random.nextBoolean() ? SoundEffectsPlayer.DUMPSTER_1 : SoundEffectsPlayer.DUMPSTER_2));
                 break;
             default:
-                durMs = 600L;
                 break;
         }
 
@@ -372,7 +376,7 @@ public final class MainActivity extends AppCompatActivity {
         uiHandler.removeCallbacks(unsuppressMicRunnable);
         uiHandler.postDelayed(unsuppressMicRunnable, durMs + 280L);
 
-        glView.getHeroRenderer().triggerAction(action, durMs);
+        stageView.triggerAction(action, durMs);
     }
 
     private String pickRandomSlap() {
@@ -436,7 +440,7 @@ public final class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        glView.onResume();
+        stageView.onResume();
         if (hasMicPermission()) {
             voiceEngine.start();
         }
@@ -449,7 +453,7 @@ public final class MainActivity extends AppCompatActivity {
             videoRecorder.stop();
         }
         voiceEngine.stop();
-        glView.onPause();
+        stageView.onPause();
         super.onPause();
     }
 
@@ -458,6 +462,7 @@ public final class MainActivity extends AppCompatActivity {
         uiHandler.removeCallbacksAndMessages(null);
         voiceEngine.release();
         sfxPlayer.release();
+        if (stageView != null) stageView.release();
         super.onDestroy();
     }
 }

@@ -5,8 +5,8 @@
     android:layout_height="match_parent"
     android:background="@color/th_bg_dark">
 
-    <!-- 3D Character OpenGL ES 3.0 Stage -->
-    <com.x.talkingheros.engine.HeroGLSurfaceView
+    <!-- Exact 1,147-Frame Pixar Stage Canvas -->
+    <com.x.talkingheros.engine.HeroStageView
         android:id="@+id/heroGlView"
         android:layout_width="match_parent"
         android:layout_height="match_parent" />

@@ -7,9 +7,10 @@ public enum HeroAction {
     POKE_HEAD,
     KNOCKOUT,
     POKE_BELLY,
+    POKE_SIDE,
     POKE_LEFT_FOOT,
     POKE_RIGHT_FOOT,
-    POKE_SIDE,
+    POKE_TAIL,
     STROKE,
     FART,
     SCRATCH,
@@ -20,5 +21,6 @@ public enum HeroAction {
     ICE_CREAM,
     WATERMELON,
     YAWN,
-    HUNGRY
+    HUNGRY,
+    DUMPSTER
 }
