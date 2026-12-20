@@ -2078,16 +2078,16 @@ class RigAnimator:
         """Warm joyful Namaste greeting + celebratory shoulder bounce (played on food reward & taps!)."""
         self.key_neutral(1); self.reset_face(1); self.key_root(1)
         for f, up_t, fw_t, bow, sway, blk in (
-            (7,  0.00, 0.68, 0.10, 0.0,   0.04),
-            (15, 0.02, 0.74, 0.14, 0.0,   0.06),
-            (22, 0.04, 0.76, -0.04, 0.10, 0.04),
-            (27, 0.04, 0.76, -0.04, -0.10, 0.04),
+            (7,  -0.02, 0.78, 0.10, 0.0,   0.04),
+            (15, 0.00,  0.86, 0.14, 0.0,   0.06),
+            (22, 0.02,  0.88, -0.04, 0.10, 0.04),
+            (27, 0.02,  0.88, -0.04, -0.10, 0.04),
         ):
             self.key_neutral(f)
             self.key_bone('spine', f, axis_rot(self.pos_x, bow * 0.6) @ axis_rot(self.fwd, sway))
             self.key_bone('head', f, axis_rot(self.pos_x, bow) @ axis_rot(self.fwd, -sway * 0.8))
-            self.anim_arm('L', f, up_tilt=up_t, fwd_tilt=fw_t, out_tilt=0.06, elbow_flex=0.68, elbow_in=0.74, hand_up=0.52, hand_in=-0.08)
-            self.anim_arm('R', f, up_tilt=up_t, fwd_tilt=fw_t, out_tilt=0.06, elbow_flex=0.68, elbow_in=0.74, hand_up=0.52, hand_in=-0.08)
+            self.anim_arm('L', f, up_tilt=up_t, fwd_tilt=fw_t, out_tilt=0.02, elbow_flex=0.66, elbow_in=0.90, hand_up=0.70, hand_in=0.0)
+            self.anim_arm('R', f, up_tilt=up_t, fwd_tilt=fw_t, out_tilt=0.02, elbow_flex=0.66, elbow_in=0.90, hand_up=0.70, hand_in=0.0)
             self.key_face(f, jaw=0.12 if f in (15, 22, 27) else 0.03, blink=blk)
         self.key_neutral(32); self.reset_face(32); self.key_root(32)
 
