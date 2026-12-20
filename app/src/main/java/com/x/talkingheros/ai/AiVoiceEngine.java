@@ -1,0 +1,773 @@
+package com.x.talkingheros.ai;
+
+import android.annotation.SuppressLint;
+import android.content.Context;
+import android.media.AudioAttributes;
+import android.media.AudioFormat;
+import android.media.AudioRecord;
+import android.media.AudioTrack;
+import android.media.MediaRecorder;
+import android.os.Handler;
+import android.os.Looper;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
+import android.util.Log;
+
+import com.x.talkingheros.audio.SoundTouchNative;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.util.Arrays;
+import java.util.Locale;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+
+/**
+ * Dual-mode 16kHz mono Voice Engine:
+ * <ul>
+ *   <li><b>AI Reply Mode (default):</b> VAD captures utterance as WAV -> streams Gemini SSE
+ *       reply (persona.md) -> splits line/clause immediately -> prefetches Fish Audio
+ *       ({@code s2.1-pro-free}, Modi voice) across 2 concurrent workers -> plays every clause
+ *       through ONE continuous {@link AudioTrack} with zero gap and real-time lip sync.</li>
+ *   <li><b>Classic Echo Mode:</b> Native SoundTouch pitch/rate echo fallback.</li>
+ * </ul>
+ */
+public final class AiVoiceEngine {
+
+    public interface Listener {
+        void onListeningStarted();
+        void onListeningCancelled();
+        void onThinkingStarted();
+        void onTalkingStarted();
+        void onTalkingAmplitude(float normalizedAmp);
+        void onTalkingFinished();
+        void onPlaybackAudioChunk(short[] pcm, int length);
+        void onAiStatusNotice(String message);
+    }
+
+    private static final String TAG = "AiVoiceEngine";
+    public static final int SAMPLE_RATE = 16000;
+    private static final int FRAME_SAMPLES = 1600; // 100ms chunks
+    private static final int MAX_RECORD_SECONDS = 10;
+    private static final int MAX_FRAMES = MAX_RECORD_SECONDS * 10;
+    private static final int SILENCE_FRAMES_TO_STOP = 5; // 500ms tail silence
+    private static final int PLAY_SLICE_SAMPLES = 640;   // 40ms lip-sync cadence
+    private static final short[] PCM_EOF = new short[0];
+
+    private final Context appContext;
+    private final Listener listener;
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final SoundTouchNative soundTouch;
+    private final GeminiStreamClient geminiClient;
+    private final String fishApiKey;
+
+    private final ExecutorService ttsPool = Executors.newFixedThreadPool(2, r -> {
+        Thread t = new Thread(r, "FishTtsWorker");
+        t.setDaemon(true);
+        return t;
+    });
+
+    private volatile boolean running = false;
+    private volatile boolean suppressed = false;
+    private volatile boolean processingActive = false;
+    private volatile boolean playbackActive = false;
+    private volatile boolean aiModeEnabled = true;
+    private volatile String fishVoiceId = FishTtsClient.VOICE_MODI_BILINGUAL;
+    private volatile String fishModel = FishTtsClient.MODEL_FREE;
+
+    private volatile AtomicBoolean activeTurnCancel = new AtomicBoolean(false);
+    private final AtomicInteger utteranceCounter = new AtomicInteger(1);
+    private Thread workerThread;
+    private volatile TextToSpeech fallbackTts;
+    private volatile boolean fallbackTtsReady = false;
+
+    private static final class TtsJob {
+        final String text;
+        final boolean isEndSentinel;
+        final BlockingQueue<short[]> pcmQueue = new LinkedBlockingQueue<>(384);
+        final AtomicBoolean producedAudio = new AtomicBoolean(false);
+        final AtomicBoolean failed = new AtomicBoolean(false);
+
+        TtsJob(String text, boolean isEndSentinel) {
+            this.text = text;
+            this.isEndSentinel = isEndSentinel;
+        }
+
+        void offerPcm(short[] samples, int len, AtomicBoolean cancelled) {
+            if (len <= 0 || cancelled.get()) return;
+            short[] copy = (len == samples.length) ? samples : Arrays.copyOf(samples, len);
+            producedAudio.set(true);
+            try {
+                while (!cancelled.get()) {
+                    if (pcmQueue.offer(copy, 120, TimeUnit.MILLISECONDS)) return;
+                }
+            } catch (InterruptedException ignored) {
+                Thread.currentThread().interrupt();
+            }
+        }
+
+        void finish(boolean success) {
+            if (!success) failed.set(true);
+            pcmQueue.offer(PCM_EOF);
+        }
+    }
+
+    public AiVoiceEngine(
+            Context context,
+            String geminiApiKey,
+            String fishApiKey,
+            String fishVoiceId,
+            String fishModel,
+            Listener listener
+    ) {
+        this.appContext = context.getApplicationContext();
+        this.listener = listener;
+        this.fishApiKey = fishApiKey != null ? fishApiKey.trim() : "";
+        if (fishVoiceId != null && !fishVoiceId.trim().isEmpty()) {
+            this.fishVoiceId = fishVoiceId.trim();
+        }
+        if (fishModel != null && !fishModel.trim().isEmpty()) {
+            this.fishModel = fishModel.trim();
+        }
+        String persona = PersonaLoader.load(appContext);
+        this.geminiClient = new GeminiStreamClient(geminiApiKey, persona);
+
+        this.soundTouch = new SoundTouchNative(SAMPLE_RATE, 1);
+        this.soundTouch.setPitchSemiTones(6.0f);
+        this.soundTouch.setRateChange(15.0f);
+        this.soundTouch.setTempoChange(0.0f);
+    }
+
+    public boolean isAiConfigured() {
+        return geminiClient.isConfigured();
+    }
+
+    public void setAiModeEnabled(boolean enabled) {
+        this.aiModeEnabled = enabled;
+        if (!enabled) {
+            cancelCurrentTurn();
+        }
+    }
+
+    public boolean isAiModeEnabled() {
+        return aiModeEnabled;
+    }
+
+    public void setFishVoiceId(String voiceId) {
+        if (voiceId != null && !voiceId.trim().isEmpty()) {
+            this.fishVoiceId = voiceId.trim();
+        }
+    }
+
+    public void setFishModel(String model) {
+        if (model != null && !model.trim().isEmpty()) {
+            this.fishModel = model.trim();
+        }
+    }
+
+    public synchronized void setPitchProfile(float pitchSemiTones, float rateChangePct) {
+        if (soundTouch != null) {
+            soundTouch.setPitchSemiTones(pitchSemiTones);
+            soundTouch.setRateChange(rateChangePct);
+            soundTouch.setTempoChange(0.0f);
+        }
+    }
+
+    public void setSuppressed(boolean suppressed) {
+        this.suppressed = suppressed;
+    }
+
+    public boolean isBusy() {
+        return processingActive || playbackActive;
+    }
+
+    public boolean isPlaybackActive() {
+        return playbackActive;
+    }
+
+    public void cancelCurrentTurn() {
+        activeTurnCancel.set(true);
+        TextToSpeech tts = fallbackTts;
+        if (tts != null) {
+            try {
+                tts.stop();
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    public synchronized void start() {
+        if (running) return;
+        running = true;
+        workerThread = new Thread(this::runLoop, "TalkingHerosAiVoice");
+        workerThread.start();
+    }
+
+    public synchronized void stop() {
+        running = false;
+        cancelCurrentTurn();
+        if (workerThread != null) {
+            workerThread.interrupt();
+            try {
+                workerThread.join(500);
+            } catch (InterruptedException ignored) {
+                Thread.currentThread().interrupt();
+            }
+            workerThread = null;
+        }
+    }
+
+    public void release() {
+        stop();
+        ttsPool.shutdownNow();
+        soundTouch.close();
+        TextToSpeech tts = fallbackTts;
+        fallbackTts = null;
+        if (tts != null) {
+            mainHandler.post(() -> {
+                try {
+                    tts.shutdown();
+                } catch (Throwable ignored) {
+                }
+            });
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private void runLoop() {
+        int minBuf = AudioRecord.getMinBufferSize(
+                SAMPLE_RATE,
+                AudioFormat.CHANNEL_IN_MONO,
+                AudioFormat.ENCODING_PCM_16BIT);
+        int bufBytes = Math.max(minBuf, FRAME_SAMPLES * 2 * 4);
+
+        AudioRecord recorder;
+        try {
+            recorder = new AudioRecord(
+                    MediaRecorder.AudioSource.MIC,
+                    SAMPLE_RATE,
+                    AudioFormat.CHANNEL_IN_MONO,
+                    AudioFormat.ENCODING_PCM_16BIT,
+                    bufBytes);
+        } catch (Throwable t) {
+            running = false;
+            return;
+        }
+
+        if (recorder.getState() != AudioRecord.STATE_INITIALIZED) {
+            recorder.release();
+            running = false;
+            return;
+        }
+
+        short[] frame = new short[FRAME_SAMPLES];
+        short[] preRoll = new short[FRAME_SAMPLES];
+        short[] captureBuf = new short[SAMPLE_RATE * MAX_RECORD_SECONDS];
+        boolean hasPreRoll = false;
+        double noiseFloor = 450.0;
+        boolean speechActive = false;
+        int capturedSamples = 0;
+        int capturedFrames = 0;
+        int silenceCount = 0;
+
+        try {
+            recorder.startRecording();
+            while (running) {
+                int read = recorder.read(frame, 0, FRAME_SAMPLES);
+                if (read <= 0) continue;
+
+                if (suppressed || processingActive || playbackActive) {
+                    if (speechActive) {
+                        speechActive = false;
+                        soundTouch.clear();
+                        listener.onListeningCancelled();
+                    }
+                    hasPreRoll = false;
+                    capturedSamples = 0;
+                    capturedFrames = 0;
+                    silenceCount = 0;
+                    continue;
+                }
+
+                if (!speechActive) {
+                    if (isSpeechStart(frame, read, noiseFloor)) {
+                        speechActive = true;
+                        capturedSamples = 0;
+                        capturedFrames = 0;
+                        silenceCount = 0;
+                        if (hasPreRoll) {
+                            capturedSamples = appendSamples(captureBuf, capturedSamples, preRoll, preRoll.length);
+                            capturedFrames++;
+                        }
+                        capturedSamples = appendSamples(captureBuf, capturedSamples, frame, read);
+                        capturedFrames++;
+                        listener.onListeningStarted();
+                    } else {
+                        double rms = computeRms(frame, read);
+                        noiseFloor = noiseFloor * 0.88 + Math.min(rms, 2200.0) * 0.12;
+                        System.arraycopy(frame, 0, preRoll, 0, read);
+                        hasPreRoll = true;
+                    }
+                } else {
+                    capturedSamples = appendSamples(captureBuf, capturedSamples, frame, read);
+                    capturedFrames++;
+                    if (isSilence(frame, read, noiseFloor)) {
+                        silenceCount++;
+                    } else {
+                        silenceCount = 0;
+                    }
+
+                    if (silenceCount >= SILENCE_FRAMES_TO_STOP || capturedFrames >= MAX_FRAMES) {
+                        speechActive = false;
+                        hasPreRoll = false;
+
+                        if (capturedFrames <= SILENCE_FRAMES_TO_STOP + 1) {
+                            capturedSamples = 0;
+                            listener.onListeningCancelled();
+                            continue;
+                        }
+
+                        // Keep ~150ms of trailing silence so final consonants remain intact
+                        int trimSamples = Math.max(0, (silenceCount - 2) * FRAME_SAMPLES);
+                        int effectiveLen = Math.max(SAMPLE_RATE / 4, capturedSamples - trimSamples);
+                        short[] utterance = Arrays.copyOf(captureBuf, effectiveLen);
+                        capturedSamples = 0;
+
+                        if (aiModeEnabled && geminiClient.isConfigured()) {
+                            runAiTurn(utterance);
+                        } else {
+                            runEchoTurn(utterance);
+                        }
+
+                        // Drain stale mic buffers after speaker playback ends
+                        for (int k = 0; k < 3 && running; k++) {
+                            recorder.read(frame, 0, FRAME_SAMPLES);
+                        }
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        } finally {
+            try {
+                recorder.stop();
+            } catch (Exception ignored) {
+            }
+            recorder.release();
+        }
+    }
+
+    private void runAiTurn(short[] pcmUtterance) {
+        final AtomicBoolean cancelled = new AtomicBoolean(false);
+        activeTurnCancel = cancelled;
+        processingActive = true;
+        listener.onThinkingStarted();
+
+        final byte[] wavBytes = encodeWav(pcmUtterance, SAMPLE_RATE);
+        final BlockingQueue<TtsJob> jobQueue = new LinkedBlockingQueue<>();
+        final TtsJob endSentinel = new TtsJob("", true);
+        final FishTtsClient ttsClient = new FishTtsClient(fishApiKey, fishModel);
+        final String voiceSnapshot = fishVoiceId;
+        final AtomicBoolean fallbackNotified = new AtomicBoolean(false);
+        final AtomicBoolean didTalk = new AtomicBoolean(false);
+
+        Thread playerThread = new Thread(
+                () -> playJobStreamLoop(jobQueue, cancelled, fallbackNotified, didTalk),
+                "AiStreamPlayer"
+        );
+        playerThread.start();
+
+        try {
+            final boolean[] emittedFlag = {false};
+            String fullReply = geminiClient.streamReplyFromWav(wavBytes, cancelled, clause -> {
+                if (cancelled.get() || !running) return;
+                emittedFlag[0] = true;
+                TtsJob job = new TtsJob(clause, false);
+                jobQueue.offer(job);
+                ttsPool.execute(() -> {
+                    if (cancelled.get() || !running) {
+                        job.finish(false);
+                        return;
+                    }
+                    try {
+                        int count = ttsClient.synthesizeStream(
+                                job.text,
+                                voiceSnapshot,
+                                cancelled,
+                                (samples, len) -> job.offerPcm(samples, len, cancelled)
+                        );
+                        job.finish(count > 0);
+                    } catch (IOException e) {
+                        Log.w(TAG, "Fish TTS clause failed: " + e.getMessage());
+                        job.finish(false);
+                    }
+                });
+            });
+            if (!emittedFlag[0] && !fullReply.isEmpty() && !cancelled.get()) {
+                listener.onAiStatusNotice("AI reply received empty speech text.");
+            }
+        } catch (IOException e) {
+            Log.w(TAG, "Gemini stream error: " + e.getMessage());
+            if (!cancelled.get() && running) {
+                listener.onAiStatusNotice("AI offline — check internet or try Echo mode in Settings.");
+            }
+        } finally {
+            jobQueue.offer(endSentinel);
+            try {
+                playerThread.join();
+            } catch (InterruptedException ignored) {
+                Thread.currentThread().interrupt();
+            }
+            processingActive = false;
+            if (!didTalk.get()) {
+                listener.onListeningCancelled();
+            }
+        }
+    }
+
+    private void playJobStreamLoop(
+            BlockingQueue<TtsJob> jobQueue,
+            AtomicBoolean cancelled,
+            AtomicBoolean fallbackNotified,
+            AtomicBoolean didTalk
+    ) {
+        AudioTrack track = null;
+        boolean talkingStarted = false;
+        short[] sliceBuf = new short[PLAY_SLICE_SAMPLES];
+        int sliceFill = 0;
+
+        try {
+            while (running && !cancelled.get()) {
+                TtsJob job = jobQueue.take();
+                if (job.isEndSentinel) break;
+
+                boolean playedFromFish = false;
+                while (running && !cancelled.get()) {
+                    short[] chunk = job.pcmQueue.poll(120, TimeUnit.MILLISECONDS);
+                    if (chunk == null) continue;
+                    if (chunk == PCM_EOF) break;
+
+                    if (track == null) {
+                        track = createAudioTrack();
+                        track.play();
+                    }
+                    if (!talkingStarted) {
+                        talkingStarted = true;
+                        didTalk.set(true);
+                        playbackActive = true;
+                        listener.onTalkingStarted();
+                    }
+                    playedFromFish = true;
+
+                    int pos = 0;
+                    while (pos < chunk.length && running && !cancelled.get()) {
+                        int need = PLAY_SLICE_SAMPLES - sliceFill;
+                        int take = Math.min(need, chunk.length - pos);
+                        System.arraycopy(chunk, pos, sliceBuf, sliceFill, take);
+                        sliceFill += take;
+                        pos += take;
+
+                        if (sliceFill == PLAY_SLICE_SAMPLES) {
+                            writeSlice(track, sliceBuf, PLAY_SLICE_SAMPLES);
+                            sliceFill = 0;
+                        }
+                    }
+                }
+
+                // If Fish returned zero audio for this clause, speak via Android Hindi TTS fallback
+                if (!playedFromFish && job.failed.get() && running && !cancelled.get()) {
+                    if (fallbackNotified.compareAndSet(false, true)) {
+                        listener.onAiStatusNotice("Voice server busy — using phone voice fallback.");
+                    }
+                    if (sliceFill > 0 && track != null) {
+                        writeSlice(track, sliceBuf, sliceFill);
+                        sliceFill = 0;
+                    }
+                    if (!talkingStarted) {
+                        talkingStarted = true;
+                        didTalk.set(true);
+                        playbackActive = true;
+                        listener.onTalkingStarted();
+                    }
+                    speakFallbackTts(job.text, cancelled);
+                }
+            }
+
+            if (sliceFill > 0 && track != null && running && !cancelled.get()) {
+                writeSlice(track, sliceBuf, sliceFill);
+            }
+            if (talkingStarted) {
+                listener.onTalkingAmplitude(0f);
+            }
+        } catch (InterruptedException ignored) {
+            Thread.currentThread().interrupt();
+        } catch (Throwable t) {
+            Log.w(TAG, "Audio playback error: " + t.getMessage());
+        } finally {
+            if (track != null) {
+                try {
+                    if (cancelled.get() || !running) {
+                        track.pause();
+                        track.flush();
+                    }
+                    track.stop();
+                } catch (Exception ignored) {
+                }
+                track.release();
+            }
+            if (talkingStarted) {
+                playbackActive = false;
+                listener.onTalkingFinished();
+            }
+        }
+    }
+
+    private void writeSlice(AudioTrack track, short[] slice, int len) {
+        double rms = computeRms(slice, len);
+        float amp = (float) Math.min(1.0, Math.max(0.0, (rms - 280.0) / 8000.0));
+        listener.onTalkingAmplitude(amp);
+        listener.onPlaybackAudioChunk(slice, len);
+        track.write(slice, 0, len);
+    }
+
+    private AudioTrack createAudioTrack() {
+        int minOut = AudioTrack.getMinBufferSize(
+                SAMPLE_RATE,
+                AudioFormat.CHANNEL_OUT_MONO,
+                AudioFormat.ENCODING_PCM_16BIT);
+        int bufferBytes = Math.max(minOut, 4096); // ~128ms smooth streaming buffer
+        return new AudioTrack.Builder()
+                .setAudioAttributes(new AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_GAME)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .build())
+                .setAudioFormat(new AudioFormat.Builder()
+                        .setSampleRate(SAMPLE_RATE)
+                        .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                        .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                        .build())
+                .setBufferSizeInBytes(bufferBytes)
+                .setTransferMode(AudioTrack.MODE_STREAM)
+                .build();
+    }
+
+    private void speakFallbackTts(String text, AtomicBoolean cancelled) {
+        if (text == null || text.trim().isEmpty() || cancelled.get()) return;
+        if (!ensureFallbackTts()) return;
+        TextToSpeech tts = fallbackTts;
+        if (tts == null) return;
+
+        CountDownLatch done = new CountDownLatch(1);
+        String uttId = "th_ai_" + utteranceCounter.getAndIncrement();
+        tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+            @Override
+            public void onStart(String utteranceId) {}
+
+            @Override
+            public void onDone(String utteranceId) {
+                if (uttId.equals(utteranceId)) done.countDown();
+            }
+
+            @Override
+            @Deprecated
+            public void onError(String utteranceId) {
+                if (uttId.equals(utteranceId)) done.countDown();
+            }
+        });
+        tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, uttId);
+
+        long startMs = System.currentTimeMillis();
+        try {
+            while (!cancelled.get() && running && done.getCount() > 0) {
+                float phase = (System.currentTimeMillis() - startMs) * 0.018f;
+                listener.onTalkingAmplitude(0.35f + 0.45f * Math.abs((float) Math.sin(phase)));
+                if (done.await(50, TimeUnit.MILLISECONDS)) break;
+                if (System.currentTimeMillis() - startMs > 18_000L) break;
+            }
+        } catch (InterruptedException ignored) {
+            Thread.currentThread().interrupt();
+        }
+        listener.onTalkingAmplitude(0f);
+    }
+
+    private boolean ensureFallbackTts() {
+        if (fallbackTtsReady && fallbackTts != null) return true;
+        CountDownLatch initLatch = new CountDownLatch(1);
+        mainHandler.post(() -> {
+            if (fallbackTts != null) {
+                initLatch.countDown();
+                return;
+            }
+            fallbackTts = new TextToSpeech(appContext, status -> {
+                if (status == TextToSpeech.SUCCESS && fallbackTts != null) {
+                    int res = fallbackTts.setLanguage(new Locale("hi", "IN"));
+                    if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
+                        fallbackTts.setLanguage(Locale.ENGLISH);
+                    }
+                    fallbackTts.setPitch(0.86f);
+                    fallbackTts.setSpeechRate(0.95f);
+                    fallbackTtsReady = true;
+                }
+                initLatch.countDown();
+            });
+        });
+        try {
+            initLatch.await(2500, TimeUnit.MILLISECONDS);
+        } catch (InterruptedException ignored) {
+            Thread.currentThread().interrupt();
+        }
+        return fallbackTtsReady && fallbackTts != null;
+    }
+
+    private void runEchoTurn(short[] pcm) {
+        soundTouch.clear();
+        soundTouch.putSamples(pcm, pcm.length);
+        soundTouch.flush();
+        short[] shifted = drainSoundTouch();
+        if (shifted.length <= SAMPLE_RATE / 4) {
+            listener.onListeningCancelled();
+            return;
+        }
+        normalizePcm(shifted);
+        playbackActive = true;
+        listener.onTalkingStarted();
+        AudioTrack track = createAudioTrack();
+        try {
+            track.play();
+            short[] slice = new short[PLAY_SLICE_SAMPLES];
+            for (int off = 0; off < shifted.length && running; off += PLAY_SLICE_SAMPLES) {
+                int len = Math.min(PLAY_SLICE_SAMPLES, shifted.length - off);
+                System.arraycopy(shifted, off, slice, 0, len);
+                writeSlice(track, slice, len);
+            }
+            listener.onTalkingAmplitude(0f);
+        } catch (Throwable ignored) {
+        } finally {
+            try {
+                track.stop();
+            } catch (Exception ignored) {
+            }
+            track.release();
+            playbackActive = false;
+            listener.onTalkingFinished();
+        }
+    }
+
+    private short[] drainSoundTouch() {
+        short[] chunk = new short[4096];
+        short[] acc = new short[SAMPLE_RATE * MAX_RECORD_SECONDS];
+        int total = 0;
+        while (true) {
+            int got = soundTouch.receiveSamples(chunk, chunk.length);
+            if (got <= 0) break;
+            if (total + got > acc.length) got = acc.length - total;
+            if (got <= 0) break;
+            System.arraycopy(chunk, 0, acc, total, got);
+            total += got;
+        }
+        return Arrays.copyOf(acc, total);
+    }
+
+    private static int appendSamples(short[] dst, int offset, short[] src, int len) {
+        int copy = Math.min(len, dst.length - offset);
+        if (copy > 0) {
+            System.arraycopy(src, 0, dst, offset, copy);
+            return offset + copy;
+        }
+        return offset;
+    }
+
+    private static byte[] encodeWav(short[] pcm, int sampleRate) {
+        int dataBytes = pcm.length * 2;
+        int totalSize = 44 + dataBytes;
+        ByteArrayOutputStream out = new ByteArrayOutputStream(totalSize);
+        writeAscii(out, "RIFF");
+        writeLeInt(out, totalSize - 8);
+        writeAscii(out, "WAVE");
+        writeAscii(out, "fmt ");
+        writeLeInt(out, 16);
+        writeLeShort(out, (short) 1); // PCM
+        writeLeShort(out, (short) 1); // mono
+        writeLeInt(out, sampleRate);
+        writeLeInt(out, sampleRate * 2);
+        writeLeShort(out, (short) 2);
+        writeLeShort(out, (short) 16);
+        writeAscii(out, "data");
+        writeLeInt(out, dataBytes);
+        byte[] pcmBytes = new byte[dataBytes];
+        for (int i = 0; i < pcm.length; i++) {
+            short s = pcm[i];
+            pcmBytes[i * 2] = (byte) (s & 0xFF);
+            pcmBytes[i * 2 + 1] = (byte) ((s >> 8) & 0xFF);
+        }
+        out.write(pcmBytes, 0, pcmBytes.length);
+        return out.toByteArray();
+    }
+
+    private static void writeAscii(ByteArrayOutputStream out, String s) {
+        for (int i = 0; i < s.length(); i++) out.write((byte) s.charAt(i));
+    }
+
+    private static void writeLeInt(ByteArrayOutputStream out, int v) {
+        out.write(v & 0xFF);
+        out.write((v >> 8) & 0xFF);
+        out.write((v >> 16) & 0xFF);
+        out.write((v >> 24) & 0xFF);
+    }
+
+    private static void writeLeShort(ByteArrayOutputStream out, short v) {
+        out.write(v & 0xFF);
+        out.write((v >> 8) & 0xFF);
+    }
+
+    private static boolean isSpeechStart(short[] buf, int len, double noiseFloor) {
+        double limit = Math.max(noiseFloor * 1.6, noiseFloor + 1600.0);
+        int hits = 0;
+        long absSum = 0;
+        for (int i = 0; i < len; i++) {
+            int v = Math.abs((int) buf[i]);
+            absSum += v;
+            if (v > limit) hits++;
+        }
+        return hits >= 18 && absSum >= (long) len * 70L;
+    }
+
+    private static boolean isSilence(short[] buf, int len, double noiseFloor) {
+        double limit = Math.max(noiseFloor * 1.35, noiseFloor + 950.0);
+        int hits = 0;
+        for (int i = 0; i < len; i++) {
+            if (Math.abs((int) buf[i]) > limit) hits++;
+        }
+        return hits < 15;
+    }
+
+    private static double computeRms(short[] buf, int len) {
+        if (len <= 0) return 0.0;
+        double sum = 0.0;
+        for (int i = 0; i < len; i++) {
+            double v = buf[i];
+            sum += v * v;
+        }
+        return Math.sqrt(sum / len);
+    }
+
+    private static void normalizePcm(short[] pcm) {
+        int peak = 1;
+        for (short s : pcm) {
+            int a = Math.abs((int) s);
+            if (a > peak) peak = a;
+        }
+        if (peak < 24000) {
+            float gain = Math.min(3.5f, 24000.0f / peak);
+            for (int i = 0; i < pcm.length; i++) {
+                int v = Math.round(pcm[i] * gain);
+                pcm[i] = (short) Math.max(-32768, Math.min(32767, v));
+            }
+        }
+    }
+}

@@ -26,8 +26,8 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.FragmentManager;
 
 import com.x.talkingheros.ads.AdManager;
+import com.x.talkingheros.ai.AiVoiceEngine;
 import com.x.talkingheros.audio.SoundEffectsPlayer;
-import com.x.talkingheros.audio.VoiceEngine;
 import com.x.talkingheros.engine.HeroAction;
 import com.x.talkingheros.engine.HeroStageView;
 import com.x.talkingheros.engine.OverlayEffectsView;
@@ -77,7 +77,7 @@ public final class MainActivity extends AppCompatActivity {
     private FoodManager foodManager;
     private AdManager adManager;
     private SoundEffectsPlayer sfxPlayer;
-    private VoiceEngine voiceEngine;
+    private AiVoiceEngine voiceEngine;
     private ScreenVideoRecorder videoRecorder;
 
     private final Handler uiHandler = new Handler(Looper.getMainLooper());
@@ -118,7 +118,7 @@ public final class MainActivity extends AppCompatActivity {
     private final Runnable idleRunnable = new Runnable() {
         @Override
         public void run() {
-            if (!isFinishing() && onboardingDone && voiceEngine != null && !voiceEngine.isPlaybackActive()) {
+            if (!isFinishing() && onboardingDone && voiceEngine != null && !voiceEngine.isBusy()) {
                 long idleFor = System.currentTimeMillis() - lastInteractionMs;
                 if (idleFor >= IDLE_EVENT_DELAY_MS && stageView.getCurrentAction() == HeroAction.IDLE) {
                     HeroAction[] idleActions = {
@@ -186,57 +186,81 @@ public final class MainActivity extends AppCompatActivity {
         });
 
         sfxPlayer = new SoundEffectsPlayer(this);
-        voiceEngine = new VoiceEngine(new VoiceEngine.Listener() {
-            @Override
-            public void onListeningStarted() {
-                uiHandler.post(() -> {
-                    lastInteractionMs = System.currentTimeMillis();
-                    stageView.triggerAction(HeroAction.LISTEN, 12_000L);
-                    tvMicBadge.setText("Listening…");
-                });
-            }
-
-            @Override
-            public void onListeningCancelled() {
-                uiHandler.post(() -> {
-                    if (stageView.getCurrentAction() == HeroAction.LISTEN) {
-                        stageView.triggerAction(HeroAction.IDLE, 100L);
+        voiceEngine = new AiVoiceEngine(
+                this,
+                BuildConfig.GEMINI_API_KEY,
+                BuildConfig.FISH_API_KEY,
+                prefs.getAiVoiceId(),
+                prefs.getAiTtsModel(),
+                new AiVoiceEngine.Listener() {
+                    @Override
+                    public void onListeningStarted() {
+                        uiHandler.post(() -> {
+                            lastInteractionMs = System.currentTimeMillis();
+                            stageView.triggerAction(HeroAction.LISTEN, 12_000L);
+                            tvMicBadge.setText("Listening…");
+                        });
                     }
-                    updateMicBadge();
+
+                    @Override
+                    public void onListeningCancelled() {
+                        uiHandler.post(() -> {
+                            if (stageView.getCurrentAction() == HeroAction.LISTEN) {
+                                stageView.triggerAction(HeroAction.IDLE, 100L);
+                            }
+                            updateMicBadge();
+                        });
+                    }
+
+                    @Override
+                    public void onThinkingStarted() {
+                        uiHandler.post(() -> {
+                            lastInteractionMs = System.currentTimeMillis();
+                            stageView.triggerAction(HeroAction.LISTEN, 30_000L);
+                            tvMicBadge.setText(R.string.mic_thinking);
+                        });
+                    }
+
+                    @Override
+                    public void onTalkingStarted() {
+                        uiHandler.post(() -> {
+                            lastInteractionMs = System.currentTimeMillis();
+                            stageView.triggerAction(HeroAction.TALK, 90_000L);
+                            tvMicBadge.setText(R.string.mic_speaking);
+                        });
+                    }
+
+                    @Override
+                    public void onTalkingAmplitude(float normalizedAmp) {
+                        stageView.setTalkAmplitude(normalizedAmp);
+                    }
+
+                    @Override
+                    public void onTalkingFinished() {
+                        uiHandler.post(() -> {
+                            lastInteractionMs = System.currentTimeMillis();
+                            stageView.setTalkAmplitude(0f);
+                            stageView.triggerAction(HeroAction.IDLE, 100L);
+                            updateMicBadge();
+                        });
+                    }
+
+                    @Override
+                    public void onPlaybackAudioChunk(short[] pcm, int length) {
+                        if (videoRecorder != null && videoRecorder.isRecording()) {
+                            videoRecorder.pushAudioPcm(pcm, length);
+                        }
+                    }
+
+                    @Override
+                    public void onAiStatusNotice(String message) {
+                        uiHandler.post(() -> {
+                            if (!isFinishing() && message != null && !message.isEmpty()) {
+                                Toast.makeText(MainActivity.this, message, Toast.LENGTH_SHORT).show();
+                            }
+                        });
+                    }
                 });
-            }
-
-            @Override
-            public void onTalkingStarted() {
-                uiHandler.post(() -> {
-                    lastInteractionMs = System.currentTimeMillis();
-                    stageView.triggerAction(HeroAction.TALK, 15_000L);
-                    tvMicBadge.setText("Speaking");
-                });
-            }
-
-            @Override
-            public void onTalkingAmplitude(float normalizedAmp) {
-                stageView.setTalkAmplitude(normalizedAmp);
-            }
-
-            @Override
-            public void onTalkingFinished() {
-                uiHandler.post(() -> {
-                    lastInteractionMs = System.currentTimeMillis();
-                    stageView.setTalkAmplitude(0f);
-                    stageView.triggerAction(HeroAction.IDLE, 100L);
-                    updateMicBadge();
-                });
-            }
-
-            @Override
-            public void onPlaybackAudioChunk(short[] pcm, int length) {
-                if (videoRecorder != null && videoRecorder.isRecording()) {
-                    videoRecorder.pushAudioPcm(pcm, length);
-                }
-            }
-        });
 
         applyUserSettings();
         updateFoodBadge(foodManager.getFoodCount());
@@ -405,7 +429,11 @@ public final class MainActivity extends AppCompatActivity {
         }
         if (voiceEngine != null) {
             voiceEngine.setPitchProfile(prefs.getVoicePitchSemitones(), prefs.getVoiceRateChange());
+            voiceEngine.setAiModeEnabled(prefs.isAiModeEnabled());
+            voiceEngine.setFishVoiceId(prefs.getAiVoiceId());
+            voiceEngine.setFishModel(prefs.getAiTtsModel());
         }
+        updateMicBadge();
         refreshRewardHandVisibility();
     }
 
@@ -454,6 +482,8 @@ public final class MainActivity extends AppCompatActivity {
         tvMicBadge.setOnClickListener(v -> {
             if (!hasMicPermission()) {
                 ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.RECORD_AUDIO}, REQ_RECORD_AUDIO);
+            } else if (voiceEngine != null && voiceEngine.isBusy()) {
+                voiceEngine.cancelCurrentTurn();
             }
         });
 
@@ -636,7 +666,10 @@ public final class MainActivity extends AppCompatActivity {
                 break;
         }
 
-        // Temporarily suppress mic VAD while character SFX plays so speaker doesn't trigger echo
+        // Cancel any active AI turn and temporarily suppress mic VAD while character SFX plays
+        if (voiceEngine.isBusy()) {
+            voiceEngine.cancelCurrentTurn();
+        }
         voiceEngine.setSuppressed(true);
         uiHandler.removeCallbacks(unsuppressMicRunnable);
         uiHandler.postDelayed(unsuppressMicRunnable, durMs + 280L);
@@ -686,7 +719,13 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private void updateMicBadge() {
-        tvMicBadge.setText(hasMicPermission() ? R.string.mic_listening : R.string.mic_disabled);
+        if (!hasMicPermission()) {
+            tvMicBadge.setText(R.string.mic_disabled);
+        } else if (voiceEngine != null && voiceEngine.isAiModeEnabled() && voiceEngine.isAiConfigured()) {
+            tvMicBadge.setText(R.string.mic_listening);
+        } else {
+            tvMicBadge.setText(R.string.echo_listening);
+        }
     }
 
     @Override

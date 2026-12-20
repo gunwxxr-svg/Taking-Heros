@@ -18,6 +18,9 @@ public final class GamePreferences {
     private static final String KEY_PERSONALIZED_ADS = "personalized_ads";
     private static final String KEY_ANALYTICS_OK = "analytics_enabled";
     private static final String KEY_RATE_DONE = "rate_prompt_done";
+    private static final String KEY_AI_MODE = "ai_reply_mode";
+    private static final String KEY_AI_VOICE_ID = "ai_fish_voice_id";
+    private static final String KEY_AI_TTS_MODEL = "ai_fish_tts_model";
 
     private final SharedPreferences prefs;
 
@@ -101,5 +104,29 @@ public final class GamePreferences {
 
     public void setRatePromptDone(boolean done) {
         prefs.edit().putBoolean(KEY_RATE_DONE, done).apply();
+    }
+
+    public boolean isAiModeEnabled() {
+        return prefs.getBoolean(KEY_AI_MODE, true);
+    }
+
+    public void setAiModeEnabled(boolean enabled) {
+        prefs.edit().putBoolean(KEY_AI_MODE, enabled).apply();
+    }
+
+    public String getAiVoiceId() {
+        return prefs.getString(KEY_AI_VOICE_ID, com.x.talkingheros.ai.FishTtsClient.VOICE_MODI_BILINGUAL);
+    }
+
+    public void setAiVoiceId(String voiceId) {
+        prefs.edit().putString(KEY_AI_VOICE_ID, voiceId).apply();
+    }
+
+    public String getAiTtsModel() {
+        return prefs.getString(KEY_AI_TTS_MODEL, com.x.talkingheros.ai.FishTtsClient.MODEL_FREE);
+    }
+
+    public void setAiTtsModel(String model) {
+        prefs.edit().putString(KEY_AI_TTS_MODEL, model).apply();
     }
 }

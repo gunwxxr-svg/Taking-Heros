@@ -7,12 +7,27 @@ android {
     compileSdk 35
     ndkVersion '27.2.12479018'
 
+    buildFeatures {
+        buildConfig true
+    }
+
     defaultConfig {
-        applicationId "com.x.talkingheros"
+        applicationId "com.x.talkingheros.ai"
         minSdk 23
         targetSdk 35
         versionCode 1
-        versionName "1.0.0"
+        versionName "1.0.0-ai"
+
+        def esc = { String s -> (s ?: "").replace("\\", "\\\\").replace("\"", "\\\"") }
+        def gemKey = esc(System.getenv("GEMINI_API_KEY"))
+        def fishKey = esc(System.getenv("FISH_API_KEY"))
+        def fishVoice = esc(System.getenv("FISH_VOICE_ID") ?: "c0c67889978a4df9af47b438ef487bf4")
+        def fishModel = esc(System.getenv("FISH_TTS_MODEL") ?: "s2.1-pro-free")
+
+        buildConfigField "String", "GEMINI_API_KEY", "\"${gemKey}\""
+        buildConfigField "String", "FISH_API_KEY", "\"${fishKey}\""
+        buildConfigField "String", "FISH_VOICE_ID", "\"${fishVoice}\""
+        buildConfigField "String", "FISH_TTS_MODEL", "\"${fishModel}\""
 
         ndk {
             abiFilters "arm64-v8a", "armeabi-v7a"

@@ -55,7 +55,7 @@ public final class InfoActivity extends AppCompatActivity {
         wvHowToPlay.loadUrl("file:///android_asset/info/about.html");
 
         TextView tvMeta = findViewById(R.id.tvInfoAppMeta);
-        tvMeta.setText(getString(R.string.company_name) + "  •  v1.0.0");
+        tvMeta.setText(getString(R.string.company_name) + "  •  v1.0.0-ai (Parody)");
 
         findViewById(R.id.btnInfoClose).setOnClickListener(v -> finish());
         findViewById(R.id.btnWebBack).setOnClickListener(v -> showMainMenu());
@@ -94,12 +94,33 @@ public final class InfoActivity extends AppCompatActivity {
     }
 
     private void setupSettingsControls() {
+        SwitchCompat swAiMode = findViewById(R.id.swAiMode);
+        RadioGroup rgAiVoice = findViewById(R.id.rgAiVoice);
+        RadioButton rbVoiceBilingual = findViewById(R.id.rbVoiceBilingual);
+        RadioButton rbVoiceHindi = findViewById(R.id.rbVoiceHindi);
         SwitchCompat swSfx = findViewById(R.id.swSfx);
         SwitchCompat swRewardHand = findViewById(R.id.swRewardHand);
         RadioGroup rgPitch = findViewById(R.id.rgVoicePitch);
         RadioButton rbClassic = findViewById(R.id.rbPitchClassic);
         RadioButton rbHigh = findViewById(R.id.rbPitchHigh);
         RadioButton rbDeep = findViewById(R.id.rbPitchDeep);
+
+        swAiMode.setChecked(prefs.isAiModeEnabled());
+        swAiMode.setOnCheckedChangeListener((btn, checked) -> prefs.setAiModeEnabled(checked));
+
+        String curVoice = prefs.getAiVoiceId();
+        if (com.x.talkingheros.ai.FishTtsClient.VOICE_MODI_HINDI.equals(curVoice)) {
+            rbVoiceHindi.setChecked(true);
+        } else {
+            rbVoiceBilingual.setChecked(true);
+        }
+        rgAiVoice.setOnCheckedChangeListener((group, checkedId) -> {
+            if (checkedId == R.id.rbVoiceHindi) {
+                prefs.setAiVoiceId(com.x.talkingheros.ai.FishTtsClient.VOICE_MODI_HINDI);
+            } else {
+                prefs.setAiVoiceId(com.x.talkingheros.ai.FishTtsClient.VOICE_MODI_BILINGUAL);
+            }
+        });
 
         swSfx.setChecked(prefs.isSfxEnabled());
         swSfx.setOnCheckedChangeListener((btn, checked) -> prefs.setSfxEnabled(checked));
