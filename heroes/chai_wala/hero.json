@@ -11,7 +11,7 @@
     "eye_x": 0.049,
     "eye_y_fwd": 0.0595,
     "eye_r": 0.0185,
-    "eyelid_skin_rgb": [0.38, 0.20, 0.14],
+    "eyelid_skin_rgb": [0.24, 0.115, 0.075],
     "lip_h": 0.7575,
     "mouth_w": 0.043,
     "mouth_yf_min": 0.072,

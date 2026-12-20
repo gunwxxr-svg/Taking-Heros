@@ -623,8 +623,8 @@ def build_3d_eyes_and_mouth_organs(arm, fwd, pos_x, z_min, H, cx, z_lip):
 
     # Linear warm skin tone matched to recessed brow/cheek socket shadow + matte finish + crisp lash crease
     skin_rgb = tuple(HERO_LM['eyelid_skin_rgb'])
-    m_lid = make_mat('EyelidSkin', skin_rgb, r=0.78, sub=0.0, spec=0.04)
-    m_lash = make_mat('LashCrease', (0.09, 0.042, 0.025), r=0.62, sub=0.0, spec=0.08)
+    m_lid = make_mat('EyelidSkin', skin_rgb, r=0.90, sub=0.0, spec=0.02)
+    m_lash = make_mat('LashCrease', (0.07, 0.032, 0.020), r=0.75, sub=0.0, spec=0.04)
     m_teeth = make_mat('TeethWhite', (0.95, 0.94, 0.90), r=0.18)
     m_tongue = make_mat('TonguePink', (0.86, 0.24, 0.30), r=0.30, sub=0.22)
 
@@ -969,17 +969,17 @@ class RigAnimator:
 
         tg, tg_loc0, tg_sc0, tg_inv_p = self.organs['tongue']
         tg_delta_w = (
-            Vector((0, 0, (-0.018 * jaw + 0.022 * tongue_up) * self.H))
-            + self.fwd * ((0.012 * jaw + 0.048 * tongue_out) * self.H)
-            + self.cam_right * (0.018 * tongue_x * self.H)
+            Vector((0, 0, (-0.020 * jaw + 0.008 * tongue_up) * self.H))
+            + self.fwd * ((0.012 * jaw + 0.028 * tongue_out) * self.H)
+            + self.cam_right * (0.009 * tongue_x * self.H)
         )
         tg.location = tg_loc0 + (tg_inv_p @ tg_delta_w)
         tg.scale = (
-            tg_sc0.x * (0.92 if tongue_out > 0.3 else 1.0),
-            tg_sc0.y * (1.0 + 0.85 * tongue_out),
-            tg_sc0.z * (1.0 + 0.25 * tongue_out),
+            tg_sc0.x * (0.94 if tongue_out > 0.3 else 1.0),
+            tg_sc0.y * (1.0 + 0.55 * tongue_out),
+            tg_sc0.z * (1.0 + 0.12 * tongue_out),
         )
-        tg.rotation_euler = (-0.52 * tongue_up, 0.0, -0.45 * tongue_x)
+        tg.rotation_euler = (-0.22 * tongue_up, 0.0, -0.22 * tongue_x)
         tg.keyframe_insert('location', frame=frame)
         tg.keyframe_insert('scale', frame=frame)
         tg.keyframe_insert('rotation_euler', frame=frame)
@@ -1019,7 +1019,7 @@ class RigAnimator:
                 pb_h.keyframe_insert(data_path='rotation_quaternion', frame=frame)
 
     def aim_forearm_and_hand_to(self, side, frame, target_world, hand_dir_world=None):
-        """Directly aim lowerArm toward target_world so palms touch exactly at midline (Namaste) or lips!"""
+        """Directly aim lowerArm toward target_world so palms touch flush at midline (Namaste)!"""
         bpy.context.scene.frame_set(frame)
         bpy.context.view_layer.update()
         lb = f'lowerArm.{side}'
@@ -1070,13 +1070,17 @@ class RigAnimator:
             self.anim_arm(side, frame, up_tilt=0.16 + 0.18 * abs(s), fwd_tilt=0.35 - s * sgn * arm_swing, out_tilt=0.22, elbow_flex=0.72)
 
     def mouth_pos(self, frame, fwd_off=0.0, up_off=0.0, side_off=0.0):
-        """Evaluate exact animated world position of Chai Wala's lips/mouth at `frame`."""
+        """Evaluate exact animated world center of Chai Wala's outer lips at `frame`."""
         bpy.context.scene.frame_set(frame)
         bpy.context.view_layer.update()
         up_t = self.organs['up_teeth'][0]
-        p = up_t.matrix_world @ Vector((0.0, 0.0, 0.0))
-        # up_teeth sits recessed inside oral pocket; offset slightly forward to exact outer lips seam
-        return p + self.fwd * ((0.036 + fwd_off) * self.H) + self.up * ((-0.008 + up_off) * self.H) + self.cam_right * (side_off * self.H)
+        if up_t.data.vertices:
+            local_c = sum((v.co for v in up_t.data.vertices), Vector((0.0, 0.0, 0.0))) / len(up_t.data.vertices)
+            p = up_t.matrix_world @ local_c
+        else:
+            p = Vector((0.0, 0.0, self.z_lip)) + self.fwd * (0.060 * self.H)
+        # up_teeth sits recessed inside oral pocket; offset forward to exact outer lips seam
+        return p + self.fwd * ((0.042 + fwd_off) * self.H) + self.up * ((-0.006 + up_off) * self.H) + self.cam_right * (side_off * self.H)
 
     def key_visibility(self, objs, vis_ranges):
         f_end = bpy.context.scene.frame_end
@@ -1621,11 +1625,11 @@ class RigAnimator:
 
         # Bring red chilli right UP and INTO open mouth (tracked cleanly to mouth_pos!)
         for f, up_t, fw_t, out_t, el_f, jw, t_out, lx, ly, h_pitch in (
-            (1,  0.34, 0.78,  0.08, 1.05, 0.10, 0.0,   0.32, -0.22,  0.08),
-            (10, 0.52, 0.88, -0.06, 1.18, 0.42, 0.15,  0.20, -0.14,  0.04),
-            (18, 0.68, 0.94, -0.14, 1.28, 0.78, 0.32,  0.08, -0.06, -0.02),
-            (24, 0.78, 0.96, -0.18, 1.38, 0.95, 0.45,  0.0,   0.0,  -0.06),
-            (29, 0.74, 0.92, -0.12, 1.28, 0.18, 0.0,   0.0,   0.0,   0.10),
+            (1,  0.40, 0.80,  0.04, 1.05, 0.10, 0.0,   0.32, -0.22,  0.08),
+            (10, 0.60, 0.90, -0.06, 1.18, 0.42, 0.15,  0.20, -0.14,  0.04),
+            (18, 0.78, 0.94, -0.14, 1.24, 0.78, 0.25,  0.08, -0.06, -0.02),
+            (24, 0.92, 0.94, -0.18, 1.28, 0.95, 0.35,  0.0,   0.0,  -0.06),
+            (29, 0.86, 0.90, -0.12, 1.20, 0.18, 0.0,   0.0,   0.0,   0.10),
         ):
             self.key_neutral(f)
             self.key_bone('spine', f, axis_rot(self.pos_x, 0.06 * min(1.0, f / 24.0)))
@@ -1645,24 +1649,24 @@ class RigAnimator:
 
         # Panicked bouncy run right -> off-screen -> dash back left-to-right -> run back center!
         walk_right = [
-            (40, 0.22, -1.15, 0.8),
-            (45, 0.56, -1.35, 2.5),
-            (50, 0.96, -1.42, 4.2),
-            (56, 1.48, -1.45, 6.0),
-            (62, 1.92, -1.45, 7.6),
+            (40, 0.14, -1.10, 0.8),
+            (46, 0.36, -1.32, 2.5),
+            (52, 0.68, -1.42, 4.2),
+            (58, 1.25, -1.45, 6.0),
+            (63, 1.65, -1.45, 7.6),
         ]
         for f, x_r, yw, ph in walk_right:
             self.key_neutral(f)
             self.key_walk_cycle(f, loc=tuple(cam_right * (x_r * H)), yaw=yw, lean=0.22, phase=ph, stride=0.68, knee_lift=0.82, arm_swing=0.68, bob=0.048)
             self.key_face(f, jaw=0.90, tongue_out=1.0, blink=0.35 if (f % 10 == 0) else 0.0, look_x=0.3)
 
-        # Turn around and frantic dash across stage left -> right
+        # Turn around and frantic dash across stage right -> center -> left
         walk_across = [
-            (68,  1.65, 1.40, 1.0),
-            (74,  0.88, 1.42, 2.8),
-            (80,  0.08, 1.40, 4.6),
-            (86, -0.78, 1.42, 6.4),
-            (92, -1.45, 1.42, 8.0),
+            (68,  1.20, 1.40, 1.0),
+            (74,  0.46, 1.42, 2.8),
+            (80,  0.04, 1.40, 4.6),
+            (86, -0.44, 1.42, 6.4),
+            (92, -1.15, 1.42, 8.0),
         ]
         for f, x_r, yw, ph in walk_across:
             self.key_neutral(f)
@@ -1941,14 +1945,14 @@ class RigAnimator:
         self.key_neutral(1); self.reset_face(1); self.key_root(1)
         # Expressive upward licking strokes where tongue sweeps RIGHT across the gelato scoop!
         for f, jaw, t_out, t_up, t_x, up_t, fw_t, out_t, lx, ly, blk, h_pitch, h_yaw in (
-            (1,  0.22, 0.10, 0.0,  0.0,  0.35, 0.86, -0.08,  0.28, -0.25, 0.0,  0.10, -0.10),
-            (10, 0.48, 0.72, 0.15, 0.12, 0.50, 0.96, -0.14,  0.14, -0.12, 0.0,  0.06, -0.06),
-            (18, 0.52, 0.98, 0.85, 0.0,  0.56, 0.98, -0.18,  0.04, -0.06, 0.18, 0.04, -0.04),
-            (26, 0.42, 0.65, 0.10, 0.20, 0.48, 0.94, -0.12,  0.14, -0.12, 0.0,  0.08, -0.06),
-            (34, 0.54, 1.00, 0.92, -0.10,0.58, 0.98, -0.18,  0.02, -0.05, 0.22, 0.04, -0.02),
-            (44, 0.44, 0.68, 0.18, 0.15, 0.50, 0.95, -0.14,  0.12, -0.10, 0.0,  0.08, -0.06),
-            (52, 0.50, 0.96, 0.82, 0.0,  0.55, 0.98, -0.18,  0.04, -0.06, 0.18, 0.04, -0.04),
-            (60, 0.28, 0.20, 0.0,  0.0,  0.40, 0.86, -0.10,  0.22, -0.20, 0.0,  0.10, -0.08),
+            (1,  0.22, 0.10, 0.0,  0.0,   0.46, 0.88, -0.08,  0.24, -0.22, 0.0,  0.10, -0.08),
+            (10, 0.42, 0.55, 0.20, 0.10,  0.64, 0.95, -0.14,  0.12, -0.10, 0.0,  0.06, -0.05),
+            (18, 0.48, 0.78, 0.55, 0.0,   0.74, 0.96, -0.16,  0.04, -0.06, 0.18, 0.04, -0.04),
+            (26, 0.38, 0.50, 0.15, 0.15,  0.60, 0.93, -0.12,  0.12, -0.10, 0.0,  0.08, -0.05),
+            (34, 0.50, 0.82, 0.60, -0.10, 0.76, 0.96, -0.16,  0.02, -0.05, 0.22, 0.04, -0.02),
+            (44, 0.40, 0.52, 0.20, 0.12,  0.62, 0.94, -0.14,  0.10, -0.08, 0.0,  0.08, -0.05),
+            (52, 0.46, 0.76, 0.52, 0.0,   0.72, 0.96, -0.16,  0.04, -0.06, 0.18, 0.04, -0.04),
+            (60, 0.26, 0.18, 0.0,  0.0,   0.50, 0.88, -0.10,  0.20, -0.18, 0.0,  0.10, -0.08),
         ):
             self.key_neutral(f)
             self.anim_arm('R', f, up_tilt=up_t, fwd_tilt=fw_t, out_tilt=out_t, elbow_flex=1.22)
@@ -2230,13 +2234,13 @@ class RigAnimator:
             self.key_neutral(f)
             self.key_bone('spine', f, axis_rot(self.pos_x, bow * 0.55) @ axis_rot(self.fwd, sway))
             self.key_bone('head', f, axis_rot(self.pos_x, bow) @ axis_rot(self.fwd, -sway * 0.8))
-            # Position elbows forward and wide slightly clear of stole, then aim forearms flush to midline!
-            self.anim_arm('L', f, up_tilt=-0.10, fwd_tilt=0.82, out_tilt=0.18, elbow_flex=0.60)
-            self.anim_arm('R', f, up_tilt=-0.10, fwd_tilt=0.82, out_tilt=0.18, elbow_flex=0.60)
+            # Pull elbows forward & slightly inward so forearms reach exact sternum midline flush!
+            self.anim_arm('L', f, up_tilt=0.14, fwd_tilt=1.02, out_tilt=-0.22, elbow_flex=0.72)
+            self.anim_arm('R', f, up_tilt=0.14, fwd_tilt=1.02, out_tilt=-0.22, elbow_flex=0.72)
             bpy.context.scene.frame_set(f); bpy.context.view_layer.update()
-            chest_mid = Vector((0.0, 0.0, self.z_min + 0.585 * H)) + self.fwd * (0.20 * H) + self.cam_right * (0.01 * H * sway * 10)
-            self.aim_forearm_and_hand_to('L', f, chest_mid + self.cam_right * (0.014 * H), hand_dir_world=self.up + self.fwd * 0.18)
-            self.aim_forearm_and_hand_to('R', f, chest_mid - self.cam_right * (0.014 * H), hand_dir_world=self.up + self.fwd * 0.18)
+            chest_mid = Vector((0.0, 0.0, self.z_min + 0.565 * H)) + self.fwd * (0.195 * H) + self.cam_right * (0.01 * H * sway * 10)
+            self.aim_forearm_and_hand_to('L', f, chest_mid + self.cam_right * (0.004 * H), hand_dir_world=self.up + self.fwd * 0.15 - self.cam_right * 0.12)
+            self.aim_forearm_and_hand_to('R', f, chest_mid - self.cam_right * (0.004 * H), hand_dir_world=self.up + self.fwd * 0.15 + self.cam_right * 0.12)
             self.key_face(f, jaw=0.12 if f in (15, 22, 27) else 0.02, blink=blk)
         self.key_neutral(32); self.reset_face(32); self.key_root(32)
 
@@ -2245,10 +2249,10 @@ class RigAnimator:
         H = self.H
         self.key_neutral(1); self.reset_face(1); self.key_root(1)
         for f, up_t, fw_t, jw, pu, blk, hpitch in (
-            (1,  0.34, 0.82, 0.0,  0.0,  0.0,  0.0),
-            (12, 0.62, 0.96, 0.12, -0.24, 0.06, -0.06),
-            (22, 0.68, 0.96, 0.10, -0.32, 0.20,  0.10),
-            (30, 0.44, 0.80, 0.28,  0.22, 0.08, -0.10),
+            (1,  0.44, 0.84, 0.0,  0.0,  0.0,  0.0),
+            (12, 0.74, 0.94, 0.12, -0.24, 0.06, -0.06),
+            (22, 0.84, 0.94, 0.10, -0.32, 0.20,  0.08),
+            (30, 0.52, 0.82, 0.28,  0.22, 0.08, -0.08),
         ):
             self.key_neutral(f)
             self.key_bone('spine', f, axis_rot(self.pos_x, -0.06 if f >= 28 else 0.06))
@@ -2376,7 +2380,7 @@ class RigAnimator:
         self.cleanup_scene_animation(); self.key_neutral(1); self.key_face(1, blink=1.0); sc.frame_set(1)
         sc.render.filepath = os.path.join(out_dir, 'lookdev_blink.png'); bpy.ops.render.render(write_still=True)
 
-        snap(self.build_03_chilli, [18, 24, 50], 'lookdev_chilli')
+        snap(self.build_03_chilli, [18, 24, 46], 'lookdev_chilli')
         snap(self.build_05_french_sandwich, [12, 17], 'lookdev_burger')
         snap(self.build_07_ice_cream, [18, 34], 'lookdev_icecream')
         snap(self.build_02_cake, [1, 32, 86], 'lookdev_cake')
