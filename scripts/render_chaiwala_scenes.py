@@ -11,7 +11,7 @@ from mathutils import Matrix, Vector
 DEFAULT_LANDMARKS = {
     'eye_h': 0.838,
     'eye_x': 0.049,
-    'eye_y_fwd': 0.0615,
+    'eye_y_fwd': 0.0595,
     'eye_r': 0.0185,
     'eyelid_skin_rgb': [0.50, 0.29, 0.22],
     'lip_h': 0.7575,
@@ -623,7 +623,7 @@ def build_3d_eyes_and_mouth_organs(arm, fwd, pos_x, z_min, H, cx, z_lip):
 
     # Linear warm skin tone matched to forehead/cheek albedo + matte diffuse finish + thin lash crease edge
     skin_rgb = tuple(HERO_LM['eyelid_skin_rgb'])
-    m_lid = make_mat('EyelidSkin', skin_rgb, r=0.58, sub=0.0, spec=0.18)
+    m_lid = make_mat('EyelidSkin', skin_rgb, r=0.72, sub=0.0, spec=0.08)
     m_lash = make_mat('LashCrease', (0.11, 0.055, 0.035), r=0.65, sub=0.0, spec=0.10)
     m_teeth = make_mat('TeethWhite', (0.95, 0.94, 0.90), r=0.18)
     m_tongue = make_mat('TonguePink', (0.85, 0.25, 0.30), r=0.32, sub=0.20)
@@ -1192,11 +1192,17 @@ class RigAnimator:
         self.anim_arm('L', 14, up_tilt=0.90, out_tilt=0.60); self.anim_arm('R', 14, up_tilt=0.90, out_tilt=0.60)
         self.key_face(14, blink=1.0, jaw=0.55)
 
-        fall_loc = -self.fwd * (0.25 * self.H) + Vector((0, 0, 0.14 * self.H))
+        bpy.context.scene.frame_set(1); bpy.context.view_layer.update()
+        hips_rel_z = ((self.arm.matrix_world @ self.arm.pose.bones['hips'].head).z - self.z_min) if 'hips' in self.arm.pose.bones else 0.48 * self.H
+        fall_loc = -self.fwd * (0.28 * self.H) + Vector((0, 0, 0.13 * self.H - hips_rel_z))
         for f in (28, 56):
             self.key_neutral(f)
-            self.key_root(f, loc=fall_loc, pitch=-1.42)
-            self.anim_arm('L', f, out_tilt=0.70, elbow_flex=0.25); self.anim_arm('R', f, out_tilt=0.70, elbow_flex=0.25)
+            self.key_root(f, loc=fall_loc, pitch=-1.45)
+            self.key_bone('upperLeg.L', f, axis_rot(self.pos_x, -0.20) @ axis_rot(self.fwd, 0.08))
+            self.key_bone('upperLeg.R', f, axis_rot(self.pos_x, -0.20) @ axis_rot(self.fwd, -0.08))
+            self.key_bone('lowerLeg.L', f, axis_rot(self.pos_x, 0.36))
+            self.key_bone('lowerLeg.R', f, axis_rot(self.pos_x, 0.36))
+            self.anim_arm('L', f, out_tilt=0.72, elbow_flex=0.28); self.anim_arm('R', f, out_tilt=0.72, elbow_flex=0.28)
             self.key_face(f, blink=1.0, jaw=0.32)
 
         m_star = make_ai_prop_mat('StarGoldAI', 'tex_knockout_star.jpg', roughness=0.14, metallic=0.88, bump_str=0.06, coat=0.65, scale=2.0, sat=1.35, val=1.12)
@@ -1205,10 +1211,10 @@ class RigAnimator:
         if 'head' in self.arm.pose.bones:
             head_w = self.arm.matrix_world @ self.arm.pose.bones['head'].head
         else:
-            head_w = -self.fwd * (0.55 * self.H) + Vector((0, 0, self.z_min + 0.22 * self.H))
+            head_w = -self.fwd * (0.55 * self.H) + Vector((0, 0, self.z_min + 0.18 * self.H))
 
         star_root = self.track(bpy.data.objects.new('StarRoot', None)); bpy.context.scene.collection.objects.link(star_root)
-        star_root.location = head_w + self.up * (0.14 * self.H) + self.fwd * (0.04 * self.H)
+        star_root.location = head_w + self.up * (0.20 * self.H) + self.fwd * (0.08 * self.H)
         star_tilt = self.track(bpy.data.objects.new('StarTiltRing', None)); bpy.context.scene.collection.objects.link(star_tilt)
         star_tilt.parent = star_root
         star_tilt.rotation_euler = (-0.28, 0.08, 0.0)
@@ -1217,8 +1223,8 @@ class RigAnimator:
         n_stars = 4
         for si in range(n_stars):
             a = si * (2.0 * math.pi / n_stars)
-            st = self._build_5point_star(f'KOStar_{si}', 0.052 * self.H, 0.016 * self.H, m_star, parent=star_tilt)
-            st.location = (math.cos(a) * 0.16 * self.H, math.sin(a) * 0.16 * self.H, 0.0)
+            st = self._build_5point_star(f'KOStar_{si}', 0.064 * self.H, 0.018 * self.H, m_star, parent=star_tilt)
+            st.location = (math.cos(a) * 0.19 * self.H, math.sin(a) * 0.19 * self.H, 0.0)
             st.rotation_euler = (math.radians(78), 0.0, a)
             st.keyframe_insert('rotation_euler', frame=25)
             st.rotation_euler = (math.radians(78), 2.0 * math.pi, a + 2.0 * math.pi)
@@ -1227,10 +1233,10 @@ class RigAnimator:
 
             # Twinkling mini diamond spark opposite each star
             a_sp = a + math.pi / n_stars
-            bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.013 * self.H)
+            bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.015 * self.H)
             sp = self.track(bpy.context.active_object); sp.data.materials.append(m_spark)
             sp.parent = star_tilt
-            sp.location = (math.cos(a_sp) * 0.13 * self.H, math.sin(a_sp) * 0.13 * self.H, 0.025 * self.H * (1 if si % 2 == 0 else -1))
+            sp.location = (math.cos(a_sp) * 0.155 * self.H, math.sin(a_sp) * 0.155 * self.H, 0.025 * self.H * (1 if si % 2 == 0 else -1))
             stars.append(sp)
 
         self.key_visibility(stars, [(25, 66)])
@@ -2069,16 +2075,16 @@ class RigAnimator:
         """Warm joyful Namaste greeting + celebratory shoulder bounce (played on food reward & taps!)."""
         self.key_neutral(1); self.reset_face(1); self.key_root(1)
         for f, up_t, fw_t, bow, sway, blk in (
-            (7,  0.24, 0.94, 0.12, 0.0,  0.18),
-            (15, 0.26, 0.96, 0.16, 0.0,  0.24),
-            (22, 0.32, 0.84, -0.04, 0.12, 0.08),
-            (27, 0.32, 0.84, -0.04, -0.12, 0.08),
+            (7,  0.24, 0.94, 0.12, 0.0,   0.10),
+            (15, 0.26, 0.96, 0.16, 0.0,   0.14),
+            (22, 0.32, 0.86, -0.04, 0.12, 0.08),
+            (27, 0.32, 0.86, -0.04, -0.12, 0.08),
         ):
             self.key_neutral(f)
             self.key_bone('spine', f, axis_rot(self.pos_x, bow * 0.6) @ axis_rot(self.fwd, sway))
             self.key_bone('head', f, axis_rot(self.pos_x, bow) @ axis_rot(self.fwd, -sway * 0.8))
-            self.anim_arm('L', f, up_tilt=up_t, fwd_tilt=fw_t, out_tilt=-0.16, elbow_flex=1.18, hand_up=0.58, hand_in=-0.12)
-            self.anim_arm('R', f, up_tilt=up_t, fwd_tilt=fw_t, out_tilt=-0.16, elbow_flex=1.18, hand_up=0.58, hand_in=-0.12)
+            self.anim_arm('L', f, up_tilt=up_t, fwd_tilt=fw_t, out_tilt=-0.30, elbow_flex=1.22, hand_up=0.58, hand_in=-0.16)
+            self.anim_arm('R', f, up_tilt=up_t, fwd_tilt=fw_t, out_tilt=-0.30, elbow_flex=1.22, hand_up=0.58, hand_in=-0.16)
             self.key_face(f, jaw=0.14 if f in (15, 22, 27) else 0.04, blink=blk)
         self.key_neutral(32); self.reset_face(32); self.key_root(32)
 
@@ -2088,14 +2094,14 @@ class RigAnimator:
         self.key_neutral(1); self.reset_face(1); self.key_root(1)
         for f, up_t, fw_t, jw, pu, blk in (
             (1,  0.32, 0.80, 0.0,  0.0,  0.0),
-            (12, 0.60, 0.94, 0.15, -0.25, 0.28),
-            (22, 0.62, 0.95, 0.10, -0.32, 0.65),
-            (30, 0.44, 0.80, 0.32, 0.25,  0.60),
+            (12, 0.58, 0.94, 0.15, -0.25, 0.16),
+            (22, 0.62, 0.95, 0.10, -0.32, 0.25),
+            (30, 0.44, 0.80, 0.32, 0.25,  0.20),
         ):
             self.key_neutral(f)
             self.key_bone('spine', f, axis_rot(self.pos_x, -0.06 if f >= 28 else 0.08))
             self.key_bone('head', f, axis_rot(self.pos_x, 0.10 if f == 22 else -0.10))
-            self.anim_arm('R', f, up_tilt=up_t, fwd_tilt=fw_t, out_tilt=-0.12, elbow_flex=1.20)
+            self.anim_arm('R', f, up_tilt=up_t, fwd_tilt=fw_t, out_tilt=-0.16, elbow_flex=1.20)
             self.key_face(f, jaw=jw, puff=pu, blink=blk, look_y=-0.22 if f < 24 else 0.15)
         self.key_neutral(40); self.reset_face(40)
 
@@ -2131,8 +2137,8 @@ class RigAnimator:
         tea.parent = cup_root; tea.location = (0, 0, 0.042 * H)
         for p in tea.data.polygons: p.use_smooth = False
 
-        for f, rot_k in ((1, (-0.10, 0.08, 0.0)), (12, (-0.18, 0.12, 0.0)), (22, (-0.22, 0.14, 0.0)), (30, (-0.08, 0.06, 0.0))):
-            cup_root.location = self.hand_pos('R', f, fwd_off=0.080, up_off=0.012, side_off=0.014)
+        for f, rot_k in ((1, (0.10, 0.08, 0.0)), (12, (0.24, 0.12, 0.0)), (22, (0.34, 0.14, 0.0)), (30, (0.14, 0.08, 0.0))):
+            cup_root.location = self.hand_pos('R', f, fwd_off=0.080, up_off=0.005, side_off=0.014)
             cup_root.rotation_euler = rot_k
             cup_root.keyframe_insert('location', frame=f); cup_root.keyframe_insert('rotation_euler', frame=f)
         self.key_visibility([kul, tea], [(1, 34)])
