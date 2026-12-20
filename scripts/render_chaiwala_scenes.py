@@ -988,9 +988,11 @@ class RigAnimator:
               @ rot_toward(u_d, self.fwd, fwd_tilt)
               @ rot_toward(u_d, out_dir if out_tilt >= 0 else in_dir, abs(out_tilt)))
         self.key_bone(f'upperArm.{side}', frame, Ru)
-        e_in = (elbow_flex * 0.35) if elbow_in is None else elbow_in
-        if abs(elbow_flex) > 1e-4 or abs(e_in) > 1e-4:
-            Rl = rot_toward(l_d, self.fwd, elbow_flex) @ rot_toward(l_d, in_dir, e_in)
+        if elbow_in is not None:
+            Rl = rot_toward(self.fwd, in_dir, elbow_in) @ rot_toward(l_d, self.fwd, elbow_flex)
+            self.key_bone(f'lowerArm.{side}', frame, Rl)
+        elif abs(elbow_flex) > 1e-4:
+            Rl = rot_toward(l_d, self.fwd, elbow_flex) @ rot_toward(l_d, in_dir, elbow_flex * 0.35)
             self.key_bone(f'lowerArm.{side}', frame, Rl)
         if abs(hand_up) > 1e-4 or abs(hand_in) > 1e-4:
             bpy.context.view_layer.update()
@@ -2076,16 +2078,16 @@ class RigAnimator:
         """Warm joyful Namaste greeting + celebratory shoulder bounce (played on food reward & taps!)."""
         self.key_neutral(1); self.reset_face(1); self.key_root(1)
         for f, up_t, fw_t, bow, sway, blk in (
-            (7,  0.02, 0.34, 0.10, 0.0,   0.04),
-            (15, 0.04, 0.38, 0.14, 0.0,   0.06),
-            (22, 0.06, 0.38, -0.04, 0.10, 0.04),
-            (27, 0.06, 0.38, -0.04, -0.10, 0.04),
+            (7,  0.00, 0.68, 0.10, 0.0,   0.04),
+            (15, 0.02, 0.74, 0.14, 0.0,   0.06),
+            (22, 0.04, 0.76, -0.04, 0.10, 0.04),
+            (27, 0.04, 0.76, -0.04, -0.10, 0.04),
         ):
             self.key_neutral(f)
             self.key_bone('spine', f, axis_rot(self.pos_x, bow * 0.6) @ axis_rot(self.fwd, sway))
             self.key_bone('head', f, axis_rot(self.pos_x, bow) @ axis_rot(self.fwd, -sway * 0.8))
-            self.anim_arm('L', f, up_tilt=up_t, fwd_tilt=fw_t, out_tilt=0.16, elbow_flex=0.72, elbow_in=0.98, hand_up=0.45, hand_in=0.12)
-            self.anim_arm('R', f, up_tilt=up_t, fwd_tilt=fw_t, out_tilt=0.16, elbow_flex=0.72, elbow_in=0.98, hand_up=0.45, hand_in=0.12)
+            self.anim_arm('L', f, up_tilt=up_t, fwd_tilt=fw_t, out_tilt=0.06, elbow_flex=0.68, elbow_in=0.74, hand_up=0.52, hand_in=-0.08)
+            self.anim_arm('R', f, up_tilt=up_t, fwd_tilt=fw_t, out_tilt=0.06, elbow_flex=0.68, elbow_in=0.74, hand_up=0.52, hand_in=-0.08)
             self.key_face(f, jaw=0.12 if f in (15, 22, 27) else 0.03, blink=blk)
         self.key_neutral(32); self.reset_face(32); self.key_root(32)
 
