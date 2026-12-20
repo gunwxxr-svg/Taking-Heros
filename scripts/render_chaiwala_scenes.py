@@ -979,7 +979,7 @@ class RigAnimator:
         self.chili_val.outputs[0].default_value = val
         self.chili_val.outputs[0].keyframe_insert('default_value', frame=frame)
 
-    def anim_arm(self, side, frame, up_tilt=0.0, fwd_tilt=0.0, out_tilt=0.0, elbow_flex=0.0, hand_up=0.0, hand_in=0.0):
+    def anim_arm(self, side, frame, up_tilt=0.0, fwd_tilt=0.0, out_tilt=0.0, elbow_flex=0.0, hand_up=0.0, hand_in=0.0, elbow_in=None):
         u_d = self.u_arm_L if side == 'L' else self.u_arm_R
         l_d = self.l_arm_L if side == 'L' else self.l_arm_R
         out_dir = self.pos_x if side == 'L' else -self.pos_x
@@ -988,8 +988,9 @@ class RigAnimator:
               @ rot_toward(u_d, self.fwd, fwd_tilt)
               @ rot_toward(u_d, out_dir if out_tilt >= 0 else in_dir, abs(out_tilt)))
         self.key_bone(f'upperArm.{side}', frame, Ru)
-        if abs(elbow_flex) > 1e-4:
-            Rl = rot_toward(l_d, self.fwd, elbow_flex) @ rot_toward(l_d, in_dir, elbow_flex * 0.35)
+        e_in = (elbow_flex * 0.35) if elbow_in is None else elbow_in
+        if abs(elbow_flex) > 1e-4 or abs(e_in) > 1e-4:
+            Rl = rot_toward(l_d, self.fwd, elbow_flex) @ rot_toward(l_d, in_dir, e_in)
             self.key_bone(f'lowerArm.{side}', frame, Rl)
         if abs(hand_up) > 1e-4 or abs(hand_in) > 1e-4:
             bpy.context.view_layer.update()
@@ -2075,17 +2076,17 @@ class RigAnimator:
         """Warm joyful Namaste greeting + celebratory shoulder bounce (played on food reward & taps!)."""
         self.key_neutral(1); self.reset_face(1); self.key_root(1)
         for f, up_t, fw_t, bow, sway, blk in (
-            (7,  0.24, 0.94, 0.12, 0.0,   0.10),
-            (15, 0.26, 0.96, 0.16, 0.0,   0.14),
-            (22, 0.32, 0.86, -0.04, 0.12, 0.08),
-            (27, 0.32, 0.86, -0.04, -0.12, 0.08),
+            (7,  0.02, 0.34, 0.10, 0.0,   0.04),
+            (15, 0.04, 0.38, 0.14, 0.0,   0.06),
+            (22, 0.06, 0.38, -0.04, 0.10, 0.04),
+            (27, 0.06, 0.38, -0.04, -0.10, 0.04),
         ):
             self.key_neutral(f)
             self.key_bone('spine', f, axis_rot(self.pos_x, bow * 0.6) @ axis_rot(self.fwd, sway))
             self.key_bone('head', f, axis_rot(self.pos_x, bow) @ axis_rot(self.fwd, -sway * 0.8))
-            self.anim_arm('L', f, up_tilt=up_t, fwd_tilt=fw_t, out_tilt=-0.30, elbow_flex=1.22, hand_up=0.58, hand_in=-0.16)
-            self.anim_arm('R', f, up_tilt=up_t, fwd_tilt=fw_t, out_tilt=-0.30, elbow_flex=1.22, hand_up=0.58, hand_in=-0.16)
-            self.key_face(f, jaw=0.14 if f in (15, 22, 27) else 0.04, blink=blk)
+            self.anim_arm('L', f, up_tilt=up_t, fwd_tilt=fw_t, out_tilt=0.16, elbow_flex=0.72, elbow_in=0.98, hand_up=0.45, hand_in=0.12)
+            self.anim_arm('R', f, up_tilt=up_t, fwd_tilt=fw_t, out_tilt=0.16, elbow_flex=0.72, elbow_in=0.98, hand_up=0.45, hand_in=0.12)
+            self.key_face(f, jaw=0.12 if f in (15, 22, 27) else 0.03, blink=blk)
         self.key_neutral(32); self.reset_face(32); self.key_root(32)
 
     def build_25_chai_sip(self):
@@ -2094,9 +2095,9 @@ class RigAnimator:
         self.key_neutral(1); self.reset_face(1); self.key_root(1)
         for f, up_t, fw_t, jw, pu, blk in (
             (1,  0.32, 0.80, 0.0,  0.0,  0.0),
-            (12, 0.58, 0.94, 0.15, -0.25, 0.16),
-            (22, 0.62, 0.95, 0.10, -0.32, 0.25),
-            (30, 0.44, 0.80, 0.32, 0.25,  0.20),
+            (12, 0.58, 0.94, 0.15, -0.25, 0.06),
+            (22, 0.62, 0.95, 0.10, -0.32, 0.10),
+            (30, 0.44, 0.80, 0.32, 0.25,  0.06),
         ):
             self.key_neutral(f)
             self.key_bone('spine', f, axis_rot(self.pos_x, -0.06 if f >= 28 else 0.08))
