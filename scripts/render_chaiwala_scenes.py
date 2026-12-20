@@ -1774,7 +1774,7 @@ class RigAnimator:
             (29, 1.15, 0.14, (0.55, -1.15, 0.0)),
         ):
             hp = self.hand_pos('R', f, fwd_off=0.068, up_off=0.022, side_off=0.022)
-            mp = self.mouth_pos(f, fwd_off=0.025 if m_mix < 0.9 else -0.020, up_off=-0.015)
+            mp = self.mouth_pos(f, fwd_off=0.025 if m_mix < 0.9 else -0.020, up_off=-0.024)
             chilli_root.location = hp.lerp(mp, min(1.0, m_mix))
             if m_mix > 1.0:
                 chilli_root.location = mp - self.fwd * (0.04 * H * (m_mix - 1.0) / 0.15)
@@ -2044,7 +2044,7 @@ class RigAnimator:
         ):
             hp = self.hand_pos('R', f, fwd_off=0.070, up_off=0.020, side_off=-0.012)
             # Offset scoop center DOWN by ~0.075*H so the top gelato ball sits directly on the tongue tip!
-            mp = self.mouth_pos(f, fwd_off=0.068, up_off=-0.076, side_off=-0.010)
+            mp = self.mouth_pos(f, fwd_off=0.085, up_off=-0.122, side_off=0.022)
             ice_root.location = hp.lerp(mp, m_mix)
             ice_root.rotation_euler = tilt
             ice_root.keyframe_insert('location', frame=f); ice_root.keyframe_insert('rotation_euler', frame=f)
@@ -2294,29 +2294,19 @@ class RigAnimator:
         tea.parent = cup_root; tea.location = (0, 0, 0.042 * H)
         for p in tea.data.polygons: p.use_smooth = False
 
-        steams = []
-        for si, sx in enumerate((-0.015, 0.004, 0.018)):
-            bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=0.016 * H)
-            sm = self.track(bpy.context.active_object); sm.data.materials.append(m_steam)
-            sm.parent = cup_root
-            for p in sm.data.polygons: p.use_smooth = True
-            sm.location = (sx * H, 0.0, (0.068 + si * 0.018) * H); sm.keyframe_insert('location', frame=1)
-            sm.location = ((sx + 0.012 * (si - 1)) * H, 0.0, (0.135 + si * 0.022) * H); sm.keyframe_insert('location', frame=30)
-            steams.append(sm)
-
-        # Bring kulhad rim cleanly straight up to mouth_pos on sip frames (12, 22)!
+        # Bring kulhad rim cleanly straight up to lower lip without obscuring glasses!
         for f, m_mix, rot_k in (
             (1,  0.10, (0.10, 0.08, 0.0)),
-            (12, 0.94, (0.34, 0.06, 0.0)),
-            (22, 1.00, (0.52, 0.04, 0.0)),
+            (12, 0.88, (0.30, 0.06, 0.0)),
+            (22, 0.96, (0.44, 0.04, 0.0)),
             (30, 0.25, (0.14, 0.08, 0.0)),
         ):
-            hp = self.hand_pos('R', f, fwd_off=0.072, up_off=0.005, side_off=0.012)
-            mp = self.mouth_pos(f, fwd_off=0.036, up_off=-0.042, side_off=0.0)
+            hp = self.hand_pos('R', f, fwd_off=0.070, up_off=0.010, side_off=0.012)
+            mp = self.mouth_pos(f, fwd_off=0.036, up_off=-0.052, side_off=0.0)
             cup_root.location = hp.lerp(mp, m_mix)
             cup_root.rotation_euler = rot_k
             cup_root.keyframe_insert('location', frame=f); cup_root.keyframe_insert('rotation_euler', frame=f)
-        self.key_visibility([kul, tea] + steams, [(1, 34)])
+        self.key_visibility([kul, tea], [(1, 34)])
 
     def render_clip(self, clip_name, out_dir):
         self.cleanup_scene_animation()
