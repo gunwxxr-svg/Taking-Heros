@@ -507,6 +507,8 @@ public final class HeroStageView extends View {
             case STROKE: return "17_strokeHappyLong";
             case WATERMELON: return "22_watermelon";
             case YAWN: return "23_yawn";
+            case NAMASTE: return "24_namaste";
+            case CHAI_SIP: return "25_chaiSip";
             default: return "01_blink";
         }
     }
@@ -532,6 +534,8 @@ public final class HeroStageView extends View {
             case TALK: return 17;
             case WATERMELON: return 113;
             case YAWN: return 30;
+            case NAMASTE: return 32;
+            case CHAI_SIP: return 40;
             case LISTEN: return 1;
             default: return 3;
         }

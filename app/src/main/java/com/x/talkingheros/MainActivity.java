@@ -7,23 +7,36 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.animation.OvershootInterpolator;
 import android.widget.ImageButton;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.fragment.app.FragmentManager;
 
+import com.x.talkingheros.ads.AdManager;
 import com.x.talkingheros.audio.SoundEffectsPlayer;
 import com.x.talkingheros.audio.VoiceEngine;
 import com.x.talkingheros.engine.HeroAction;
 import com.x.talkingheros.engine.HeroStageView;
 import com.x.talkingheros.engine.OverlayEffectsView;
+import com.x.talkingheros.game.FoodManager;
+import com.x.talkingheros.game.GamePreferences;
 import com.x.talkingheros.recorder.ScreenVideoRecorder;
-import com.x.talkingheros.ui.InfoDialogFragment;
+import com.x.talkingheros.ui.AgeGateDialogFragment;
+import com.x.talkingheros.ui.ConsentDialogFragment;
+import com.x.talkingheros.ui.FoodShopDialogFragment;
+import com.x.talkingheros.ui.InfoActivity;
+import com.x.talkingheros.ui.RateAppDialogFragment;
+import com.x.talkingheros.ui.RecorderShareDialogFragment;
 import com.x.talkingheros.ui.VideoGalleryActivity;
 
 import java.io.File;
@@ -32,51 +45,86 @@ import java.util.Random;
 
 /**
  * Talking Heros (com.x.talkingheros) by X LLC.
- * Exact 1,147-frame Pixar Chai Wala stage with 64-bit SoundTouch voice repeater,
- * classic interactive zones, food actions, and InputSurface MP4 video recording.
+ * Interactive 3D Chai Wala stage with 64-bit SoundTouch voice repeater,
+ * classic zones, 25 actions (1,219 frames), food economy, AdMob banner/rewarded/interstitial,
+ * age gate + privacy consent + 5-star rate prompts, and MP4 recording/sharing.
  */
 public final class MainActivity extends AppCompatActivity {
 
     private static final int REQ_RECORD_AUDIO = 101;
-    private static final long IDLE_EVENT_DELAY_MS = 24_000L;
+    private static final long IDLE_EVENT_DELAY_MS = 22_000L;
     private static final long SPLASH_MIN_WAIT_MS = 2_200L;
 
     private HeroStageView stageView;
     private OverlayEffectsView overlayView;
-    private View hudLayout;
+    private View controlsOverlay;
     private View splashOverlay;
     private View foodTray;
     private ImageButton btnRecord;
     private TextView tvRecordTimer;
     private TextView tvMicBadge;
+    private TextView tvFoodBadge;
+    private View foodRewardHand;
+    private View rewardBubbleLayout;
+    private TextView tvRewardBubble;
+    private ViewGroup bannerAdContainer;
     private long splashStartMs = 0L;
 
+    private GamePreferences prefs;
+    private FoodManager foodManager;
+    private AdManager adManager;
     private SoundEffectsPlayer sfxPlayer;
     private VoiceEngine voiceEngine;
     private ScreenVideoRecorder videoRecorder;
 
     private final Handler uiHandler = new Handler(Looper.getMainLooper());
     private final Object sfxToken = new Object();
+    private final Object postActionToken = new Object();
     private final Random random = new Random();
 
     private int headPokeCount = 0;
     private boolean tailAlternate = false;
     private boolean foodTrayOpen = false;
+    private boolean stageReady = false;
+    private boolean onboardingDone = false;
     private long lastInteractionMs = System.currentTimeMillis();
     private long recordStartMs = 0L;
+
+    private final ActivityResultLauncher<Intent> infoLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                applyUserSettings();
+                if (result.getResultCode() == InfoActivity.RESULT_OPEN_FOOD_SHOP && !isFinishing()) {
+                    openFoodShop(false);
+                }
+            });
 
     private final Runnable unsuppressMicRunnable = () -> {
         if (voiceEngine != null) voiceEngine.setSuppressed(false);
     };
 
+    private final Runnable hideRewardBubbleRunnable = () -> {
+        if (rewardBubbleLayout != null && rewardBubbleLayout.getVisibility() == View.VISIBLE) {
+            rewardBubbleLayout.animate()
+                    .alpha(0f)
+                    .setDuration(240L)
+                    .withEndAction(() -> rewardBubbleLayout.setVisibility(View.GONE))
+                    .start();
+        }
+    };
+
     private final Runnable idleRunnable = new Runnable() {
         @Override
         public void run() {
-            if (!isFinishing() && voiceEngine != null && !voiceEngine.isPlaybackActive()) {
+            if (!isFinishing() && onboardingDone && voiceEngine != null && !voiceEngine.isPlaybackActive()) {
                 long idleFor = System.currentTimeMillis() - lastInteractionMs;
                 if (idleFor >= IDLE_EVENT_DELAY_MS && stageView.getCurrentAction() == HeroAction.IDLE) {
-                    HeroAction act = random.nextBoolean() ? HeroAction.YAWN : HeroAction.HUNGRY;
-                    playCharacterAction(act);
+                    HeroAction[] idleActions = {
+                            HeroAction.YAWN,
+                            HeroAction.HUNGRY,
+                            HeroAction.CHAI_SIP,
+                            HeroAction.NAMASTE
+                    };
+                    playCharacterAction(idleActions[random.nextInt(idleActions.length)]);
                 }
             }
             uiHandler.postDelayed(this, 8_000L);
@@ -104,14 +152,23 @@ public final class MainActivity extends AppCompatActivity {
         splashStartMs = android.os.SystemClock.uptimeMillis();
         setContentView(R.layout.activity_main);
 
-        stageView = findViewById(R.id.heroGlView);
+        prefs = new GamePreferences(this);
+        foodManager = new FoodManager(this);
+        adManager = new AdManager(this);
+
+        stageView = findViewById(R.id.heroStageView);
         overlayView = findViewById(R.id.overlayEffectsView);
-        hudLayout = findViewById(R.id.hudLayout);
+        controlsOverlay = findViewById(R.id.controlsOverlay);
         splashOverlay = findViewById(R.id.splashOverlay);
         foodTray = findViewById(R.id.foodTray);
         btnRecord = findViewById(R.id.btnRecord);
         tvRecordTimer = findViewById(R.id.tvRecordTimer);
         tvMicBadge = findViewById(R.id.tvMicBadge);
+        tvFoodBadge = findViewById(R.id.tvFoodBadge);
+        foodRewardHand = findViewById(R.id.foodRewardHand);
+        rewardBubbleLayout = findViewById(R.id.rewardBubbleLayout);
+        tvRewardBubble = findViewById(R.id.tvRewardBubble);
+        bannerAdContainer = findViewById(R.id.bannerAdContainer);
 
         sfxPlayer = new SoundEffectsPlayer(this);
         voiceEngine = new VoiceEngine(new VoiceEngine.Listener() {
@@ -166,12 +223,24 @@ public final class MainActivity extends AppCompatActivity {
             }
         });
 
+        applyUserSettings();
+        updateFoodBadge(foodManager.getFoodCount());
+        foodManager.setListener(count -> uiHandler.post(() -> {
+            updateFoodBadge(count);
+            refreshRewardHandVisibility();
+        }));
+        adManager.setReadyListener(() -> uiHandler.post(this::refreshRewardHandVisibility));
+
         videoRecorder = new ScreenVideoRecorder(this, stageView, overlayView, new ScreenVideoRecorder.Callback() {
             @Override
             public void onRecordingFinished(File outputFile) {
                 btnRecord.setImageResource(R.drawable.button_rec0);
                 tvRecordTimer.setVisibility(View.GONE);
                 Toast.makeText(MainActivity.this, R.string.recording_saved, Toast.LENGTH_SHORT).show();
+                if (!isFinishing() && outputFile != null && outputFile.exists()) {
+                    RecorderShareDialogFragment.newInstance(outputFile)
+                            .show(getSupportFragmentManager(), "recorder_share");
+                }
             }
 
             @Override
@@ -193,6 +262,7 @@ public final class MainActivity extends AppCompatActivity {
                     long waitMs = Math.max(0L, SPLASH_MIN_WAIT_MS - elapsed);
                     uiHandler.postDelayed(() -> {
                         if (isFinishing()) return;
+                        stageReady = true;
                         splashOverlay.animate()
                                 .alpha(0f)
                                 .setDuration(260L)
@@ -201,10 +271,11 @@ public final class MainActivity extends AppCompatActivity {
                                     getWindow().setBackgroundDrawable(null);
                                 })
                                 .start();
-                        hudLayout.animate()
+                        controlsOverlay.animate()
                                 .alpha(1f)
                                 .setStartDelay(120L)
                                 .setDuration(420L)
+                                .withEndAction(this::runPostSplashOnboarding)
                                 .start();
                     }, waitMs);
                 },
@@ -232,8 +303,123 @@ public final class MainActivity extends AppCompatActivity {
                 });
 
         wireButtons();
-        ensureMicPermission();
         uiHandler.postDelayed(idleRunnable, 8_000L);
+    }
+
+    private void runPostSplashOnboarding() {
+        if (isFinishing() || !stageReady) return;
+        FragmentManager fm = getSupportFragmentManager();
+        if (!prefs.hasCompletedAgeGate()) {
+            if (fm.findFragmentByTag("age_gate") == null) {
+                new AgeGateDialogFragment().show(fm, "age_gate");
+            }
+            return;
+        }
+        if (!prefs.hasCompletedConsent() && !prefs.isUnderAge13()) {
+            if (fm.findFragmentByTag("consent") == null) {
+                new ConsentDialogFragment().show(fm, "consent");
+            }
+            return;
+        }
+        onOnboardingCompleted();
+    }
+
+    public void onOnboardingStepCompleted() {
+        uiHandler.post(this::runPostSplashOnboarding);
+    }
+
+    private void onOnboardingCompleted() {
+        if (onboardingDone || isFinishing()) return;
+        onboardingDone = true;
+
+        adManager.applyPrivacySettings(prefs.isUnderAge13(), prefs.isPersonalizedAdsAllowed());
+        adManager.initialize();
+        adManager.attachBanner(this, bannerAdContainer);
+        refreshRewardHandVisibility();
+
+        ensureMicPermission();
+
+        if (foodManager.getAppStartCount() >= 4 && !prefs.isRatePromptDone()) {
+            if (getSupportFragmentManager().findFragmentByTag("rate") == null) {
+                new RateAppDialogFragment().show(getSupportFragmentManager(), "rate");
+            }
+        } else if (foodManager.getAppStartCount() <= 1) {
+            uiHandler.postDelayed(() -> {
+                if (!isFinishing()) {
+                    playCharacterAction(HeroAction.NAMASTE);
+                }
+            }, 650L);
+        }
+    }
+
+    public FoodManager getFoodManager() {
+        return foodManager;
+    }
+
+    public AdManager getAdManager() {
+        return adManager;
+    }
+
+    public void onFoodRewardEarned(int foodAmount) {
+        foodManager.addFood(foodAmount);
+        showFoodRewardCelebration(foodAmount, true);
+    }
+
+    public void showFoodRewardCelebration(int addedAmount, boolean isAdReward) {
+        if (isFinishing()) return;
+        uiHandler.removeCallbacks(hideRewardBubbleRunnable);
+        tvRewardBubble.setText(getString(R.string.reward_earned_fmt, addedAmount));
+        rewardBubbleLayout.setAlpha(0f);
+        rewardBubbleLayout.setVisibility(View.VISIBLE);
+        rewardBubbleLayout.animate().alpha(1f).setDuration(220L).start();
+        uiHandler.postDelayed(hideRewardBubbleRunnable, 2_500L);
+
+        playCharacterAction(HeroAction.NAMASTE);
+
+        if (isAdReward && adManager.isRewardedReady()) {
+            uiHandler.postDelayed(() -> {
+                if (!isFinishing()) {
+                    new AlertDialog.Builder(this)
+                            .setTitle(R.string.watch_another_title)
+                            .setMessage(getString(R.string.watch_another_msg, addedAmount))
+                            .setPositiveButton(R.string.watch_another_yes, (d, w) -> openFoodShop(false))
+                            .setNegativeButton(R.string.close, null)
+                            .show();
+                }
+            }, 1_100L);
+        }
+    }
+
+    private void applyUserSettings() {
+        if (sfxPlayer != null) {
+            sfxPlayer.setSfxEnabled(prefs.isSfxEnabled());
+        }
+        if (voiceEngine != null) {
+            voiceEngine.setPitchProfile(prefs.getVoicePitchSemitones(), prefs.getVoiceRateChange());
+        }
+        refreshRewardHandVisibility();
+    }
+
+    private void updateFoodBadge(int count) {
+        if (tvFoodBadge != null) {
+            tvFoodBadge.setText(String.valueOf(Math.max(0, count)));
+        }
+    }
+
+    private void refreshRewardHandVisibility() {
+        if (foodRewardHand == null) return;
+        boolean show = onboardingDone
+                && prefs.isRewardHandEnabled()
+                && (adManager.isRewardedReady() || !foodManager.hasFood());
+        foodRewardHand.setVisibility(show ? View.VISIBLE : View.GONE);
+    }
+
+    private void openFoodShop(boolean outOfFood) {
+        if (isFinishing()) return;
+        FragmentManager fm = getSupportFragmentManager();
+        if (fm.findFragmentByTag("food_shop") == null) {
+            FoodShopDialogFragment.newInstance(outOfFood).show(fm, "food_shop");
+        }
     }
 
     private void wireButtons() {
@@ -241,12 +427,17 @@ public final class MainActivity extends AppCompatActivity {
         findViewById(R.id.btnGallery).setOnClickListener(v ->
                 startActivity(new Intent(this, VideoGalleryActivity.class)));
         findViewById(R.id.btnInfo).setOnClickListener(v ->
-                new InfoDialogFragment().show(getSupportFragmentManager(), "info"));
+                infoLauncher.launch(new Intent(this, InfoActivity.class)));
 
         tvMicBadge.setOnClickListener(v -> {
             if (!hasMicPermission()) {
                 ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.RECORD_AUDIO}, REQ_RECORD_AUDIO);
             }
+        });
+
+        foodRewardHand.setOnClickListener(v -> {
+            toggleFoodTray(false);
+            openFoodShop(false);
         });
 
         findViewById(R.id.btnFart).setOnClickListener(v -> {
@@ -257,7 +448,14 @@ public final class MainActivity extends AppCompatActivity {
             toggleFoodTray(false);
             playCharacterAction(HeroAction.SCRATCH);
         });
-        findViewById(R.id.btnFood).setOnClickListener(v -> toggleFoodTray(!foodTrayOpen));
+        findViewById(R.id.btnFood).setOnClickListener(v -> {
+            if (!foodTrayOpen && !foodManager.hasFood()) {
+                sfxPlayer.play(SoundEffectsPlayer.HUNGRY);
+                openFoodShop(true);
+                return;
+            }
+            toggleFoodTray(!foodTrayOpen);
+        });
 
         findViewById(R.id.foodChilli).setOnClickListener(v -> onFoodChosen(HeroAction.CHILLI));
         findViewById(R.id.foodSandwich).setOnClickListener(v -> onFoodChosen(HeroAction.SANDWICH));
@@ -269,6 +467,11 @@ public final class MainActivity extends AppCompatActivity {
 
     private void onFoodChosen(HeroAction foodAction) {
         toggleFoodTray(false);
+        if (!foodManager.consumeOne()) {
+            playCharacterAction(HeroAction.HUNGRY);
+            openFoodShop(true);
+            return;
+        }
         playCharacterAction(foodAction);
     }
 
@@ -290,7 +493,12 @@ public final class MainActivity extends AppCompatActivity {
                     .alpha(0f)
                     .translationY(30f)
                     .setDuration(180L)
-                    .withEndAction(() -> foodTray.setVisibility(View.GONE))
+                    .withEndAction(() -> {
+                        foodTray.setVisibility(View.GONE);
+                        if (!foodManager.hasFood() && foodManager.shouldTriggerHungryOnFoodExit()) {
+                            playCharacterAction(HeroAction.HUNGRY);
+                        }
+                    })
                     .start();
         }
     }
@@ -310,6 +518,7 @@ public final class MainActivity extends AppCompatActivity {
     private void playCharacterAction(HeroAction requested) {
         lastInteractionMs = System.currentTimeMillis();
         uiHandler.removeCallbacksAndMessages(sfxToken);
+        uiHandler.removeCallbacksAndMessages(postActionToken);
         HeroAction action = requested;
 
         if (action == HeroAction.POKE_HEAD) {
@@ -331,6 +540,16 @@ public final class MainActivity extends AppCompatActivity {
             case KNOCKOUT:
                 sfxPlayer.play(pickRandomSlap());
                 playSfxDelayed(SoundEffectsPlayer.POKE_KNOCKOUT, 450L);
+                uiHandler.postAtTime(() -> {
+                    if (isFinishing()) return;
+                    if (!prefs.isRatePromptDone()) {
+                        if (getSupportFragmentManager().findFragmentByTag("rate") == null) {
+                            new RateAppDialogFragment().show(getSupportFragmentManager(), "rate");
+                        }
+                    } else {
+                        adManager.maybeShowInterstitial(MainActivity.this);
+                    }
+                }, postActionToken, android.os.SystemClock.uptimeMillis() + durMs + 400L);
                 break;
             case POKE_BELLY:
             case POKE_SIDE:
@@ -386,6 +605,12 @@ public final class MainActivity extends AppCompatActivity {
                 break;
             case DUMPSTER:
                 durMs = Math.max(1000L, sfxPlayer.play(random.nextBoolean() ? SoundEffectsPlayer.DUMPSTER_1 : SoundEffectsPlayer.DUMPSTER_2));
+                break;
+            case NAMASTE:
+                playSfxDelayed(SoundEffectsPlayer.STROKE_HAPPY, 120L);
+                break;
+            case CHAI_SIP:
+                playSfxDelayed(SoundEffectsPlayer.MILK_STRAW, 450L);
                 break;
             default:
                 break;
@@ -460,8 +685,9 @@ public final class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (adManager != null) adManager.onResume();
         stageView.onResume();
-        if (hasMicPermission()) {
+        if (onboardingDone && hasMicPermission()) {
             voiceEngine.start();
         }
     }
@@ -472,6 +698,7 @@ public final class MainActivity extends AppCompatActivity {
             uiHandler.removeCallbacks(recordTimerRunnable);
             videoRecorder.stop();
         }
+        if (adManager != null) adManager.onPause();
         voiceEngine.stop();
         stageView.onPause();
         super.onPause();
@@ -480,6 +707,7 @@ public final class MainActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         uiHandler.removeCallbacksAndMessages(null);
+        if (adManager != null) adManager.destroy();
         voiceEngine.release();
         sfxPlayer.release();
         if (stageView != null) stageView.release();

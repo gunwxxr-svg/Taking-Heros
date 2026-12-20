@@ -46,6 +46,14 @@ public final class VoiceEngine {
         this.soundTouch.setTempoChange(0.0f);
     }
 
+    public synchronized void setPitchProfile(float pitchSemiTones, float rateChangePct) {
+        if (soundTouch != null) {
+            soundTouch.setPitchSemiTones(pitchSemiTones);
+            soundTouch.setRateChange(rateChangePct);
+            soundTouch.setTempoChange(0.0f);
+        }
+    }
+
     public void setSuppressed(boolean suppressed) {
         this.suppressed = suppressed;
     }

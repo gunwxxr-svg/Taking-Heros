@@ -2,61 +2,65 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/th_bg_dark"
-    android:fitsSystemWindows="true"
+    android:background="#0D111D"
     android:orientation="vertical">
 
-    <LinearLayout
+    <!-- Top Header modeled on video_gallery_header_2x -->
+    <RelativeLayout
         android:layout_width="match_parent"
-        android:layout_height="56dp"
-        android:background="@color/th_surface"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingHorizontal="16dp">
+        android:layout_height="68dp"
+        android:background="@drawable/video_gallery_header_2x"
+        android:paddingHorizontal="14dp">
 
-        <ImageButton
-            android:id="@+id/btnBack"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/close"
-            android:src="@android:drawable/ic_menu_revert"
-            android:tint="@color/th_text_primary" />
+        <ImageView
+            android:id="@+id/ivGalleryLogo"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:layout_alignParentStart="true"
+            android:layout_centerVertical="true"
+            android:src="@drawable/recorder_menu_button_icon_gallery_large" />
 
-        <TextView
-            android:layout_width="0dp"
+        <LinearLayout
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
-            android:layout_weight="1"
-            android:text="@string/gallery_title"
-            android:textColor="@color/th_text_primary"
-            android:textSize="20sp"
-            android:textStyle="bold" />
-    </LinearLayout>
+            android:layout_centerVertical="true"
+            android:layout_marginStart="10dp"
+            android:layout_toEndOf="@id/ivGalleryLogo"
+            android:orientation="vertical">
 
-    <FrameLayout
-        android:id="@+id/playerContainer"
-        android:layout_width="match_parent"
-        android:layout_height="280dp"
-        android:background="#000000"
-        android:visibility="gone">
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:shadowColor="#000000"
+                android:shadowDx="1"
+                android:shadowDy="1"
+                android:shadowRadius="2"
+                android:text="@string/gallery_title"
+                android:textColor="#FFFFFF"
+                android:textSize="20sp"
+                android:textStyle="bold" />
 
-        <VideoView
-            android:id="@+id/videoPlayer"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:layout_gravity="center" />
+            <TextView
+                android:id="@+id/tvGalleryCount"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="0 clips"
+                android:textColor="#FDE68A"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </LinearLayout>
 
         <ImageButton
-            android:id="@+id/btnClosePlayer"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:layout_gravity="top|end"
-            android:layout_margin="8dp"
-            android:background="@color/th_pill_bg"
-            android:src="@android:drawable/ic_menu_close_clear_cancel"
-            android:tint="@color/th_text_primary" />
-    </FrameLayout>
+            android:id="@+id/btnCloseGallery"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_alignParentEnd="true"
+            android:layout_centerVertical="true"
+            android:background="@android:color/transparent"
+            android:contentDescription="@string/close"
+            android:scaleType="fitCenter"
+            android:src="@drawable/button_close_video_gallery" />
+    </RelativeLayout>
 
     <TextView
         android:id="@+id/tvEmptyGallery"
@@ -74,6 +78,7 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
+        android:clipToPadding="false"
         android:padding="12dp" />
 
 </LinearLayout>

@@ -47,7 +47,7 @@ jobs:
             echo "has_ks=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Download 1147 rendered WebP frames & rebranded alley plate
+      - name: Download 1219 rendered WebP frames & rebranded alley plate
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -58,7 +58,7 @@ jobs:
           mv app/src/main/assets/frames/alley_orig_clean.webp app/src/main/assets/alley_orig_clean.webp
           FRAME_COUNT=$(find app/src/main/assets/frames -name "*.webp" | wc -l)
           echo "Bundled WebP frames: $FRAME_COUNT"
-          test "$FRAME_COUNT" -eq 1147
+          test "$FRAME_COUNT" -eq 1219
           test -f app/src/main/assets/alley_orig_clean.webp
 
       - name: Build Signed Release APK & Play Store AAB
@@ -99,14 +99,14 @@ jobs:
             "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK_PATH"
           fi
 
-          cp "$APK_PATH" /tmp/release-out/TalkingHeros-v5.0.1-release.apk
-          cp "$AAB_PATH" /tmp/release-out/TalkingHeros-v5.0.1-playstore.aab
+          cp "$APK_PATH" /tmp/release-out/TalkingHeros-v6.0.0-release.apk
+          cp "$AAB_PATH" /tmp/release-out/TalkingHeros-v6.0.0-playstore.aab
           ls -lh /tmp/release-out/
 
       - name: Upload Release APK & AAB Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: talking-heros-release-v5.0.1
+          name: talking-heros-release-v6.0.0
           path: /tmp/release-out/
           retention-days: 30
 
@@ -114,17 +114,17 @@ jobs:
         if: steps.keystore.outputs.has_ks == 'true'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: "v5.0.1-b${{ github.run_number }}"
-          name: "Talking Heros v5.0.1 (Build #${{ github.run_number }})"
+          tag_name: "v6.0.0-b${{ github.run_number }}"
+          name: "Talking Heros v6.0.0 (Build #${{ github.run_number }})"
           body: |
             - Package: `com.x.talkingheros`
             - Company: `X LLC`
             - ABIs: `arm64-v8a` + `armeabi-v7a` (64-bit & 32-bit)
             - Target SDK: Android 15 (API 35), Min SDK: API 23
-            - Character: 1,147-Frame Pixar Chai Wala + Tom-Matched App Icon & Opening Splash + InputSurface H.264 Recorder
+            - Character: 1,219-Frame 25-Clip Pixar Chai Wala + AI Prop/Star Textures + Classic Screens (Age Gate, Consent, AdMob Food Shop, Rate App, Recorder Share, Settings)
           files: |
-            /tmp/release-out/TalkingHeros-v5.0.1-release.apk
-            /tmp/release-out/TalkingHeros-v5.0.1-playstore.aab
+            /tmp/release-out/TalkingHeros-v6.0.0-release.apk
+            /tmp/release-out/TalkingHeros-v6.0.0-playstore.aab
 
       - name: Clean temporary keystore file
         if: always()

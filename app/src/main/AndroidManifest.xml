@@ -2,6 +2,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
 
     <uses-feature
         android:glEsVersion="0x00030000"
@@ -19,6 +24,11 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.TalkingHeros">
 
+        <!-- Google AdMob App ID (replace @string/admob_app_id before production release) -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="@string/admob_app_id" />
+
         <activity
             android:name=".MainActivity"
             android:configChanges="keyboard|keyboardHidden|orientation|screenLayout|uiMode|screenSize|smallestScreenSize"
@@ -35,6 +45,20 @@
             android:name=".ui.VideoGalleryActivity"
             android:exported="false"
             android:label="@string/gallery_title"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.TalkingHeros.SubPage" />
+
+        <activity
+            android:name=".ui.VideoPlayerActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:exported="false"
+            android:label="@string/play"
+            android:theme="@style/Theme.TalkingHeros.Player" />
+
+        <activity
+            android:name=".ui.InfoActivity"
+            android:exported="false"
+            android:label="@string/info_title"
             android:screenOrientation="portrait"
             android:theme="@style/Theme.TalkingHeros.SubPage" />
 

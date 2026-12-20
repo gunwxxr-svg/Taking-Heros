@@ -1,232 +1,316 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/rootContainer"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/th_bg_dark">
+    android:background="#000000">
 
-    <!-- Exact 1,147-Frame Pixar Stage Canvas -->
-    <com.x.talkingheros.engine.HeroStageView
-        android:id="@+id/heroGlView"
+    <!-- Top AdMob Banner Container matching original main.xml layout hierarchy -->
+    <FrameLayout
+        android:id="@+id/bannerAdContainer"
         android:layout_width="match_parent"
-        android:layout_height="match_parent" />
+        android:layout_height="wrap_content"
+        android:layout_alignParentTop="true"
+        android:background="#10131F"
+        android:visibility="gone" />
 
-    <!-- 2D Animated Food, Fire, Gas Cloud, Claw Scratches, Hearts & Stars Overlay -->
-    <com.x.talkingheros.engine.OverlayEffectsView
-        android:id="@+id/overlayEffectsView"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent" />
-
-    <!-- HUD Controls -->
+    <!-- Full-bleed Stage Container -->
     <RelativeLayout
-        android:id="@+id/hudLayout"
+        android:id="@+id/stageArea"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:alpha="0"
-        android:fitsSystemWindows="true"
-        android:padding="12dp">
+        android:layout_below="@id/bannerAdContainer">
 
-        <!-- Top Left: Record & Video Gallery -->
+        <com.x.talkingheros.engine.HeroStageView
+            android:id="@+id/heroStageView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <com.x.talkingheros.engine.OverlayEffectsView
+            android:id="@+id/overlayEffectsView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <!-- Classic Talking Reward Hand sliding in from left edge for +10 Free Food -->
+        <ImageView
+            android:id="@+id/foodRewardHand"
+            android:layout_width="86dp"
+            android:layout_height="86dp"
+            android:layout_alignParentStart="true"
+            android:layout_centerVertical="true"
+            android:layout_marginStart="-6dp"
+            android:contentDescription="@string/watch_ad_button"
+            android:scaleType="fitCenter"
+            android:src="@drawable/food_reward_hand"
+            android:visibility="gone" />
+
+        <!-- Reward Earned Bubble (original popupbackgroundsmall + snack_popup_small) -->
         <LinearLayout
-            android:id="@+id/topLeftControls"
+            android:id="@+id/rewardBubbleLayout"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_alignParentStart="true"
-            android:layout_alignParentTop="true"
+            android:layout_centerHorizontal="true"
+            android:layout_marginTop="74dp"
+            android:background="@drawable/popupbackgroundsmall"
             android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:orientation="horizontal"
+            android:paddingHorizontal="18dp"
+            android:paddingVertical="10dp"
+            android:visibility="gone">
 
-            <ImageButton
-                android:id="@+id/btnRecord"
-                android:layout_width="64dp"
-                android:layout_height="64dp"
-                android:background="@android:color/transparent"
-                android:contentDescription="@string/recording_started"
-                android:scaleType="fitCenter"
-                android:src="@drawable/button_rec0" />
-
-            <ImageButton
-                android:id="@+id/btnGallery"
-                android:layout_width="58dp"
-                android:layout_height="58dp"
-                android:layout_marginStart="6dp"
-                android:background="@android:color/transparent"
-                android:contentDescription="@string/gallery_title"
-                android:scaleType="fitCenter"
-                android:src="@drawable/btn_gallery" />
+            <ImageView
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:contentDescription="@string/watch_ad_count"
+                android:src="@drawable/snack_popup_small" />
 
             <TextView
-                android:id="@+id/tvRecordTimer"
+                android:id="@+id/tvRewardBubble"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
-                android:background="@color/th_pill_bg"
-                android:paddingHorizontal="10dp"
-                android:paddingVertical="4dp"
-                android:text="● 00:00"
-                android:textColor="@color/th_rec_red"
-                android:textSize="13sp"
-                android:textStyle="bold"
-                android:visibility="gone" />
+                android:shadowColor="#000000"
+                android:shadowDx="1"
+                android:shadowDy="1"
+                android:shadowRadius="2"
+                android:text="+10"
+                android:textColor="#FFFFFF"
+                android:textSize="22sp"
+                android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- Top Right: Mic Status Pill & Info -->
-        <LinearLayout
-            android:id="@+id/topRightControls"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_alignParentTop="true"
-            android:layout_alignParentEnd="true"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+        <!-- UI Controls Overlay -->
+        <RelativeLayout
+            android:id="@+id/controlsOverlay"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:padding="14dp">
 
-            <TextView
-                android:id="@+id/tvMicBadge"
+            <!-- Top Left: Record + Gallery -->
+            <LinearLayout
+                android:id="@+id/topLeftControls"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="8dp"
-                android:background="@color/th_pill_bg"
-                android:paddingHorizontal="12dp"
-                android:paddingVertical="6dp"
-                android:text="@string/mic_disabled"
-                android:textColor="@color/th_text_primary"
-                android:textSize="12sp"
-                android:textStyle="bold" />
-
-            <ImageButton
-                android:id="@+id/btnInfo"
-                android:layout_width="58dp"
-                android:layout_height="58dp"
-                android:background="@android:color/transparent"
-                android:contentDescription="@string/app_name"
-                android:scaleType="fitCenter"
-                android:src="@drawable/button_info" />
-        </LinearLayout>
-
-        <!-- Bottom Left: Fart & Scratch Buttons -->
-        <LinearLayout
-            android:id="@+id/bottomLeftButtons"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_alignParentStart="true"
-            android:layout_alignParentBottom="true"
-            android:layout_marginBottom="8dp"
-            android:orientation="vertical">
-
-            <ImageButton
-                android:id="@+id/btnFart"
-                android:layout_width="68dp"
-                android:layout_height="68dp"
-                android:layout_marginBottom="10dp"
-                android:background="@android:color/transparent"
-                android:contentDescription="Fart"
-                android:scaleType="fitCenter"
-                android:src="@drawable/btngasmask" />
-
-            <ImageButton
-                android:id="@+id/btnScratch"
-                android:layout_width="68dp"
-                android:layout_height="68dp"
-                android:background="@android:color/transparent"
-                android:contentDescription="Scratch"
-                android:scaleType="fitCenter"
-                android:src="@drawable/btn_scratch" />
-        </LinearLayout>
-
-        <!-- Bottom Right: Expandable Food Tray & Food Button -->
-        <LinearLayout
-            android:id="@+id/bottomRightFoodLayout"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_alignParentEnd="true"
-            android:layout_alignParentBottom="true"
-            android:layout_marginBottom="8dp"
-            android:gravity="center_horizontal"
-            android:orientation="vertical">
-
-            <LinearLayout
-                android:id="@+id/foodTray"
-                android:layout_width="70dp"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="6dp"
-                android:background="@drawable/food_picker"
-                android:gravity="center_horizontal"
-                android:orientation="vertical"
-                android:paddingVertical="8dp"
-                android:visibility="gone">
+                android:layout_alignParentStart="true"
+                android:layout_alignParentTop="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
                 <ImageButton
-                    android:id="@+id/foodChilli"
-                    android:layout_width="52dp"
-                    android:layout_height="52dp"
+                    android:id="@+id/btnRecord"
+                    android:layout_width="64dp"
+                    android:layout_height="64dp"
                     android:background="@android:color/transparent"
+                    android:contentDescription="@string/recording_started"
                     android:scaleType="fitCenter"
-                    android:src="@drawable/food_pepper" />
+                    android:src="@drawable/button_rec0" />
 
                 <ImageButton
-                    android:id="@+id/foodSandwich"
-                    android:layout_width="52dp"
-                    android:layout_height="52dp"
+                    android:id="@+id/btnGallery"
+                    android:layout_width="58dp"
+                    android:layout_height="58dp"
+                    android:layout_marginStart="6dp"
                     android:background="@android:color/transparent"
+                    android:contentDescription="@string/gallery_title"
                     android:scaleType="fitCenter"
-                    android:src="@drawable/food_sandwich" />
+                    android:src="@drawable/btn_gallery" />
 
-                <ImageButton
-                    android:id="@+id/foodMilk"
-                    android:layout_width="52dp"
-                    android:layout_height="52dp"
-                    android:background="@android:color/transparent"
-                    android:scaleType="fitCenter"
-                    android:src="@drawable/food_milk" />
-
-                <ImageButton
-                    android:id="@+id/foodCake"
-                    android:layout_width="52dp"
-                    android:layout_height="52dp"
-                    android:background="@android:color/transparent"
-                    android:scaleType="fitCenter"
-                    android:src="@drawable/food_cake" />
-
-                <ImageButton
-                    android:id="@+id/foodIceCream"
-                    android:layout_width="52dp"
-                    android:layout_height="52dp"
-                    android:background="@android:color/transparent"
-                    android:scaleType="fitCenter"
-                    android:src="@drawable/food_icecream" />
-
-                <ImageButton
-                    android:id="@+id/foodWatermelon"
-                    android:layout_width="52dp"
-                    android:layout_height="52dp"
-                    android:background="@android:color/transparent"
-                    android:scaleType="fitCenter"
-                    android:src="@drawable/food_watermelon" />
+                <TextView
+                    android:id="@+id/tvRecordTimer"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:background="@color/th_pill_bg"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="4dp"
+                    android:text="● 00:00"
+                    android:textColor="@color/th_rec_red"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
             </LinearLayout>
 
-            <ImageButton
-                android:id="@+id/btnFood"
-                android:layout_width="70dp"
-                android:layout_height="70dp"
-                android:background="@android:color/transparent"
-                android:contentDescription="Food"
-                android:scaleType="fitCenter"
-                android:src="@drawable/btnfood" />
-        </LinearLayout>
+            <!-- Top Right: Mic Status Pill & Info -->
+            <LinearLayout
+                android:id="@+id/topRightControls"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_alignParentTop="true"
+                android:layout_alignParentEnd="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
+                <TextView
+                    android:id="@+id/tvMicBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="8dp"
+                    android:background="@color/th_pill_bg"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="6dp"
+                    android:text="@string/mic_disabled"
+                    android:textColor="@color/th_text_primary"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <ImageButton
+                    android:id="@+id/btnInfo"
+                    android:layout_width="58dp"
+                    android:layout_height="58dp"
+                    android:background="@android:color/transparent"
+                    android:contentDescription="@string/app_name"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/button_info" />
+            </LinearLayout>
+
+            <!-- Bottom Left: Fart & Scratch Buttons -->
+            <LinearLayout
+                android:id="@+id/bottomLeftButtons"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_alignParentStart="true"
+                android:layout_alignParentBottom="true"
+                android:layout_marginBottom="8dp"
+                android:orientation="vertical">
+
+                <ImageButton
+                    android:id="@+id/btnFart"
+                    android:layout_width="68dp"
+                    android:layout_height="68dp"
+                    android:layout_marginBottom="10dp"
+                    android:background="@android:color/transparent"
+                    android:contentDescription="Fart"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/btngasmask" />
+
+                <ImageButton
+                    android:id="@+id/btnScratch"
+                    android:layout_width="68dp"
+                    android:layout_height="68dp"
+                    android:background="@android:color/transparent"
+                    android:contentDescription="Scratch"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/btn_scratch" />
+            </LinearLayout>
+
+            <!-- Bottom Right: Expandable Food Tray & Food Button with live counter badge -->
+            <LinearLayout
+                android:id="@+id/bottomRightFoodLayout"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_alignParentEnd="true"
+                android:layout_alignParentBottom="true"
+                android:layout_marginBottom="8dp"
+                android:gravity="center_horizontal"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:id="@+id/foodTray"
+                    android:layout_width="70dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="6dp"
+                    android:background="@drawable/food_picker"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical"
+                    android:paddingVertical="8dp"
+                    android:visibility="gone">
+
+                    <ImageButton
+                        android:id="@+id/foodChilli"
+                        android:layout_width="52dp"
+                        android:layout_height="52dp"
+                        android:background="@android:color/transparent"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/food_pepper" />
+
+                    <ImageButton
+                        android:id="@+id/foodSandwich"
+                        android:layout_width="52dp"
+                        android:layout_height="52dp"
+                        android:background="@android:color/transparent"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/food_sandwich" />
+
+                    <ImageButton
+                        android:id="@+id/foodMilk"
+                        android:layout_width="52dp"
+                        android:layout_height="52dp"
+                        android:background="@android:color/transparent"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/food_milk" />
+
+                    <ImageButton
+                        android:id="@+id/foodCake"
+                        android:layout_width="52dp"
+                        android:layout_height="52dp"
+                        android:background="@android:color/transparent"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/food_cake" />
+
+                    <ImageButton
+                        android:id="@+id/foodIceCream"
+                        android:layout_width="52dp"
+                        android:layout_height="52dp"
+                        android:background="@android:color/transparent"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/food_icecream" />
+
+                    <ImageButton
+                        android:id="@+id/foodWatermelon"
+                        android:layout_width="52dp"
+                        android:layout_height="52dp"
+                        android:background="@android:color/transparent"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/food_watermelon" />
+                </LinearLayout>
+
+                <FrameLayout
+                    android:layout_width="76dp"
+                    android:layout_height="76dp">
+
+                    <ImageButton
+                        android:id="@+id/btnFood"
+                        android:layout_width="70dp"
+                        android:layout_height="70dp"
+                        android:layout_gravity="bottom|end"
+                        android:background="@android:color/transparent"
+                        android:contentDescription="Food"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/btnfood" />
+
+                    <TextView
+                        android:id="@+id/tvFoodBadge"
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:layout_gravity="top|end"
+                        android:background="@drawable/bg_food_badge"
+                        android:gravity="center"
+                        android:text="6"
+                        android:textColor="#FFFFFF"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+                </FrameLayout>
+            </LinearLayout>
+        </RelativeLayout>
     </RelativeLayout>
 
-    <!-- Exact Tom-Style Opening Studio Splash (X LLC on crisp white) -->
-    <ImageView
+    <!-- Classic White Opening X LLC Brand Splash Screen -->
+    <FrameLayout
         android:id="@+id/splashOverlay"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:background="@color/th_splash_white"
         android:clickable="true"
-        android:contentDescription="@string/company_name"
-        android:focusable="true"
-        android:keepScreenOn="true"
-        android:scaleType="centerCrop"
-        android:src="@drawable/splash_opening" />
+        android:focusable="true">
 
-</FrameLayout>
+        <ImageView
+            android:id="@+id/ivSplashBrand"
+            android:layout_width="280dp"
+            android:layout_height="280dp"
+            android:layout_gravity="center"
+            android:contentDescription="@string/app_name"
+            android:scaleType="fitCenter"
+            android:src="@drawable/splash_opening" />
+    </FrameLayout>
+
+</RelativeLayout>

@@ -68,6 +68,11 @@ public final class SoundEffectsPlayer {
     private final Map<String, Integer> soundIds = new HashMap<>();
     private final Map<String, short[]> pcmCache = new HashMap<>();
     private volatile RecorderAudioSink recorderSink;
+    private volatile boolean sfxEnabled = true;
+
+    public void setSfxEnabled(boolean enabled) {
+        this.sfxEnabled = enabled;
+    }
 
     public SoundEffectsPlayer(Context context) {
         AudioAttributes attrs = new AudioAttributes.Builder()
@@ -98,11 +103,14 @@ public final class SoundEffectsPlayer {
     }
 
     public long play(String name) {
+        short[] pcm = pcmCache.get(name);
+        if (!sfxEnabled) {
+            return pcm != null ? (pcm.length * 1000L) / 16000L : 800L;
+        }
         Integer id = soundIds.get(name);
         if (id != null) {
             soundPool.play(id, 1.0f, 1.0f, 1, 0, 1.0f);
         }
-        short[] pcm = pcmCache.get(name);
         RecorderAudioSink sink = recorderSink;
         if (pcm != null && sink != null) {
             sink.onSfxPcm(pcm, pcm.length);
