@@ -1,0 +1,27 @@
+{
+  "hero_id": "chai_wala",
+  "display_name": "Chai Wala",
+  "app_name": "Talking Heros",
+  "company_name": "X LLC",
+  "package_id": "com.x.talkingheros",
+  "voice_pitch_semitones": 6.0,
+  "voice_rate_pct": 15.0,
+  "landmarks": {
+    "eye_h": 0.838,
+    "eye_x": 0.049,
+    "eye_y_fwd": 0.0615,
+    "eye_r": 0.0185,
+    "eyelid_skin_rgb": [0.50, 0.29, 0.22],
+    "lip_h": 0.7575,
+    "mouth_w": 0.043,
+    "mouth_yf_min": 0.072,
+    "belly_h": 0.42,
+    "head_mask_h": 0.69,
+    "eye_rough_h_min": 0.815,
+    "eye_rough_h_max": 0.858,
+    "sleeve_h_min": 0.42,
+    "sleeve_h_max": 0.62
+  },
+  "clips": 25,
+  "total_frames": 1219
+}

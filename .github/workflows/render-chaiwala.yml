@@ -16,6 +16,11 @@ on:
         required: false
         default: '8'
         type: string
+      hero_id:
+        description: 'Hero profile folder under heroes/<hero_id>/hero.json (default chai_wala)'
+        required: false
+        default: 'chai_wala'
+        type: string
 
 jobs:
   lookdev:
@@ -30,13 +35,17 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           mkdir -p /tmp/in /tmp/out
-          gh release download seed-assets-v0 \
-            -p "chai_wala_rigged.fbx" \
-            -p "alley_orig_clean.png" \
-            -p "tex_front_dilated.png" \
-            -p "tex_back_dilated.png" \
-            -D /tmp/in \
-            -R "${{ github.repository }}"
+          HID="${{ github.event.inputs.hero_id || 'chai_wala' }}"
+          if [ "$HID" = "chai_wala" ]; then
+            gh release download seed-assets-v0 \
+              -p "chai_wala_rigged.fbx" \
+              -p "alley_orig_clean.png" \
+              -p "tex_front_dilated.png" \
+              -p "tex_back_dilated.png" \
+              -D /tmp/in -R "${{ github.repository }}"
+          else
+            gh release download "seed-assets-${HID}" -D /tmp/in -R "${{ github.repository }}"
+          fi
           ls -lh /tmp/in
 
       - name: Install Blender 4.2.3 LTS & Pillow
@@ -50,10 +59,16 @@ jobs:
 
       - name: Render LookDev diagnostic frames
         run: |
+          HID="${{ github.event.inputs.hero_id || 'chai_wala' }}"
+          FBX=$(ls /tmp/in/*.fbx | head -n1)
+          FRONT=$(ls /tmp/in/*front*.png | head -n1)
+          BACK=$(ls /tmp/in/*back*.png | head -n1)
+          CFG="heroes/${HID}/hero.json"
           /tmp/blender/blender -b --python-exit-code 1 --python scripts/render_chaiwala_scenes.py -- \
-            --fbx /tmp/in/chai_wala_rigged.fbx \
-            --front-tex /tmp/in/tex_front_dilated.png \
-            --back-tex /tmp/in/tex_back_dilated.png \
+            --fbx "$FBX" \
+            --front-tex "$FRONT" \
+            --back-tex "$BACK" \
+            --config "$CFG" \
             --out /tmp/out \
             --mode lookdev \
             --samples "${{ github.event.inputs.samples || '8' }}"
@@ -70,7 +85,8 @@ jobs:
               'lookdev_front.png', 'lookdev_mouth_open.png', 'lookdev_blink.png',
               'lookdev_chilli.png', 'lookdev_burger.png', 'lookdev_icecream.png',
               'lookdev_cake_0001.png', 'lookdev_cake_0032.png',
-              'lookdev_milk.png', 'lookdev_watermelon_0012.png', 'lookdev_watermelon_0045.png',
+              'lookdev_milk.png', 'lookdev_knockout.png',
+              'lookdev_watermelon_0012.png', 'lookdev_watermelon_0045.png',
               'lookdev_namaste.png', 'lookdev_chai_sip.png'
           ]
           tiles = []
@@ -128,12 +144,16 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           mkdir -p /tmp/in /tmp/out /tmp/webp
-          gh release download seed-assets-v0 \
-            -p "chai_wala_rigged.fbx" \
-            -p "tex_front_dilated.png" \
-            -p "tex_back_dilated.png" \
-            -D /tmp/in \
-            -R "${{ github.repository }}"
+          HID="${{ github.event.inputs.hero_id || 'chai_wala' }}"
+          if [ "$HID" = "chai_wala" ]; then
+            gh release download seed-assets-v0 \
+              -p "chai_wala_rigged.fbx" \
+              -p "tex_front_dilated.png" \
+              -p "tex_back_dilated.png" \
+              -D /tmp/in -R "${{ github.repository }}"
+          else
+            gh release download "seed-assets-${HID}" -D /tmp/in -R "${{ github.repository }}"
+          fi
 
       - name: Install Blender 4.2.3 LTS & Pillow
         run: |
@@ -146,10 +166,16 @@ jobs:
 
       - name: Render assigned animation shard (${{ matrix.shard.clips }})
         run: |
+          HID="${{ github.event.inputs.hero_id || 'chai_wala' }}"
+          FBX=$(ls /tmp/in/*.fbx | head -n1)
+          FRONT=$(ls /tmp/in/*front*.png | head -n1)
+          BACK=$(ls /tmp/in/*back*.png | head -n1)
+          CFG="heroes/${HID}/hero.json"
           /tmp/blender/blender -b --python-exit-code 1 --python scripts/render_chaiwala_scenes.py -- \
-            --fbx /tmp/in/chai_wala_rigged.fbx \
-            --front-tex /tmp/in/tex_front_dilated.png \
-            --back-tex /tmp/in/tex_back_dilated.png \
+            --fbx "$FBX" \
+            --front-tex "$FRONT" \
+            --back-tex "$BACK" \
+            --config "$CFG" \
             --out /tmp/out \
             --mode render \
             --clips "${{ matrix.shard.clips }}" \

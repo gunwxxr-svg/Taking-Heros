@@ -1,4 +1,5 @@
 import argparse
+import json
 import math
 import os
 import sys
@@ -6,6 +7,24 @@ from collections import defaultdict, deque
 import bpy
 import bmesh
 from mathutils import Matrix, Vector
+
+DEFAULT_LANDMARKS = {
+    'eye_h': 0.838,
+    'eye_x': 0.049,
+    'eye_y_fwd': 0.0615,
+    'eye_r': 0.0185,
+    'eyelid_skin_rgb': [0.50, 0.29, 0.22],
+    'lip_h': 0.7575,
+    'mouth_w': 0.043,
+    'mouth_yf_min': 0.072,
+    'belly_h': 0.42,
+    'head_mask_h': 0.69,
+    'eye_rough_h_min': 0.815,
+    'eye_rough_h_max': 0.858,
+    'sleeve_h_min': 0.42,
+    'sleeve_h_max': 0.62,
+}
+HERO_LM = dict(DEFAULT_LANDMARKS)
 
 CLIP_FRAMES = {
     '01_blink': 3,
@@ -93,7 +112,7 @@ def parent_to_head_bone(obj, arm):
     return parent_mat.to_3x3().inverted()
 
 def sculpt_mouth_pocket_and_eye_sockets(mesh_obj, fwd, pos_x):
-    """Add real 3D openable oral cavity at h=0.761 and deep feathered eye sockets at h=0.838."""
+    """Add real 3D openable oral cavity at exact lip_h and recessed eye sockets at eye_h."""
     bpy.context.view_layer.update()
     mw = mesh_obj.matrix_world
     inv_mw = mw.inverted()
@@ -105,7 +124,12 @@ def sculpt_mouth_pocket_and_eye_sockets(mesh_obj, fwd, pos_x):
     z_min, z_max = min(zs), max(zs)
     H = max(z_max - z_min, 1e-4)
     cx = 0.5 * (min(xs) + max(xs))
-    z_lip = z_min + 0.761 * H
+    lip_h = float(HERO_LM['lip_h'])
+    mouth_w = float(HERO_LM['mouth_w'])
+    mouth_yf_min = float(HERO_LM['mouth_yf_min'])
+    eye_h = float(HERO_LM['eye_h'])
+    eye_x = float(HERO_LM['eye_x'])
+    z_lip = z_min + lip_h * H
 
     # Weld all unwelded UV-island boundary cracks into 1 single water-tight manifold mesh!
     bm = bmesh.new()
@@ -120,8 +144,8 @@ def sculpt_mouth_pocket_and_eye_sockets(mesh_obj, fwd, pos_x):
 
     # 1. Gently recess L/R eyeball sockets tightly matched to eyeball radius (zero black border gap!)
     for sgn in (-1.0, 1.0):
-        ex_c = cx + sgn * 0.049 * H
-        ez_c = z_min + 0.838 * H
+        ex_c = cx + sgn * eye_x * H
+        ez_c = z_min + eye_h * H
         for v in bm.verts:
             wp = mw @ v.co
             dx = (wp.dot(pos_x) - ex_c) / (0.0205 * H)
@@ -129,16 +153,16 @@ def sculpt_mouth_pocket_and_eye_sockets(mesh_obj, fwd, pos_x):
             yf = wp.dot(fwd) / H
             r2 = dx * dx + dz * dz
             if r2 < 1.0 and 0.055 <= yf <= 0.095:
-                if abs(wp.dot(pos_x) - cx) / H >= 0.026 and wp.z <= z_min + 0.854 * H:
-                    top_fade = min(1.0, max(0.0, (z_min + 0.854 * H - wp.z) / (0.010 * H)))
+                if abs(wp.dot(pos_x) - cx) / H >= 0.026 and wp.z <= z_min + (eye_h + 0.016) * H:
+                    top_fade = min(1.0, max(0.0, (z_min + (eye_h + 0.016) * H - wp.z) / (0.010 * H)))
                     fac = ((1.0 - r2) ** 0.70) * top_fade
                     v.co = inv_mw @ (wp - fwd * (0.0235 * H * fac))
 
-    # 2. Bisect horizontal lip seam at z_lip ONLY inside mouth oval, split edges & extrude deep 3D mouth cavity
+    # 2. Bisect horizontal lip seam RIGHT between upper & lower lips (below mustache & upper lip!)
     mouth_vs = set()
     for v in bm.verts:
         wp = mw @ v.co
-        if abs(wp.dot(pos_x) - cx) / H <= 0.050 and 0.746 <= (wp.z - z_min) / H <= 0.776 and wp.dot(fwd) / H >= 0.072:
+        if abs(wp.dot(pos_x) - cx) / H <= mouth_w + 0.008 and abs((wp.z - z_min) / H - lip_h) <= 0.013 and wp.dot(fwd) / H >= mouth_yf_min:
             mouth_vs.add(v)
     mouth_faces = [f for f in bm.faces if any(v in mouth_vs for v in f.verts)]
     mouth_edges = list({e for f in mouth_faces for e in f.edges})
@@ -158,7 +182,7 @@ def sculpt_mouth_pocket_and_eye_sockets(mesh_obj, fwd, pos_x):
     for g in res.get('geom_cut', []):
         if isinstance(g, bmesh.types.BMEdge):
             mid = mw @ (0.5 * (g.verts[0].co + g.verts[1].co))
-            if abs(mid.dot(pos_x) - cx) / H <= 0.043 and mid.dot(fwd) / H >= 0.075:
+            if abs(mid.dot(pos_x) - cx) / H <= mouth_w and mid.dot(fwd) / H >= mouth_yf_min + 0.002:
                 lip_edges.append(g)
 
     cavity_faces = []
@@ -171,9 +195,9 @@ def sculpt_mouth_pocket_and_eye_sockets(mesh_obj, fwd, pos_x):
         open_edges = [
             e for e in bm.edges
             if e.is_boundary and len(e.link_faces) == 1
-            and abs(0.5 * ((mw @ e.verts[0].co).z + (mw @ e.verts[1].co).z) - z_lip) <= 0.003 * H
-            and (mw @ e.verts[0].co).dot(fwd) / H >= 0.072
-            and abs((mw @ e.verts[0].co).dot(pos_x) - cx) / H <= 0.046
+            and abs(0.5 * ((mw @ e.verts[0].co).z + (mw @ e.verts[1].co).z) - z_lip) <= 0.0022 * H
+            and (mw @ e.verts[0].co).dot(fwd) / H >= mouth_yf_min
+            and abs((mw @ e.verts[0].co).dot(pos_x) - cx) / H <= mouth_w + 0.003
         ]
         front_v_upper = {}
         for e in open_edges:
@@ -500,9 +524,12 @@ def add_facial_and_belly_shape_keys(mesh_obj, fwd, pos_x, z_min, H, cx, z_lip, l
     sk_blink = mesh_obj.shape_key_add(name='EyesBlink')
     sk_belly = mesh_obj.shape_key_add(name='BellyBig')
 
-    belly_c = pos_x * cx - fwd * (0.04 * H) + Vector((0, 0, z_min + 0.42 * H))
-    eye_l_c = Vector((0, 0, z_min + 0.838 * H)) + pos_x * (0.050 * H) + fwd * (0.075 * H)
-    eye_r_c = Vector((0, 0, z_min + 0.838 * H)) - pos_x * (0.050 * H) + fwd * (0.075 * H)
+    lip_h = (z_lip - z_min) / H
+    eye_h = float(HERO_LM['eye_h'])
+    eye_x = float(HERO_LM['eye_x'])
+    belly_c = pos_x * cx - fwd * (0.04 * H) + Vector((0, 0, z_min + float(HERO_LM['belly_h']) * H))
+    eye_l_c = Vector((0, 0, z_min + eye_h * H)) + pos_x * (eye_x * H) + fwd * (0.075 * H)
+    eye_r_c = Vector((0, 0, z_min + eye_h * H)) - pos_x * (eye_x * H) + fwd * (0.075 * H)
 
     for i, v in enumerate(mesh.vertices):
         wp = mw @ v.co
@@ -512,16 +539,19 @@ def add_facial_and_belly_shape_keys(mesh_obj, fwd, pos_x, z_min, H, cx, z_lip, l
         yf = wp.dot(fwd) / H
         is_upper_lip, is_cav, _ = lip_side[i]
 
-        # 1. JawOpen: cleanly separates upper & lower lips at z_lip to open hollow mouth cavity!
-        if 0.688 <= h <= 0.785 and lat <= 0.088 and yf >= 0.020:
-            edge_fade = max(0.0, 1.0 - max(0.0, (lat - 0.032) / 0.056))
-            if is_upper_lip and wp.z <= z_lip + 0.015 * H:
-                wt = max(0.0, 1.0 - (wp.z - z_lip) / (0.015 * H)) * edge_fade
-                sk_jaw.data[i].co = inv_mw @ (wp + Vector((0, 0, 0.008 * H * wt)))
+        # 1. JawOpen: organic oval parting right between lips, keeping mustache & pink upper lip intact!
+        if (lip_h - 0.068) <= h <= (lip_h + 0.011) and lat <= 0.056 and yf >= 0.025:
+            if is_upper_lip and wp.z <= z_lip + 0.0085 * H:
+                arch_u = math.cos(min(1.0, lat / 0.044) * math.pi * 0.5) ** 1.15
+                wt = max(0.0, 1.0 - max(0.0, wp.z - z_lip) / (0.0085 * H)) * arch_u
+                sk_jaw.data[i].co = inv_mw @ (wp + Vector((0, 0, 0.005 * H * wt)) - fwd * (0.003 * H * wt))
             elif not is_upper_lip:
-                bot_fade = math.sin(min(1.0, max(0.0, (h - 0.688) / 0.075)) * math.pi * 0.5)
-                drop = 0.048 * H * bot_fade * edge_fade
-                sk_jaw.data[i].co = inv_mw @ (wp + Vector((0, 0, -drop)))
+                arch_l = math.cos(min(1.0, lat / 0.055) * math.pi * 0.5) ** 1.15
+                bot_fade = math.sin(min(1.0, max(0.0, (h - (lip_h - 0.066)) / 0.066)) * math.pi * 0.5)
+                top_prox = max(0.0, 1.0 - max(0.0, z_lip - wp.z) / (0.016 * H))
+                drop = 0.044 * H * bot_fade * arch_l
+                recess = 0.012 * H * top_prox * arch_l
+                sk_jaw.data[i].co = inv_mw @ (wp + Vector((0, 0, -drop)) - fwd * recess)
 
         # 2. CheeksPuff
         if 0.74 <= h <= 0.810 and 0.035 <= lat <= 0.118 and yf >= 0.03:
@@ -592,7 +622,8 @@ def build_3d_eyes_and_mouth_organs(arm, fwd, pos_x, z_min, H, cx, z_lip):
     nt.links.new(ramp.outputs['Color'], bs_e.inputs['Base Color'])
 
     # Linear warm skin tone matched to forehead/cheek albedo + matte diffuse finish + thin lash crease edge
-    m_lid = make_mat('EyelidSkin', (0.50, 0.29, 0.22), r=0.58, sub=0.0, spec=0.18)
+    skin_rgb = tuple(HERO_LM['eyelid_skin_rgb'])
+    m_lid = make_mat('EyelidSkin', skin_rgb, r=0.58, sub=0.0, spec=0.18)
     m_lash = make_mat('LashCrease', (0.11, 0.055, 0.035), r=0.65, sub=0.0, spec=0.10)
     m_teeth = make_mat('TeethWhite', (0.95, 0.94, 0.90), r=0.18)
     m_tongue = make_mat('TonguePink', (0.85, 0.25, 0.30), r=0.32, sub=0.20)
@@ -602,9 +633,12 @@ def build_3d_eyes_and_mouth_organs(arm, fwd, pos_x, z_min, H, cx, z_lip):
 
     eyes = {}
     lids = {}
-    r_eye = 0.0185 * H
+    r_eye = float(HERO_LM['eye_r']) * H
+    eye_h = float(HERO_LM['eye_h'])
+    eye_x = float(HERO_LM['eye_x'])
+    eye_yf = float(HERO_LM['eye_y_fwd'])
     for s_name, sgn in (('L', 1.0), ('R', -1.0)):
-        loc = pos_x * (cx + sgn * 0.049 * H) + fwd * (0.0615 * H) + Vector((0, 0, z_min + 0.838 * H))
+        loc = pos_x * (cx + sgn * eye_x * H) + fwd * (eye_yf * H) + Vector((0, 0, z_min + eye_h * H))
         bpy.ops.mesh.primitive_uv_sphere_add(segments=26, ring_count=18, radius=1.0)
         eo = bpy.context.active_object; eo.name = f'Eye3D_{s_name}'
         eo.scale = (r_eye, r_eye, r_eye)
@@ -615,8 +649,8 @@ def build_3d_eyes_and_mouth_organs(arm, fwd, pos_x, z_min, H, cx, z_lip):
         parent_to_head_bone(eo, arm)
         eyes[s_name] = (eo, eo.location.copy(), eo.rotation_euler.copy())
 
-        # Upper Eyelid low-profile shell closely hugging eyeball with dark curved lash edge
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=16, radius=1.022 * r_eye)
+        # Upper Eyelid hemispherical dome strictly outside eyeball radius (1.050 * r_eye) so sclera never pokes through!
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=16, radius=1.050 * r_eye)
         lo = bpy.context.active_object; lo.name = f'Lid3D_{s_name}'
         lo.data.materials.append(m_lid)
         lo.data.materials.append(m_lash)
@@ -624,18 +658,34 @@ def build_3d_eyes_and_mouth_organs(arm, fwd, pos_x, z_min, H, cx, z_lip):
         bmesh.ops.bisect_plane(bm, geom=bm.verts[:]+bm.edges[:]+bm.faces[:],
                                plane_co=(0, 0, 0), plane_no=(0, -1, 0), clear_outer=True)
         bmesh.ops.bisect_plane(bm, geom=bm.verts[:]+bm.edges[:]+bm.faces[:],
-                               plane_co=(0, 0, 0), plane_no=(0, -0.32, -0.947), clear_outer=True)
+                               plane_co=(0, 0, 0), plane_no=(0, -0.15, -0.989), clear_outer=True)
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
         for bf in bm.faces:
             c = bf.calc_center_median()
             bf.material_index = 1 if (c.y < 0.14 * r_eye and c.z > 0.25 * r_eye) else 0
             bf.smooth = True
         bm.to_mesh(lo.data); bm.free()
-        lo.scale = (1.0, 1.0, 0.86)
         lo.location = loc
         lo.rotation_euler = eye_base_rot
         parent_to_head_bone(lo, arm)
         lids[s_name] = (lo, lo.location.copy(), lo.rotation_euler.copy())
+
+        # Matching Lower Eyelid cup rising smoothly on blink so closed eye shows a seamless lashline!
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=16, radius=1.038 * r_eye)
+        lo_b = bpy.context.active_object; lo_b.name = f'LidBot3D_{s_name}'
+        lo_b.data.materials.append(m_lid)
+        bm_b = bmesh.new(); bm_b.from_mesh(lo_b.data)
+        bmesh.ops.bisect_plane(bm_b, geom=bm_b.verts[:]+bm_b.edges[:]+bm_b.faces[:],
+                               plane_co=(0, 0, 0), plane_no=(0, 1, 0), clear_outer=True)
+        bmesh.ops.bisect_plane(bm_b, geom=bm_b.verts[:]+bm_b.edges[:]+bm_b.faces[:],
+                               plane_co=(0, 0, 0), plane_no=(0, 0.20, -0.980), clear_outer=True)
+        bmesh.ops.recalc_face_normals(bm_b, faces=bm_b.faces[:])
+        for bf in bm_b.faces: bf.smooth = True
+        bm_b.to_mesh(lo_b.data); bm_b.free()
+        lo_b.location = loc
+        lo_b.rotation_euler = eye_base_rot
+        parent_to_head_bone(lo_b, arm)
+        lids[f'{s_name}_lo'] = (lo_b, lo_b.location.copy(), lo_b.rotation_euler.copy())
 
     # Teeth & Tongue nested deep inside hollow oral cavity at rest (yf = 0.060*H) so closed lips show ZERO white teeth!
     def build_tooth_row(name, is_upper):
@@ -886,9 +936,12 @@ class RigAnimator:
                 kb = self.mesh_obj.data.shape_keys.key_blocks[nm]
                 kb.value = val; kb.keyframe_insert(data_path='value', frame=frame)
 
-        # Eyelids rotate down in bone-local coords around X when blinking
+        # Upper + Lower Eyelids rotate synchronously to meet seamlessly at eye equator on blink!
         for s_name, (lo, _, b_rot) in self.organs['lids'].items():
-            ang_open = -0.24 + blink * 1.78
+            if s_name.endswith('_lo'):
+                ang_open = 0.58 - blink * 1.72
+            else:
+                ang_open = -0.28 + blink * 1.62
             R = b_rot.to_matrix() @ Matrix.Rotation(ang_open, 3, 'X')
             lo.rotation_euler = R.to_euler()
             lo.keyframe_insert('rotation_euler', frame=frame)
@@ -903,12 +956,12 @@ class RigAnimator:
 
         # Teeth & Tongue glide forward ONLY as mouth opens so closed mouth is 100% leak-free!
         up_t, up_loc0, up_inv_p = self.organs['up_teeth']
-        up_delta_w = Vector((0, 0, 0.005 * self.H * jaw)) + self.fwd * (0.014 * self.H * jaw)
+        up_delta_w = Vector((0, 0, -0.001 * self.H * jaw)) + self.fwd * (0.013 * self.H * jaw)
         up_t.location = up_loc0 + (up_inv_p @ up_delta_w)
         up_t.keyframe_insert('location', frame=frame)
 
         lo_t, lo_loc0, lo_inv_p = self.organs['lo_teeth']
-        lo_delta_w = Vector((0, 0, -0.036 * self.H * jaw)) + self.fwd * (0.012 * self.H * jaw)
+        lo_delta_w = Vector((0, 0, -0.032 * self.H * jaw)) + self.fwd * (0.012 * self.H * jaw)
         lo_t.location = lo_loc0 + (lo_inv_p @ lo_delta_w)
         lo_t.keyframe_insert('location', frame=frame)
 
@@ -1146,19 +1199,48 @@ class RigAnimator:
             self.anim_arm('L', f, out_tilt=0.70, elbow_flex=0.25); self.anim_arm('R', f, out_tilt=0.70, elbow_flex=0.25)
             self.key_face(f, blink=1.0, jaw=0.32)
 
-        m_star = make_mat('StarGold', (1.0, 0.85, 0.12), r=0.18, met=0.4, em=(1.0, 0.78, 0.10), em_s=8.0)
+        m_star = make_ai_prop_mat('StarGoldAI', 'tex_knockout_star.jpg', roughness=0.14, metallic=0.88, bump_str=0.06, coat=0.65, scale=2.0, sat=1.35, val=1.12)
+        m_spark = make_mat('StarSparkle', (1.0, 0.92, 0.45), r=0.10, em=(1.0, 0.85, 0.25), em_s=10.0)
+        bpy.context.scene.frame_set(28); bpy.context.view_layer.update()
+        if 'head' in self.arm.pose.bones:
+            head_w = self.arm.matrix_world @ self.arm.pose.bones['head'].head
+        else:
+            head_w = -self.fwd * (0.55 * self.H) + Vector((0, 0, self.z_min + 0.22 * self.H))
+
         star_root = self.track(bpy.data.objects.new('StarRoot', None)); bpy.context.scene.collection.objects.link(star_root)
-        star_root.location = -self.fwd * (0.55 * self.H) + Vector((0, 0, self.z_min + 0.34 * self.H))
+        star_root.location = head_w + self.up * (0.14 * self.H) + self.fwd * (0.04 * self.H)
+        star_tilt = self.track(bpy.data.objects.new('StarTiltRing', None)); bpy.context.scene.collection.objects.link(star_tilt)
+        star_tilt.parent = star_root
+        star_tilt.rotation_euler = (-0.28, 0.08, 0.0)
+
         stars = []
-        for si in range(3):
-            a = si * (2 * math.pi / 3.0)
-            st = self._build_5point_star(f'KOStar_{si}', 0.048 * self.H, 0.012 * self.H, m_star, parent=star_root)
-            st.location = (math.cos(a) * 0.15 * self.H, math.sin(a) * 0.15 * self.H, 0.0)
-            st.rotation_euler = (math.radians(70), 0.0, a)
+        n_stars = 4
+        for si in range(n_stars):
+            a = si * (2.0 * math.pi / n_stars)
+            st = self._build_5point_star(f'KOStar_{si}', 0.052 * self.H, 0.016 * self.H, m_star, parent=star_tilt)
+            st.location = (math.cos(a) * 0.16 * self.H, math.sin(a) * 0.16 * self.H, 0.0)
+            st.rotation_euler = (math.radians(78), 0.0, a)
+            st.keyframe_insert('rotation_euler', frame=25)
+            st.rotation_euler = (math.radians(78), 2.0 * math.pi, a + 2.0 * math.pi)
+            st.keyframe_insert('rotation_euler', frame=66)
             stars.append(st)
+
+            # Twinkling mini diamond spark opposite each star
+            a_sp = a + math.pi / n_stars
+            bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.013 * self.H)
+            sp = self.track(bpy.context.active_object); sp.data.materials.append(m_spark)
+            sp.parent = star_tilt
+            sp.location = (math.cos(a_sp) * 0.13 * self.H, math.sin(a_sp) * 0.13 * self.H, 0.025 * self.H * (1 if si % 2 == 0 else -1))
+            stars.append(sp)
+
         self.key_visibility(stars, [(25, 66)])
-        for f in (25, 40, 55, 66):
-            star_root.rotation_euler = (0.0, 0.0, (f - 25) * 0.32); star_root.keyframe_insert('rotation_euler', frame=f)
+        star_tilt.rotation_euler = (-0.28, 0.08, 0.0); star_tilt.keyframe_insert('rotation_euler', frame=25)
+        star_tilt.rotation_euler = (-0.28, 0.08, 4.5 * math.pi); star_tilt.keyframe_insert('rotation_euler', frame=66)
+        for obj_lin in [star_tilt] + stars[::2]:
+            if obj_lin.animation_data and obj_lin.animation_data.action:
+                for fc in obj_lin.animation_data.action.fcurves:
+                    for kp in fc.keyframe_points:
+                        kp.interpolation = 'LINEAR'
 
         # Groggy recovery rubbing head
         self.key_neutral(70); self.key_root(70, loc=(0, 0, 0))
@@ -1411,8 +1493,8 @@ class RigAnimator:
             p_obj.location = face_c + fwd * (0.28 * H) - up * (0.24 * H) - cam_right * (0.22 * H)
             p_obj.rotation_euler = slant_q
             p_obj.keyframe_insert('location', frame=30); p_obj.keyframe_insert('rotation_euler', frame=30)
-            p_obj.location = face_c + cam_right * (s_sgn * 0.002 * H)
-            p_obj.rotation_euler = (slant_q.x + 0.08, slant_q.y - s_sgn * 0.10, slant_q.z + s_sgn * 0.08)
+            p_obj.location = face_c - cam_right * (s_sgn * 0.002 * H)
+            p_obj.rotation_euler = (slant_q.x + 0.04, slant_q.y, slant_q.z)
             p_obj.keyframe_insert('location', frame=32); p_obj.keyframe_insert('rotation_euler', frame=32)
             p_obj.location = face_c + cam_right * (s_sgn * 0.036 * H) - up * (0.06 * H)
             p_obj.rotation_euler = (slant_q.x + 0.25, slant_q.y - s_sgn * 0.34, slant_q.z + s_sgn * 0.26)
@@ -1987,17 +2069,17 @@ class RigAnimator:
         """Warm joyful Namaste greeting + celebratory shoulder bounce (played on food reward & taps!)."""
         self.key_neutral(1); self.reset_face(1); self.key_root(1)
         for f, up_t, fw_t, bow, sway, blk in (
-            (7,  0.34, 0.84, 0.14, 0.0,  0.22),
-            (15, 0.36, 0.86, 0.18, 0.0,  0.32),
-            (22, 0.42, 0.72, -0.04, 0.12, 0.10),
-            (27, 0.42, 0.72, -0.04, -0.12, 0.10),
+            (7,  0.24, 0.94, 0.12, 0.0,  0.18),
+            (15, 0.26, 0.96, 0.16, 0.0,  0.24),
+            (22, 0.32, 0.84, -0.04, 0.12, 0.08),
+            (27, 0.32, 0.84, -0.04, -0.12, 0.08),
         ):
             self.key_neutral(f)
             self.key_bone('spine', f, axis_rot(self.pos_x, bow * 0.6) @ axis_rot(self.fwd, sway))
             self.key_bone('head', f, axis_rot(self.pos_x, bow) @ axis_rot(self.fwd, -sway * 0.8))
-            self.anim_arm('L', f, up_tilt=up_t, fwd_tilt=fw_t, out_tilt=-0.30, elbow_flex=1.18, hand_up=0.85, hand_in=0.22)
-            self.anim_arm('R', f, up_tilt=up_t, fwd_tilt=fw_t, out_tilt=-0.30, elbow_flex=1.18, hand_up=0.85, hand_in=0.22)
-            self.key_face(f, jaw=0.16 if f in (15, 22, 27) else 0.05, blink=blk)
+            self.anim_arm('L', f, up_tilt=up_t, fwd_tilt=fw_t, out_tilt=-0.16, elbow_flex=1.18, hand_up=0.58, hand_in=-0.12)
+            self.anim_arm('R', f, up_tilt=up_t, fwd_tilt=fw_t, out_tilt=-0.16, elbow_flex=1.18, hand_up=0.58, hand_in=-0.12)
+            self.key_face(f, jaw=0.14 if f in (15, 22, 27) else 0.04, blink=blk)
         self.key_neutral(32); self.reset_face(32); self.key_root(32)
 
     def build_25_chai_sip(self):
@@ -2049,8 +2131,8 @@ class RigAnimator:
         tea.parent = cup_root; tea.location = (0, 0, 0.042 * H)
         for p in tea.data.polygons: p.use_smooth = False
 
-        for f, rot_k in ((1, (0.15, 0.15, 0.0)), (12, (0.28, 0.18, 0.0)), (22, (0.36, 0.18, 0.0)), (30, (0.10, 0.10, 0.0))):
-            cup_root.location = self.hand_pos('R', f, fwd_off=0.078, up_off=0.012, side_off=0.012)
+        for f, rot_k in ((1, (-0.10, 0.08, 0.0)), (12, (-0.18, 0.12, 0.0)), (22, (-0.22, 0.14, 0.0)), (30, (-0.08, 0.06, 0.0))):
+            cup_root.location = self.hand_pos('R', f, fwd_off=0.080, up_off=0.012, side_off=0.014)
             cup_root.rotation_euler = rot_k
             cup_root.keyframe_insert('location', frame=f); cup_root.keyframe_insert('rotation_euler', frame=f)
         self.key_visibility([kul, tea], [(1, 34)])
@@ -2122,6 +2204,7 @@ class RigAnimator:
         snap(self.build_07_ice_cream, [22], 'lookdev_icecream')
         snap(self.build_02_cake, [1, 32], 'lookdev_cake')
         snap(self.build_09_milk, [14], 'lookdev_milk')
+        snap(self.build_13_poke_knockout, [42], 'lookdev_knockout')
         snap(self.build_22_watermelon, [12, 45], 'lookdev_watermelon')
         snap(self.build_24_namaste, [15], 'lookdev_namaste')
         snap(self.build_25_chai_sip, [22], 'lookdev_chai_sip')
@@ -2157,10 +2240,17 @@ def main():
     ap.add_argument('--front-tex', required=True)
     ap.add_argument('--back-tex', required=True)
     ap.add_argument('--out', required=True)
+    ap.add_argument('--config', default='')
     ap.add_argument('--mode', choices=('lookdev', 'render'), default='lookdev')
     ap.add_argument('--clips', default='')
     ap.add_argument('--samples', type=int, default=8)
     args = ap.parse_args(argv)
+
+    if args.config and os.path.exists(args.config):
+        with open(args.config, 'r', encoding='utf-8') as cf:
+            cfg = json.load(cf)
+        HERO_LM.update(cfg.get('landmarks', {}))
+        print(f"Loaded hero landmarks from {args.config}: lip_h={HERO_LM['lip_h']}, eye_h={HERO_LM['eye_h']}")
 
     clear_scene()
     bpy.ops.import_scene.fbx(filepath=args.fbx)

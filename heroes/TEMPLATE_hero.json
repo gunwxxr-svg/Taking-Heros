@@ -1,0 +1,26 @@
+{
+  "hero_id": "NEW_HERO_ID",
+  "display_name": "New Hero Name",
+  "app_name": "Talking Heros",
+  "company_name": "X LLC",
+  "package_id": "com.x.talkingheros",
+  "voice_pitch_semitones": 6.0,
+  "voice_rate_pct": 15.0,
+  "landmarks": {
+    "eye_h": 0.840,
+    "eye_x": 0.048,
+    "eye_y_fwd": 0.062,
+    "eye_r": 0.0185,
+    "eyelid_skin_rgb": [0.55, 0.34, 0.25],
+    "lip_h": 0.758,
+    "mouth_w": 0.044,
+    "mouth_yf_min": 0.070,
+    "belly_h": 0.42,
+    "head_mask_h": 0.69,
+    "eye_rough_h_min": 0.815,
+    "eye_rough_h_max": 0.860,
+    "sleeve_h_min": 0.42,
+    "sleeve_h_max": 0.62
+  },
+  "notes": "Run `python3 scripts/setup_new_hero.py --hero <id> --fbx <rigged.fbx> --front <front.png> --back <back.png>` to auto-measure landmarks & trigger cloud build."
+}
