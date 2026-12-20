@@ -229,7 +229,7 @@ public final class MainActivity extends AppCompatActivity {
             updateFoodBadge(count);
             refreshRewardHandVisibility();
         }));
-        adManager.setReadyListener(() -> uiHandler.post(this::refreshRewardHandVisibility));
+        adManager.setReadyListener(available -> uiHandler.post(this::refreshRewardHandVisibility));
 
         videoRecorder = new ScreenVideoRecorder(this, stageView, overlayView, new ScreenVideoRecorder.Callback() {
             @Override
