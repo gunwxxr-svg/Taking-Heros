@@ -67,27 +67,32 @@ jobs:
           bg = Image.open('/tmp/in/alley_orig_clean.png').convert('RGBA')
           out_dir = '/tmp/out'
           names = [
-              'lookdev_front.png', 'lookdev_mouth_open.png', 'lookdev_blink.png', 'lookdev_tpose.png',
-              'lookdev_cake_0001.png', 'lookdev_cake_0032.png', 'lookdev_cake_0045.png', 'lookdev_cake_0078.png',
-              'lookdev_watermelon_0001.png', 'lookdev_watermelon_0045.png'
+              'lookdev_front.png', 'lookdev_mouth_open.png', 'lookdev_blink.png',
+              'lookdev_chilli.png', 'lookdev_burger.png', 'lookdev_icecream.png',
+              'lookdev_cake_0001.png', 'lookdev_cake_0032.png',
+              'lookdev_milk.png', 'lookdev_watermelon_0012.png', 'lookdev_watermelon_0045.png',
+              'lookdev_namaste.png', 'lookdev_chai_sip.png'
           ]
           tiles = []
           for nm in names:
-              fg = Image.open(os.path.join(out_dir, nm)).convert('RGBA')
-              if 'tpose' in nm:
-                  studio = Image.new('RGBA', fg.size, (34, 38, 46, 255))
-                  comp = Image.alpha_composite(studio, fg).convert('RGB')
-              else:
-                  comp = Image.alpha_composite(bg, fg).convert('RGB')
+              p = os.path.join(out_dir, nm)
+              if not os.path.exists(p):
+                  continue
+              fg = Image.open(p).convert('RGBA')
+              comp = Image.alpha_composite(bg, fg).convert('RGB')
               comp.save(os.path.join(out_dir, 'comp_' + nm))
               tiles.append((nm, comp))
 
+          cols = 7
+          rows = (len(tiles) + cols - 1) // cols
           w, h = 341, 512
-          grid = Image.new('RGB', (w * len(tiles), h + 30), (16, 18, 24))
+          grid = Image.new('RGB', (w * cols, (h + 30) * rows), (16, 18, 24))
           d = ImageDraw.Draw(grid)
           for idx, (nm, im) in enumerate(tiles):
-              grid.paste(im.resize((w, h), Image.Resampling.LANCZOS), (idx * w, 30))
-              d.text((idx * w + 8, 8), nm.replace('lookdev_', '').replace('.png', ''), fill=(255, 225, 100))
+              r, c = divmod(idx, cols)
+              x0, y0 = c * w, r * (h + 30)
+              grid.paste(im.resize((w, h), Image.Resampling.LANCZOS), (x0, y0 + 30))
+              d.text((x0 + 8, y0 + 8), nm.replace('lookdev_', '').replace('.png', ''), fill=(255, 225, 100))
           grid.save(os.path.join(out_dir, 'lookdev_grid.png'))
           PY
           ls -lh /tmp/out
@@ -112,8 +117,8 @@ jobs:
           - { id: 3, clips: '22_watermelon,12_pokeHead' }
           - { id: 4, clips: '09_milk,10_pokeFootLeft' }
           - { id: 5, clips: '13_pokeKnockout,15_skretchScreen,14_pokeTail' }
-          - { id: 6, clips: '05_frenchSandwich,17_strokeHappyLong' }
-          - { id: 7, clips: '16_stomach,11_pokeFootRight,18_talk02_DC,19_talk02_IC,20_talk04_DC,21_talk04_IC' }
+          - { id: 6, clips: '05_frenchSandwich,17_strokeHappyLong,24_namaste' }
+          - { id: 7, clips: '16_stomach,11_pokeFootRight,18_talk02_DC,19_talk02_IC,20_talk04_DC,21_talk04_IC,25_chaiSip' }
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -264,11 +269,11 @@ jobs:
                       '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out_mp4
                   ], check=True)
 
-          assert total == 1147, f"Expected 1147 frames, got {total}"
+          assert total == 1219, f"Expected 1219 frames, got {total}"
           print(f"Verified exact {total} frames across {len(clips)} clips!")
 
-          # Build summary mid-frame contact sheet of all 23 Chai Wala clips
-          cols, rows = 6, 4
+          # Build summary mid-frame contact sheet of all 25 Chai Wala clips
+          cols, rows = 7, 4
           tw, th = 220, 330
           grid = Image.new('RGB', (tw * cols, th * rows), (18, 20, 26))
           draw = ImageDraw.Draw(grid)
