@@ -22,7 +22,5 @@ public enum HeroAction {
     WATERMELON,
     YAWN,
     HUNGRY,
-    DUMPSTER,
-    NAMASTE,
-    CHAI_SIP
+    DUMPSTER
 }

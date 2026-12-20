@@ -49,7 +49,7 @@ import java.util.Random;
 /**
  * Talking Heros (com.x.talkingheros) by X INC.
  * Interactive 3D Chai Wala stage with 64-bit SoundTouch voice repeater,
- * classic zones, 25 actions (1,219 frames), food economy, AdMob banner/rewarded/interstitial,
+ * classic zones, 23 actions (1,147 frames), food economy, AdMob banner/rewarded/interstitial,
  * age gate + privacy consent + 5-star rate prompts, and MP4 recording/sharing.
  */
 public final class MainActivity extends AppCompatActivity {
@@ -123,9 +123,7 @@ public final class MainActivity extends AppCompatActivity {
                 if (idleFor >= IDLE_EVENT_DELAY_MS && stageView.getCurrentAction() == HeroAction.IDLE) {
                     HeroAction[] idleActions = {
                             HeroAction.YAWN,
-                            HeroAction.HUNGRY,
-                            HeroAction.CHAI_SIP,
-                            HeroAction.NAMASTE
+                            HeroAction.HUNGRY
                     };
                     playCharacterAction(idleActions[random.nextInt(idleActions.length)]);
                 }
@@ -360,12 +358,6 @@ public final class MainActivity extends AppCompatActivity {
             if (getSupportFragmentManager().findFragmentByTag("rate") == null) {
                 new RateAppDialogFragment().show(getSupportFragmentManager(), "rate");
             }
-        } else if (foodManager.getAppStartCount() <= 1) {
-            uiHandler.postDelayed(() -> {
-                if (!isFinishing()) {
-                    playCharacterAction(HeroAction.NAMASTE);
-                }
-            }, 650L);
         }
     }
 
@@ -391,7 +383,7 @@ public final class MainActivity extends AppCompatActivity {
         rewardBubbleLayout.animate().alpha(1f).setDuration(220L).start();
         uiHandler.postDelayed(hideRewardBubbleRunnable, 2_500L);
 
-        playCharacterAction(HeroAction.NAMASTE);
+        playCharacterAction(HeroAction.STROKE);
 
         if (isAdReward && adManager.isRewardedReady()) {
             uiHandler.postDelayed(() -> {
@@ -469,17 +461,6 @@ public final class MainActivity extends AppCompatActivity {
             animateBounce(v);
             toggleFoodTray(false);
             openFoodShop(false);
-        });
-
-        findViewById(R.id.btnNamaste).setOnClickListener(v -> {
-            animateBounce(v);
-            toggleFoodTray(false);
-            playCharacterAction(HeroAction.NAMASTE);
-        });
-        findViewById(R.id.btnChaiSip).setOnClickListener(v -> {
-            animateBounce(v);
-            toggleFoodTray(false);
-            playCharacterAction(HeroAction.CHAI_SIP);
         });
 
         findViewById(R.id.btnFart).setOnClickListener(v -> {
@@ -650,12 +631,6 @@ public final class MainActivity extends AppCompatActivity {
                 break;
             case DUMPSTER:
                 durMs = Math.max(1000L, sfxPlayer.play(random.nextBoolean() ? SoundEffectsPlayer.DUMPSTER_1 : SoundEffectsPlayer.DUMPSTER_2));
-                break;
-            case NAMASTE:
-                playSfxDelayed(SoundEffectsPlayer.STROKE_HAPPY, 120L);
-                break;
-            case CHAI_SIP:
-                playSfxDelayed(SoundEffectsPlayer.MILK_STRAW, 450L);
                 break;
             default:
                 break;

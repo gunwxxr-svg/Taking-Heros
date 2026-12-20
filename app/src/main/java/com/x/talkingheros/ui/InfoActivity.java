@@ -55,7 +55,7 @@ public final class InfoActivity extends AppCompatActivity {
         wvHowToPlay.loadUrl("file:///android_asset/info/about.html");
 
         TextView tvMeta = findViewById(R.id.tvInfoAppMeta);
-        tvMeta.setText(getString(R.string.company_name) + "  •  v6.1.0");
+        tvMeta.setText(getString(R.string.company_name) + "  •  v1.0.0");
 
         findViewById(R.id.btnInfoClose).setOnClickListener(v -> finish());
         findViewById(R.id.btnWebBack).setOnClickListener(v -> showMainMenu());

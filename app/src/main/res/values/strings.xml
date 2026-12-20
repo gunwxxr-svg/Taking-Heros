@@ -10,8 +10,6 @@
 
     <string name="gallery_title">My Hero Videos</string>
     <string name="info_title">Info &amp; Settings</string>
-    <string name="action_namaste">Namaste</string>
-    <string name="action_chai">Chai</string>
     <string name="mic_listening">Mic Ready</string>
     <string name="mic_disabled">Tap for Mic</string>
     <string name="mic_permission_rationale">Microphone permission lets your hero listen and repeat everything you say in a funny voice.</string>
@@ -21,7 +19,7 @@
     <string name="no_videos_yet">No recorded videos yet.\nTap the orange camera button to record!</string>
     <string name="share_video_title">Share Talking Heros Video</string>
     <string name="share_video_text">Check out my clip from Talking Heros by X INC!</string>
-    <string name="share_app_text">Check out Talking Heros — make Chai Wala talk in a funny voice, sip chai, do Namaste, eat chillies &amp; burgers, and record hilarious videos!</string>
+    <string name="share_app_text">Check out Talking Heros — make Chai Wala talk in a funny voice, eat chillies &amp; burgers, and record hilarious videos!</string>
 
     <!-- Food Shop & Reward Ads -->
     <string name="out_of_food_title">OUT OF FOOD!</string>
