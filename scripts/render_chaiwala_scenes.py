@@ -621,12 +621,12 @@ def build_3d_eyes_and_mouth_organs(arm, fwd, pos_x, z_min, H, cx, z_lip):
     nt.links.new(math_r.outputs['Value'], ramp.inputs['Fac'])
     nt.links.new(ramp.outputs['Color'], bs_e.inputs['Base Color'])
 
-    # Linear warm skin tone matched to forehead/cheek albedo + matte diffuse finish + thin lash crease edge
+    # Linear warm skin tone matched to recessed brow/cheek socket shadow + matte finish + crisp lash crease
     skin_rgb = tuple(HERO_LM['eyelid_skin_rgb'])
-    m_lid = make_mat('EyelidSkin', skin_rgb, r=0.72, sub=0.0, spec=0.08)
-    m_lash = make_mat('LashCrease', (0.11, 0.055, 0.035), r=0.65, sub=0.0, spec=0.10)
+    m_lid = make_mat('EyelidSkin', skin_rgb, r=0.78, sub=0.0, spec=0.04)
+    m_lash = make_mat('LashCrease', (0.09, 0.042, 0.025), r=0.62, sub=0.0, spec=0.08)
     m_teeth = make_mat('TeethWhite', (0.95, 0.94, 0.90), r=0.18)
-    m_tongue = make_mat('TonguePink', (0.85, 0.25, 0.30), r=0.32, sub=0.20)
+    m_tongue = make_mat('TonguePink', (0.86, 0.24, 0.30), r=0.30, sub=0.22)
 
     # Local +Z -> world fwd rotation (track='Z', up='Y')!
     eye_base_rot = fwd.to_track_quat('Z', 'Y').to_euler()
@@ -649,8 +649,8 @@ def build_3d_eyes_and_mouth_organs(arm, fwd, pos_x, z_min, H, cx, z_lip):
         parent_to_head_bone(eo, arm)
         eyes[s_name] = (eo, eo.location.copy(), eo.rotation_euler.copy())
 
-        # Upper Eyelid hemispherical dome strictly outside eyeball radius (1.050 * r_eye) so sclera never pokes through!
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=16, radius=1.050 * r_eye)
+        # Upper Eyelid hemispherical dome strictly outside eyeball radius (1.045 * r_eye) so sclera never pokes through!
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=16, radius=1.045 * r_eye)
         lo = bpy.context.active_object; lo.name = f'Lid3D_{s_name}'
         lo.data.materials.append(m_lid)
         lo.data.materials.append(m_lash)
@@ -662,7 +662,7 @@ def build_3d_eyes_and_mouth_organs(arm, fwd, pos_x, z_min, H, cx, z_lip):
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
         for bf in bm.faces:
             c = bf.calc_center_median()
-            bf.material_index = 1 if (c.y < 0.14 * r_eye and c.z > 0.25 * r_eye) else 0
+            bf.material_index = 1 if (c.y < 0.22 * r_eye and c.z > 0.16 * r_eye) else 0
             bf.smooth = True
         bm.to_mesh(lo.data); bm.free()
         lo.location = loc
@@ -906,7 +906,9 @@ class RigAnimator:
             obj = self.organs[key][0]
             if obj.animation_data: obj.animation_data_clear()
             obj.location = self.organs[key][1].copy()
-            if key == 'tongue': obj.scale = self.organs[key][2].copy()
+            if key == 'tongue':
+                obj.scale = self.organs[key][2].copy()
+                obj.rotation_euler = (0.0, 0.0, 0.0)
 
         for o in self.props:
             if o.name in bpy.data.objects:
@@ -929,19 +931,19 @@ class RigAnimator:
         if abs(yaw) > 1e-4 or abs(pitch) > 1e-4:
             self.key_bone('hips', frame, axis_rot(self.up, yaw) @ axis_rot(self.pos_x, pitch))
 
-    def key_face(self, frame, jaw=0.0, blink=0.0, puff=0.0, belly=0.0, look_x=0.0, look_y=0.0, tongue_out=0.0):
-        """Animate vertex shape keys AND real 3D eyelids, eyeballs, teeth & tongue synchronously!"""
+    def key_face(self, frame, jaw=0.0, blink=0.0, puff=0.0, belly=0.0, look_x=0.0, look_y=0.0, tongue_out=0.0, tongue_up=0.0, tongue_x=0.0):
+        """Animate vertex shape keys AND real 3D eyelids, eyeballs, teeth & articulated tongue synchronously!"""
         for nm, val in (('JawOpen', jaw), ('CheeksPuff', puff), ('EyesBlink', blink), ('BellyBig', belly)):
             if self.mesh_obj.data.shape_keys and nm in self.mesh_obj.data.shape_keys.key_blocks:
                 kb = self.mesh_obj.data.shape_keys.key_blocks[nm]
                 kb.value = val; kb.keyframe_insert(data_path='value', frame=frame)
 
-        # Upper + Lower Eyelids rotate synchronously to meet seamlessly at eye equator on blink!
+        # Upper + Lower Eyelids rotate synchronously with wider natural open stance and clean closed lash seam
         for s_name, (lo, _, b_rot) in self.organs['lids'].items():
             if s_name.endswith('_lo'):
-                ang_open = 0.58 - blink * 1.72
+                ang_open = 0.62 - blink * 1.76
             else:
-                ang_open = -0.28 + blink * 1.62
+                ang_open = -0.34 + blink * 1.66
             R = b_rot.to_matrix() @ Matrix.Rotation(ang_open, 3, 'X')
             lo.rotation_euler = R.to_euler()
             lo.keyframe_insert('rotation_euler', frame=frame)
@@ -966,11 +968,21 @@ class RigAnimator:
         lo_t.keyframe_insert('location', frame=frame)
 
         tg, tg_loc0, tg_sc0, tg_inv_p = self.organs['tongue']
-        tg_delta_w = Vector((0, 0, -0.022 * self.H * jaw)) + self.fwd * ((0.012 * jaw + 0.032 * tongue_out) * self.H)
+        tg_delta_w = (
+            Vector((0, 0, (-0.018 * jaw + 0.022 * tongue_up) * self.H))
+            + self.fwd * ((0.012 * jaw + 0.048 * tongue_out) * self.H)
+            + self.cam_right * (0.018 * tongue_x * self.H)
+        )
         tg.location = tg_loc0 + (tg_inv_p @ tg_delta_w)
-        tg.scale = (tg_sc0.x, tg_sc0.y * (1.0 + 0.55 * tongue_out), tg_sc0.z)
+        tg.scale = (
+            tg_sc0.x * (0.92 if tongue_out > 0.3 else 1.0),
+            tg_sc0.y * (1.0 + 0.85 * tongue_out),
+            tg_sc0.z * (1.0 + 0.25 * tongue_out),
+        )
+        tg.rotation_euler = (-0.52 * tongue_up, 0.0, -0.45 * tongue_x)
         tg.keyframe_insert('location', frame=frame)
         tg.keyframe_insert('scale', frame=frame)
+        tg.keyframe_insert('rotation_euler', frame=frame)
 
     def reset_face(self, frame):
         self.key_face(frame)
@@ -1005,6 +1017,66 @@ class RigAnimator:
                 pb_h.rotation_mode = 'QUATERNION'
                 pb_h.rotation_quaternion = (cur_w.inverted() @ Rh @ cur_w).to_quaternion()
                 pb_h.keyframe_insert(data_path='rotation_quaternion', frame=frame)
+
+    def aim_forearm_and_hand_to(self, side, frame, target_world, hand_dir_world=None):
+        """Directly aim lowerArm toward target_world so palms touch exactly at midline (Namaste) or lips!"""
+        bpy.context.scene.frame_set(frame)
+        bpy.context.view_layer.update()
+        lb = f'lowerArm.{side}'
+        if lb in self.arm.pose.bones:
+            pb_l = self.arm.pose.bones[lb]
+            l_head = self.arm.matrix_world @ pb_l.head
+            cur_dir = (self.arm.matrix_world @ pb_l.tail - l_head).normalized()
+            want_dir = (target_world - l_head)
+            if want_dir.length > 1e-4:
+                want_dir.normalize()
+                ang = math.acos(max(-1.0, min(1.0, cur_dir.dot(want_dir))))
+                Rl = cur_dir.rotation_difference(want_dir).to_matrix()
+                if ang > 1e-3:
+                    cur_w = self.arm.matrix_world.to_3x3() @ pb_l.matrix.to_3x3()
+                    pb_l.rotation_mode = 'QUATERNION'
+                    pb_l.rotation_quaternion = pb_l.rotation_quaternion @ (cur_w.inverted() @ Rl @ cur_w).to_quaternion()
+                    pb_l.keyframe_insert(data_path='rotation_quaternion', frame=frame)
+        if hand_dir_world is not None:
+            bpy.context.view_layer.update()
+            hb = f'hand.{side}'
+            if hb in self.arm.pose.bones:
+                pb_h = self.arm.pose.bones[hb]
+                h_head = self.arm.matrix_world @ pb_h.head
+                cur_hd = (self.arm.matrix_world @ pb_h.tail - h_head).normalized()
+                want_hd = hand_dir_world.normalized()
+                Rh = cur_hd.rotation_difference(want_hd).to_matrix()
+                cur_w = self.arm.matrix_world.to_3x3() @ pb_h.matrix.to_3x3()
+                pb_h.rotation_mode = 'QUATERNION'
+                pb_h.rotation_quaternion = pb_h.rotation_quaternion @ (cur_w.inverted() @ Rh @ cur_w).to_quaternion()
+                pb_h.keyframe_insert(data_path='rotation_quaternion', frame=frame)
+
+    def key_walk_cycle(self, frame, loc=(0, 0, 0), yaw=0.0, lean=0.14, phase=0.0, stride=0.58, knee_lift=0.68, arm_swing=0.55, bob=0.032):
+        """Natural bouncy cartoon walk/run step keeping character grounded and expressive."""
+        s = math.sin(phase)
+        c = math.cos(phase)
+        bob_z = abs(s) * bob * self.H
+        self.key_root(frame, loc=(loc[0], loc[1], loc[2] + bob_z), yaw=yaw)
+        self.key_bone('hips', frame, axis_rot(self.up, yaw + 0.14 * s) @ axis_rot(self.fwd, 0.08 * s))
+        self.key_bone('spine', frame, axis_rot(self.pos_x, lean) @ axis_rot(self.up, -0.22 * s))
+        self.key_bone('head', frame, axis_rot(self.pos_x, -lean * 0.55) @ axis_rot(self.up, 0.18 * math.sin(phase * 2.0)))
+        for side, sgn in (('L', 1.0), ('R', -1.0)):
+            u_leg = self.u_leg_L if side == 'L' else self.u_leg_R
+            leg_swing = s * sgn * stride
+            kn_bend = max(0.05, (c * sgn * 0.5 + 0.5) * knee_lift)
+            self.key_bone(f'upperLeg.{side}', frame, rot_toward(u_leg, self.fwd, leg_swing))
+            self.key_bone(f'lowerLeg.{side}', frame, axis_rot(self.pos_x, kn_bend))
+            self.key_bone(f'foot.{side}', frame, axis_rot(self.pos_x, -0.35 * kn_bend))
+            self.anim_arm(side, frame, up_tilt=0.16 + 0.18 * abs(s), fwd_tilt=0.35 - s * sgn * arm_swing, out_tilt=0.22, elbow_flex=0.72)
+
+    def mouth_pos(self, frame, fwd_off=0.0, up_off=0.0, side_off=0.0):
+        """Evaluate exact animated world position of Chai Wala's lips/mouth at `frame`."""
+        bpy.context.scene.frame_set(frame)
+        bpy.context.view_layer.update()
+        up_t = self.organs['up_teeth'][0]
+        p = up_t.matrix_world @ Vector((0.0, 0.0, 0.0))
+        # up_teeth sits recessed inside oral pocket; offset slightly forward to exact outer lips seam
+        return p + self.fwd * ((0.036 + fwd_off) * self.H) + self.up * ((-0.008 + up_off) * self.H) + self.cam_right * (side_off * self.H)
 
     def key_visibility(self, objs, vis_ranges):
         f_end = bpy.context.scene.frame_end
@@ -1147,41 +1219,42 @@ class RigAnimator:
         self.key_neutral(30); self.reset_face(30)
 
     def build_10_11_poke_foot(self, side):
-        other = 'R' if side == 'L' else 'L'
         u_leg = self.u_leg_L if side == 'L' else self.u_leg_R
         n_end = 40 if side == 'L' else 39
         self.key_neutral(1); self.reset_face(1); self.key_root(1)
         self.key_neutral(4); self.key_root(4, loc=(0, 0, -0.02 * self.H)); self.key_bone('spine', 4, axis_rot(self.pos_x, 0.14))
-        for f, hop, leg_a in ((9, 0.10 * self.H, 1.15), (16, 0.18 * self.H, 1.32), (24, 0.08 * self.H, 1.05)):
+        for f, hop, leg_a, fl_out in ((9, 0.08 * self.H, 1.05, 0.34), (16, 0.16 * self.H, 1.24, 0.44), (24, 0.07 * self.H, 0.96, 0.30)):
             self.key_neutral(f)
             self.key_root(f, loc=(0, 0, hop))
-            self.key_bone('spine', f, axis_rot(self.pos_x, 0.40))
-            self.key_bone('head', f, axis_rot(self.pos_x, -0.32))
+            self.key_bone('spine', f, axis_rot(self.pos_x, 0.32))
+            self.key_bone('head', f, axis_rot(self.pos_x, -0.24))
             self.key_bone(f'upperLeg.{side}', f, rot_toward(u_leg, self.fwd, leg_a))
             self.key_bone(f'lowerLeg.{side}', f, axis_rot(self.pos_x, 0.85))
-            self.anim_arm('L', f, fwd_tilt=0.98, out_tilt=-0.30, elbow_flex=0.65)
-            self.anim_arm('R', f, fwd_tilt=0.98, out_tilt=-0.30, elbow_flex=0.65)
-            self.key_face(f, jaw=0.92 if f == 16 else 0.55, blink=0.88, look_y=-0.35)
+            # Keep arms flung outward/forward for balance so forearms NEVER clip through orange stole!
+            self.anim_arm('L', f, up_tilt=0.40, fwd_tilt=0.62, out_tilt=fl_out, elbow_flex=0.75)
+            self.anim_arm('R', f, up_tilt=0.40, fwd_tilt=0.62, out_tilt=fl_out, elbow_flex=0.75)
+            self.key_face(f, jaw=0.90 if f == 16 else 0.55, blink=0.58 if f == 16 else 0.25, look_y=-0.35)
         self.key_neutral(32); self.key_root(32)
-        self.key_bone('head', 32, axis_rot(self.pos_x, 0.14))
-        self.key_face(32, blink=0.35)
+        self.key_bone('head', 32, axis_rot(self.pos_x, 0.12))
+        self.key_face(32, blink=0.22)
         self.key_neutral(n_end); self.reset_face(n_end); self.key_root(n_end)
 
     def build_12_poke_head(self):
         self.key_neutral(1); self.reset_face(1)
-        for f, yaw, pitch, roll, jaw in (
-            (5, 0.36, -0.32, 0.18, 0.72),
-            (10, -0.32, 0.16, -0.22, 0.30),
-            (14, 0.24, -0.14, 0.14, 0.12),
-            (18, -0.12, 0.06, -0.08, 0.0),
+        for f, yaw, pitch, roll, jaw, blk, out_a in (
+            (4,  0.42, -0.28,  0.22, 0.78, 0.52, 0.42),
+            (8, -0.44,  0.14, -0.24, 0.65, 0.35, 0.36),
+            (12, 0.38, -0.10,  0.18, 0.55, 0.20, 0.32),
+            (16, -0.26, 0.06, -0.12, 0.28, 0.10, 0.24),
         ):
             self.key_neutral(f)
-            self.key_bone('spine', f, axis_rot(self.pos_x, pitch * 0.45) @ axis_rot(self.fwd, roll * 0.35))
-            self.key_bone('neck', f, axis_rot(self.up, yaw * 0.35))
+            self.key_bone('spine', f, axis_rot(self.pos_x, pitch * 0.42) @ axis_rot(self.fwd, roll * 0.38))
+            self.key_bone('neck', f, axis_rot(self.up, yaw * 0.42))
             self.key_bone('head', f, axis_rot(self.up, yaw) @ axis_rot(self.pos_x, pitch) @ axis_rot(self.fwd, roll))
-            self.anim_arm('L', f, up_tilt=0.18, out_tilt=0.22, elbow_flex=0.55)
-            self.anim_arm('R', f, up_tilt=0.18, out_tilt=0.22, elbow_flex=0.55)
-            self.key_face(f, blink=0.92 if f <= 10 else 0.35, jaw=jaw, look_x=-yaw * 0.8)
+            # Wave both hands defensively outward like "Nooo!" without crossing stole
+            self.anim_arm('L', f, up_tilt=0.45, fwd_tilt=0.58, out_tilt=out_a, elbow_flex=0.72)
+            self.anim_arm('R', f, up_tilt=0.45, fwd_tilt=0.58, out_tilt=out_a, elbow_flex=0.72)
+            self.key_face(f, blink=blk, jaw=jaw, look_x=-yaw * 0.9)
         self.key_neutral(22); self.reset_face(22)
 
     def build_13_poke_knockout(self):
@@ -1260,15 +1333,16 @@ class RigAnimator:
 
     def build_14_poke_tail(self):
         self.key_neutral(1); self.reset_face(1); self.key_root(1)
-        for f, z_hop, twist in ((5, 0.05 * self.H, 0.44), (13, 0.0, -0.25)):
+        for f, z_hop, twist, jaw, blk in ((5, 0.06 * self.H, 0.48, 0.72, 0.25), (11, 0.02 * self.H, -0.34, 0.52, 0.42), (16, 0.0, 0.16, 0.18, 0.12)):
             self.key_neutral(f)
             self.key_root(f, loc=(0, 0, z_hop))
             self.key_bone('hips', f, axis_rot(self.up, twist * 0.5))
             self.key_bone('spine', f, axis_rot(self.up, twist))
-            self.key_bone('head', f, axis_rot(self.up, -twist * 0.85) @ axis_rot(self.pos_x, 0.12))
-            self.anim_arm('L', f, fwd_tilt=0.75, out_tilt=-0.42, elbow_flex=0.95)
-            self.anim_arm('R', f, fwd_tilt=0.75, out_tilt=-0.42, elbow_flex=0.95)
-            self.key_face(f, blink=0.60 if f == 5 else 0.15, jaw=0.48 if f == 5 else 0.0, look_x=0.65)
+            self.key_bone('head', f, axis_rot(self.up, -twist * 0.90) @ axis_rot(self.pos_x, 0.08))
+            # Startled "Nooo!" arms outward/forward clear of orange stole!
+            self.anim_arm('L', f, up_tilt=0.38, fwd_tilt=0.52, out_tilt=0.34, elbow_flex=0.72)
+            self.anim_arm('R', f, up_tilt=0.38, fwd_tilt=0.52, out_tilt=0.34, elbow_flex=0.72)
+            self.key_face(f, blink=blk, jaw=jaw, look_x=0.65 if f == 5 else -0.45)
         self.key_neutral(22); self.reset_face(22); self.key_root(22)
 
     def build_15_skretch_screen(self):
@@ -1282,14 +1356,14 @@ class RigAnimator:
             self.key_neutral(f)
             self.key_root(f, loc=self.fwd * (0.28 * self.H), yaw=yaw)
             self.key_bone('spine', f, axis_rot(self.pos_x, 0.18))
-            self.anim_arm('L', f, up_tilt=zL, fwd_tilt=1.08, out_tilt=-0.08, elbow_flex=0.22)
-            self.anim_arm('R', f, up_tilt=zR, fwd_tilt=1.08, out_tilt=-0.08, elbow_flex=0.22)
+            self.anim_arm('L', f, up_tilt=zL, fwd_tilt=1.08, out_tilt=0.06, elbow_flex=0.22)
+            self.anim_arm('R', f, up_tilt=zR, fwd_tilt=1.08, out_tilt=0.06, elbow_flex=0.22)
             self.key_face(f, jaw=0.38, look_x=yaw * 2.0)
 
-        m_scr = make_mat('ScratchLine', (0.95, 0.98, 1.0), r=0.1, em=(0.92, 0.96, 1.0), em_s=5.0, alpha=0.85)
+        m_scr = make_mat('ScratchLine', (0.95, 0.98, 1.0), r=0.1, em=(0.92, 0.96, 1.0), em_s=2.4, alpha=0.55)
         sc_objs = []
         for idx, offset in enumerate((-0.11, -0.036, 0.036, 0.11)):
-            bpy.ops.mesh.primitive_cone_add(vertices=10, radius1=0.005 * self.H, radius2=0.001 * self.H, depth=0.48 * self.H)
+            bpy.ops.mesh.primitive_cone_add(vertices=10, radius1=0.0028 * self.H, radius2=0.0006 * self.H, depth=0.44 * self.H)
             sl = self.track(bpy.context.active_object); sl.data.materials.append(m_scr)
             sl.location = self.fwd * (0.72 * self.H) + self.cam_right * (offset * self.H) + Vector((0, 0, self.z_min + 0.56 * self.H))
             sl.rotation_euler = (0.0, 0.07 * (idx - 1.5), 0.0); sc_objs.append(sl)
@@ -1298,30 +1372,31 @@ class RigAnimator:
 
     def build_16_stomach(self):
         self.key_neutral(1); self.reset_face(1)
-        for f, bend, jaw, t_out, belly_v in (
-            (8, 0.36, 0.40, 0.0, -0.18),
-            (18, 0.44, 0.72, 0.55, -0.22),
-            (28, 0.22, 0.35, 0.70, -0.10),
-            (38, -0.08, 0.15, 0.20, 0.0),
+        for f, bend, jaw, t_out, belly_v, blk in (
+            (8,  0.28, 0.42, 0.0,  -0.18, 0.40),
+            (18, 0.36, 0.72, 0.45, -0.22, 0.58),
+            (28, 0.20, 0.35, 0.50, -0.10, 0.42),
+            (38, -0.06, 0.15, 0.15, 0.0,  0.15),
         ):
             self.key_neutral(f)
             self.key_bone('spine', f, axis_rot(self.pos_x, bend))
             self.key_bone('head', f, axis_rot(self.pos_x, -bend * 0.55))
-            self.anim_arm('L', f, fwd_tilt=0.88, out_tilt=-0.46, elbow_flex=0.92)
-            self.anim_arm('R', f, fwd_tilt=0.88, out_tilt=-0.46, elbow_flex=0.92)
-            self.key_face(f, blink=0.78 if f < 30 else 0.2, jaw=jaw, tongue_out=t_out, belly=belly_v)
+            # Keep forearms clearly in front of belly without clipping orange stole
+            self.anim_arm('L', f, fwd_tilt=0.82, out_tilt=0.14, elbow_flex=0.95)
+            self.anim_arm('R', f, fwd_tilt=0.82, out_tilt=0.14, elbow_flex=0.95)
+            self.key_face(f, blink=blk, jaw=jaw, tongue_out=t_out, belly=belly_v)
         self.key_neutral(47); self.reset_face(47)
 
     def build_17_stroke_happy(self):
         self.key_neutral(1); self.reset_face(1)
-        for f, sway in ((12, 0.24), (26, -0.24), (40, 0.22), (54, -0.20)):
+        for f, sway in ((12, 0.22), (26, -0.22), (40, 0.20), (54, -0.18)):
             self.key_neutral(f)
-            self.key_bone('spine', f, axis_rot(self.fwd, sway * 0.45))
-            self.key_bone('chest', f, axis_rot(self.pos_x, -0.06))
-            self.key_bone('head', f, axis_rot(self.fwd, sway) @ axis_rot(self.pos_x, -0.08))
+            self.key_bone('spine', f, axis_rot(self.fwd, sway * 0.42))
+            self.key_bone('chest', f, axis_rot(self.pos_x, -0.05))
+            self.key_bone('head', f, axis_rot(self.fwd, sway) @ axis_rot(self.pos_x, -0.06))
             self.anim_arm('L', f, up_tilt=0.14, out_tilt=0.22, elbow_flex=0.35)
             self.anim_arm('R', f, up_tilt=0.14, out_tilt=0.22, elbow_flex=0.35)
-            self.key_face(f, blink=0.92, jaw=0.14)
+            self.key_face(f, blink=0.58 if f in (12, 40) else 0.12, jaw=0.14)
         self.key_neutral(69); self.reset_face(69)
 
     def build_02_cake(self):
@@ -1336,7 +1411,7 @@ class RigAnimator:
         self.key_neutral(24)
         self.key_bone('spine', 24, axis_rot(self.pos_x, 0.24))
         self.key_bone('head', 24, axis_rot(self.pos_x, 0.10))
-        self.key_face(24, puff=1.0, blink=0.88, look_y=-0.55)
+        self.key_face(24, puff=1.0, blink=0.68, look_y=-0.55)
 
         # Shock recoil as frosting plate slams face
         self.key_neutral(32)
@@ -1349,17 +1424,17 @@ class RigAnimator:
         self.key_neutral(48)
         self.anim_arm('L', 48, up_tilt=0.06, out_tilt=0.14, elbow_flex=0.35)
         self.anim_arm('R', 48, up_tilt=0.06, out_tilt=0.14, elbow_flex=0.35)
-        self.key_face(48, blink=0.55)
+        self.key_face(48, blink=0.42)
 
-        self.key_neutral(60); self.key_face(60, blink=0.12)
-        self.key_neutral(72); self.key_face(72, blink=0.08, look_x=0.35, look_y=-0.25)
+        self.key_neutral(60); self.key_face(60, blink=0.10)
+        self.key_neutral(72); self.key_face(72, blink=0.06, look_x=0.35, look_y=-0.25)
 
-        # Expressive tongue lick cleaning mustache frosting!
-        for f, yaw, t_o in ((79, 0.15, 0.90), (86, -0.14, 0.95), (92, 0.08, 0.65)):
+        # Expressive upward/sideways tongue lick cleaning mustache frosting!
+        for f, yaw, t_o, t_up, t_x in ((79, 0.14, 0.95, 0.72, -0.35), (86, -0.14, 1.0, 0.85, 0.35), (92, 0.08, 0.72, 0.45, 0.0)):
             self.key_neutral(f)
-            self.anim_arm('R', f, up_tilt=0.22, fwd_tilt=1.08, out_tilt=0.18, elbow_flex=1.35)
+            self.anim_arm('R', f, up_tilt=0.30, fwd_tilt=0.95, out_tilt=0.14, elbow_flex=1.18)
             self.key_bone('head', f, axis_rot(up, yaw))
-            self.key_face(f, jaw=0.32, tongue_out=t_o, blink=0.20)
+            self.key_face(f, jaw=0.42, tongue_out=t_o, tongue_up=t_up, tongue_x=t_x, blink=0.18)
 
         self.key_neutral(98); self.reset_face(98)
         self.key_neutral(110); self.reset_face(110)
@@ -1544,38 +1619,71 @@ class RigAnimator:
         H, z_min, fwd, cam_right = self.H, self.z_min, self.fwd, self.cam_right
         self.key_neutral(1); self.reset_face(1); self.key_root(1); self.key_chili_blush(1, 0.0)
 
-        # Expressive arm lift bringing curved chili from waist up to mouth
-        for f, up_t, fw_t, out_t, el_f, jw, lx, ly in (
-            (1,  0.34, 0.78,  0.10, 1.05, 0.05,  0.35, -0.25),
-            (10, 0.48, 0.88, -0.10, 1.18, 0.25,  0.25, -0.15),
-            (18, 0.62, 0.94, -0.24, 1.28, 0.55,  0.10, -0.08),
-            (25, 0.76, 0.96, -0.34, 1.38, 0.88,  0.0,   0.0),
-            (30, 0.84, 0.98, -0.38, 1.44, 0.98,  0.0,   0.0),
+        # Bring red chilli right UP and INTO open mouth (tracked cleanly to mouth_pos!)
+        for f, up_t, fw_t, out_t, el_f, jw, t_out, lx, ly, h_pitch in (
+            (1,  0.34, 0.78,  0.08, 1.05, 0.10, 0.0,   0.32, -0.22,  0.08),
+            (10, 0.52, 0.88, -0.06, 1.18, 0.42, 0.15,  0.20, -0.14,  0.04),
+            (18, 0.68, 0.94, -0.14, 1.28, 0.78, 0.32,  0.08, -0.06, -0.02),
+            (24, 0.78, 0.96, -0.18, 1.38, 0.95, 0.45,  0.0,   0.0,  -0.06),
+            (29, 0.74, 0.92, -0.12, 1.28, 0.18, 0.0,   0.0,   0.0,   0.10),
         ):
             self.key_neutral(f)
-            self.key_bone('spine', f, axis_rot(self.pos_x, 0.06 * (f / 30.0)))
-            self.key_bone('head', f, axis_rot(self.pos_x, -0.08 if f >= 24 else 0.08) @ axis_rot(self.up, -0.18 if f < 18 else 0.0))
+            self.key_bone('spine', f, axis_rot(self.pos_x, 0.06 * min(1.0, f / 24.0)))
+            self.key_bone('head', f, axis_rot(self.pos_x, h_pitch) @ axis_rot(self.up, -0.14 if f < 16 else 0.0))
             self.anim_arm('R', f, up_tilt=up_t, fwd_tilt=fw_t, out_tilt=out_t, elbow_flex=el_f)
-            self.anim_arm('L', f, up_tilt=0.06, out_tilt=0.14, elbow_flex=0.30)
-            self.key_face(f, jaw=jw, tongue_out=0.60 if f >= 28 else 0.0, look_x=lx, look_y=ly)
+            self.anim_arm('L', f, up_tilt=0.08, out_tilt=0.16, elbow_flex=0.35)
+            self.key_face(f, jaw=jw, tongue_out=t_out, look_x=lx, look_y=ly, blink=0.45 if f == 29 else 0.0)
 
-        self.key_chili_blush(35, 0.25); self.key_chili_blush(45, 0.92); self.key_chili_blush(105, 0.92); self.key_chili_blush(115, 0.0)
+        # Quick chomp swallow + blush heats up!
+        self.key_chili_blush(30, 0.20); self.key_chili_blush(38, 0.95); self.key_chili_blush(110, 0.95); self.key_chili_blush(120, 0.0)
+        self.key_neutral(34)
         self.key_root(34, loc=(0, 0, 0))
-        self.key_neutral(46)
-        self.key_root(46, loc=cam_right * (0.45 * H) + Vector((0, 0, 0.06 * H)), yaw=-1.2)
-        self.key_face(46, jaw=1.0, blink=0.85, tongue_out=1.0)
-        self.anim_arm('L', 46, up_tilt=1.0, out_tilt=0.5); self.anim_arm('R', 46, up_tilt=1.0, out_tilt=0.5)
+        self.anim_arm('L', 34, up_tilt=0.55, out_tilt=0.48, elbow_flex=0.65)
+        self.anim_arm('R', 34, up_tilt=0.55, out_tilt=0.48, elbow_flex=0.65)
+        self.key_bone('head', 34, axis_rot(self.pos_x, -0.22))
+        self.key_face(34, jaw=0.92, tongue_out=0.85, tongue_up=0.2, blink=0.45)
 
-        self.key_root(60, loc=cam_right * (1.85 * H), yaw=-1.4)
-        self.key_root(92, loc=cam_right * (1.85 * H), yaw=1.4)
+        # Panicked bouncy run right -> off-screen -> dash back left-to-right -> run back center!
+        walk_right = [
+            (40, 0.22, -1.15, 0.8),
+            (45, 0.56, -1.35, 2.5),
+            (50, 0.96, -1.42, 4.2),
+            (56, 1.48, -1.45, 6.0),
+            (62, 1.92, -1.45, 7.6),
+        ]
+        for f, x_r, yw, ph in walk_right:
+            self.key_neutral(f)
+            self.key_walk_cycle(f, loc=tuple(cam_right * (x_r * H)), yaw=yw, lean=0.22, phase=ph, stride=0.68, knee_lift=0.82, arm_swing=0.68, bob=0.048)
+            self.key_face(f, jaw=0.90, tongue_out=1.0, blink=0.35 if (f % 10 == 0) else 0.0, look_x=0.3)
 
-        for f, fan in ((100, 0.85), (108, 0.45), (115, 0.92)):
+        # Turn around and frantic dash across stage left -> right
+        walk_across = [
+            (68,  1.65, 1.40, 1.0),
+            (74,  0.88, 1.42, 2.8),
+            (80,  0.08, 1.40, 4.6),
+            (86, -0.78, 1.42, 6.4),
+            (92, -1.45, 1.42, 8.0),
+        ]
+        for f, x_r, yw, ph in walk_across:
+            self.key_neutral(f)
+            self.key_walk_cycle(f, loc=tuple(cam_right * (x_r * H)), yaw=yw, lean=0.24, phase=ph, stride=0.72, knee_lift=0.86, arm_swing=0.74, bob=0.052)
+            self.key_face(f, jaw=0.95, tongue_out=1.0, blink=0.25 if (f % 12 == 0) else 0.0)
+
+        # Walk panting back into center frame & fan burning tongue!
+        for f, x_r, yw, ph in ((97, -0.82, -1.25, 1.2), (102, -0.28, -0.65, 2.8)):
+            self.key_neutral(f)
+            self.key_walk_cycle(f, loc=tuple(cam_right * (x_r * H)), yaw=yw, lean=0.18, phase=ph, stride=0.58, knee_lift=0.68, arm_swing=0.55, bob=0.036)
+            self.key_face(f, jaw=0.85, tongue_out=0.95, blink=0.20)
+
+        for f, fan, yaw_h in ((107, 0.85, 0.14), (112, 0.42, -0.14), (117, 0.88, 0.10)):
             self.key_neutral(f); self.key_root(f, loc=(0, 0, 0))
-            self.anim_arm('R', f, up_tilt=0.62, fwd_tilt=0.88, elbow_flex=fan + 0.42)
-            self.key_face(f, jaw=0.92, tongue_out=1.0, blink=0.35 if f == 108 else 0.0)
+            self.key_bone('head', f, axis_rot(self.up, yaw_h))
+            self.anim_arm('R', f, up_tilt=0.54, fwd_tilt=0.88, out_tilt=0.12, elbow_flex=fan + 0.35)
+            self.anim_arm('L', f, up_tilt=0.20, out_tilt=0.22, elbow_flex=0.45)
+            self.key_face(f, jaw=0.85, tongue_out=1.0, tongue_x=0.35 if f == 112 else -0.35, blink=0.28 if f == 112 else 0.0)
         self.key_neutral(125); self.reset_face(125); self.key_root(125)
 
-        # ---- Sculpted 3D Curved 5-Ribbed Hollow-Feel Red Chilli + 6-Sepal Calyx & Curved Stem ----
+        # ---- Sculpted 3D Curved 5-Ribbed Red Chilli + 6-Sepal Calyx & Curved Stem ----
         m_pep = make_ai_prop_mat('RedChilliAI', 'tex_chilli_skin.jpg', roughness=0.28, bump_str=0.24, coat=0.20, scale=1.8, use_uv=True, sat=1.25, val=0.82, spec=0.32)
         m_stem = make_mat('GreenStem', (0.12, 0.48, 0.07), r=0.42, sub=0.08)
 
@@ -1589,7 +1697,6 @@ class RigAnimator:
         rings = []
         for ir in range(n_rings):
             t = ir / (n_rings - 1)
-            # Grow upward (+Z) from stem base (t=0, z=0) to gracefully curled upturned red tip (t=1, z=+ch_len)
             cx_c = -0.042 * H * (t ** 1.85)
             cy_c = 0.012 * H * math.sin(t * math.pi)
             cz_c = (t - 0.12) * ch_len
@@ -1632,7 +1739,6 @@ class RigAnimator:
             for lp in f2.loops: lp[uv_layer].uv = (0.5, 1.0)
         pep_obj = self.make_bmesh_obj('RedChilliMesh', bm, m_pep, smooth=True, parent=chilli_root)
 
-        # 6-Sepal Leafy Calyx Crown + Curved Green Stem at bottom grip base
         bm_s = bmesh.new()
         st_rings = 14
         st_pts = []
@@ -1654,19 +1760,26 @@ class RigAnimator:
         bmesh.ops.contextual_create(bm_s, geom=st_pts[-1])
         stem_obj = self.make_bmesh_obj('ChilliCalyxStem', bm_s, m_stem, smooth=True, parent=chilli_root)
 
-        # Track chilli cleanly in front of gripped palm pointing up-left toward mouth!
-        for f, rot_e in (
-            (1,  (0.28, -0.25, 0.10)),
-            (10, (0.30, -0.35, 0.10)),
-            (18, (0.25, -0.45, 0.05)),
-            (25, (0.18, -0.58, 0.0)),
-            (30, (0.12, -0.68, 0.0)),
+        # Interpolate chilli directly from palm (f=1) RIGHT INTO open mouth (f=24..28), shrinking as swallowed!
+        for f, m_mix, sc, rot_e in (
+            (1,  0.00, 1.00, (0.28, -0.25, 0.10)),
+            (10, 0.28, 1.00, (0.35, -0.45, 0.10)),
+            (18, 0.65, 0.96, (0.42, -0.78, 0.06)),
+            (24, 0.96, 0.78, (0.50, -1.05, 0.0)),
+            (27, 1.08, 0.42, (0.55, -1.15, 0.0)),
+            (29, 1.15, 0.14, (0.55, -1.15, 0.0)),
         ):
-            chilli_root.location = self.hand_pos('R', f, fwd_off=0.068, up_off=0.022, side_off=0.022)
+            hp = self.hand_pos('R', f, fwd_off=0.068, up_off=0.022, side_off=0.022)
+            mp = self.mouth_pos(f, fwd_off=0.025 if m_mix < 0.9 else -0.020, up_off=-0.015)
+            chilli_root.location = hp.lerp(mp, min(1.0, m_mix))
+            if m_mix > 1.0:
+                chilli_root.location = mp - self.fwd * (0.04 * H * (m_mix - 1.0) / 0.15)
             chilli_root.rotation_euler = rot_e
+            chilli_root.scale = (sc, sc, sc)
             chilli_root.keyframe_insert('location', frame=f)
             chilli_root.keyframe_insert('rotation_euler', frame=f)
-        self.key_visibility([pep_obj, stem_obj], [(1, 30)])
+            chilli_root.keyframe_insert('scale', frame=f)
+        self.key_visibility([pep_obj, stem_obj], [(1, 29)])
 
     def build_05_french_sandwich(self):
         H, z_min, fwd = self.H, self.z_min, self.fwd
@@ -1692,16 +1805,16 @@ class RigAnimator:
 
         # Bite clamp + happy chew + tummy pat
         self.key_neutral(22)
-        self.key_bone('head', 22, axis_rot(self.pos_x, 0.14))
+        self.key_bone('head', 22, axis_rot(self.pos_x, 0.12))
         self.anim_arm('L', 22, up_tilt=0.45, fwd_tilt=0.78, elbow_flex=0.95)
         self.anim_arm('R', 22, up_tilt=0.45, fwd_tilt=0.78, elbow_flex=0.95)
-        self.key_face(22, jaw=0.10, puff=0.45, blink=0.55)
+        self.key_face(22, jaw=0.10, puff=0.45, blink=0.32)
 
-        for f, jaw, pu in ((32, 0.0, 0.55), (40, 0.28, 0.25), (48, 0.0, 0.45), (56, 0.18, 0.15)):
+        for f, jaw, pu, blk in ((32, 0.0, 0.55, 0.0), (40, 0.24, 0.25, 0.28), (48, 0.0, 0.45, 0.0), (56, 0.16, 0.15, 0.0)):
             self.key_neutral(f)
             self.key_bone('head', f, axis_rot(self.pos_x, 0.08 * math.sin(f)) @ axis_rot(self.fwd, 0.08 * math.cos(f)))
-            self.anim_arm('R', f, fwd_tilt=0.78, out_tilt=-0.45, elbow_flex=0.95)
-            self.key_face(f, jaw=jaw, puff=pu, blink=0.35 if f == 40 else 0.0)
+            self.anim_arm('R', f, fwd_tilt=0.76, out_tilt=0.04, elbow_flex=0.92)
+            self.key_face(f, jaw=jaw, puff=pu, blink=blk)
         self.key_neutral(69); self.reset_face(69)
 
         # ---- Gourmet AI-Textured Layered Sesame Burger ----
@@ -1805,42 +1918,56 @@ class RigAnimator:
         self.key_visibility(whole_parts, [(1, 16)])
         self.key_visibility(bitten_parts, [(17, 25)])
 
-        for f, rot_b in (
-            (1,  (0.32, 0.0, 0.0)),
-            (8,  (0.42, 0.0, 0.0)),
-            (12, (0.48, 0.0, 0.0)),
-            (17, (0.28, 0.0, 0.0)),
-            (22, (0.40, 0.0, 0.0)),
+        for f, m_mix, sc, rot_b in (
+            (1,  0.00, 1.00, (0.30, 0.0, 0.0)),
+            (8,  0.30, 1.00, (0.40, 0.0, 0.0)),
+            (12, 0.62, 0.98, (0.46, 0.0, 0.0)),
+            (17, 1.00, 0.90, (0.28, 0.0, 0.0)),
+            (21, 0.85, 0.65, (0.36, 0.0, 0.0)),
+            (24, 0.45, 0.25, (0.42, 0.0, 0.0)),
         ):
             p_l = self.hand_pos('L', f); p_r = self.hand_pos('R', f)
-            burg_root.location = 0.5 * (p_l + p_r) + fwd * (0.078 * H) + Vector((0, 0, 0.012 * H))
+            hp = 0.5 * (p_l + p_r) + fwd * (0.072 * H) + Vector((0, 0, 0.012 * H))
+            mp = self.mouth_pos(f, fwd_off=0.015 if m_mix < 0.9 else -0.012, up_off=-0.018)
+            burg_root.location = hp.lerp(mp, m_mix)
             burg_root.rotation_euler = rot_b
-            burg_root.keyframe_insert('location', frame=f); burg_root.keyframe_insert('rotation_euler', frame=f)
+            burg_root.scale = (sc, sc, sc)
+            burg_root.keyframe_insert('location', frame=f)
+            burg_root.keyframe_insert('rotation_euler', frame=f)
+            burg_root.keyframe_insert('scale', frame=f)
 
     def build_07_ice_cream(self):
         H, z_min, fwd, cam_right = self.H, self.z_min, self.fwd, self.cam_right
         self.key_neutral(1); self.reset_face(1); self.key_root(1)
-        for f, jaw, t_out, up_t, lx, ly in (
-            (1,  0.30, 0.15, 0.35, 0.35, -0.30),
-            (15, 0.72, 0.85, 0.50, 0.20, -0.18),
-            (28, 0.85, 1.00, 0.56, 0.12, -0.12),
-            (42, 0.82, 0.96, 0.52, 0.15, -0.15),
-            (56, 0.45, 0.35, 0.42, 0.28, -0.25),
+        # Expressive upward licking strokes where tongue sweeps RIGHT across the gelato scoop!
+        for f, jaw, t_out, t_up, t_x, up_t, fw_t, out_t, lx, ly, blk, h_pitch, h_yaw in (
+            (1,  0.22, 0.10, 0.0,  0.0,  0.35, 0.86, -0.08,  0.28, -0.25, 0.0,  0.10, -0.10),
+            (10, 0.48, 0.72, 0.15, 0.12, 0.50, 0.96, -0.14,  0.14, -0.12, 0.0,  0.06, -0.06),
+            (18, 0.52, 0.98, 0.85, 0.0,  0.56, 0.98, -0.18,  0.04, -0.06, 0.18, 0.04, -0.04),
+            (26, 0.42, 0.65, 0.10, 0.20, 0.48, 0.94, -0.12,  0.14, -0.12, 0.0,  0.08, -0.06),
+            (34, 0.54, 1.00, 0.92, -0.10,0.58, 0.98, -0.18,  0.02, -0.05, 0.22, 0.04, -0.02),
+            (44, 0.44, 0.68, 0.18, 0.15, 0.50, 0.95, -0.14,  0.12, -0.10, 0.0,  0.08, -0.06),
+            (52, 0.50, 0.96, 0.82, 0.0,  0.55, 0.98, -0.18,  0.04, -0.06, 0.18, 0.04, -0.04),
+            (60, 0.28, 0.20, 0.0,  0.0,  0.40, 0.86, -0.10,  0.22, -0.20, 0.0,  0.10, -0.08),
         ):
             self.key_neutral(f)
-            self.anim_arm('R', f, up_tilt=up_t, fwd_tilt=0.95, out_tilt=-0.18, elbow_flex=1.18)
-            self.key_bone('head', f, axis_rot(self.pos_x, 0.14) @ axis_rot(self.up, -0.12))
-            self.key_face(f, jaw=jaw, tongue_out=t_out, look_x=lx, look_y=ly, blink=0.45 if f in (28, 42) else 0.0)
+            self.anim_arm('R', f, up_tilt=up_t, fwd_tilt=fw_t, out_tilt=out_t, elbow_flex=1.22)
+            self.key_bone('head', f, axis_rot(self.pos_x, h_pitch) @ axis_rot(self.up, h_yaw))
+            self.key_face(f, jaw=jaw, tongue_out=t_out, tongue_up=t_up, tongue_x=t_x, look_x=lx, look_y=ly, blink=blk)
 
-        # BRAIN FREEZE rocket jump!
-        self.key_neutral(66); self.key_root(66, loc=(0, 0, 0))
-        self.key_bone('spine', 66, axis_rot(self.pos_x, 0.15)); self.key_face(66, blink=0.85, puff=0.4)
-        self.key_neutral(72); self.key_face(72, jaw=0.95, puff=0.55, look_x=0.35, look_y=0.45)
-        self.anim_arm('L', 72, up_tilt=1.25, out_tilt=0.55); self.anim_arm('R', 72, up_tilt=1.25, out_tilt=0.55)
-        self.key_root(72, loc=(0, 0, 0.25 * H))
+        # BRAIN FREEZE shiver + quick step + rocket jump!
+        self.key_neutral(65); self.key_root(65, loc=(0, 0, 0))
+        self.key_bone('spine', 65, axis_rot(self.pos_x, 0.14)); self.key_face(65, blink=0.45, puff=0.45)
+        for f, sx in ((68, 0.03), (70, -0.03)):
+            self.key_neutral(f)
+            self.key_walk_cycle(f, loc=tuple(cam_right * (sx * H)), yaw=0.0, lean=0.10, phase=f * 1.4, stride=0.25, knee_lift=0.35, arm_swing=0.20, bob=0.02)
+            self.key_face(f, jaw=0.65, puff=0.45, blink=0.55)
+        self.key_neutral(73); self.key_face(73, jaw=0.92, puff=0.50, look_x=0.35, look_y=0.45)
+        self.anim_arm('L', 73, up_tilt=1.25, out_tilt=0.55); self.anim_arm('R', 73, up_tilt=1.25, out_tilt=0.55)
+        self.key_root(73, loc=(0, 0, 0.22 * H))
         self.key_root(84, loc=(0, 0, 1.68 * H), yaw=0.15)
         self.key_root(96, loc=(0, 0, 0.08 * H)); self.key_bone('spine', 96, axis_rot(self.pos_x, 0.25))
-        self.key_neutral(102); self.key_root(102); self.key_face(102, blink=0.35, look_x=-0.3)
+        self.key_neutral(102); self.key_root(102); self.key_face(102, blink=0.22, look_x=-0.3)
         self.key_neutral(112); self.reset_face(112); self.key_root(112)
 
         # ---- Sculpted Crisp Waffle Cone + Marbled Gelato Scoops + Glossy Cherry ----
@@ -1853,7 +1980,6 @@ class RigAnimator:
         bpy.context.scene.collection.objects.link(ice_root)
         parts = []
 
-        # Fluted waffle cone with UV coordinates
         bm_w = bmesh.new(); uv_w = bm_w.loops.layers.uv.new('UVMap')
         nr, ns = 12, 28
         w_rings = []
@@ -1875,7 +2001,6 @@ class RigAnimator:
         bmesh.ops.contextual_create(bm_w, geom=[x[0] for x in w_rings[0]])
         cone_o = self.make_bmesh_obj('WaffleCone', bm_w, m_waffle, parent=ice_root); parts.append(cone_o)
 
-        # Bottom scoop with organic ruffled skirt
         bm_s1 = bmesh.new()
         bmesh.ops.create_uvsphere(bm_s1, u_segments=28, v_segments=16, radius=0.045 * H)
         for v in bm_s1.verts:
@@ -1886,7 +2011,6 @@ class RigAnimator:
         sc1 = self.make_bmesh_obj('GelatoScoop1', bm_s1, m_gelato, parent=ice_root)
         sc1.location = (0, 0, 0.064 * H); parts.append(sc1)
 
-        # Second top gelato scoop + maraschino cherry
         bpy.ops.mesh.primitive_uv_sphere_add(segments=26, ring_count=16, radius=0.036 * H)
         sc2 = self.track(bpy.context.active_object); sc2.data.materials.append(m_gelato)
         sc2.parent = ice_root; sc2.location = (0, 0, 0.106 * H)
@@ -1903,8 +2027,21 @@ class RigAnimator:
         parts.append(cs_o)
 
         self.key_visibility(parts, [(1, 64)])
-        for f, tilt in ((1, (0.20, -0.15, 0.0)), (15, (0.22, -0.18, 0.0)), (28, (0.25, -0.22, 0.0)), (42, (0.22, -0.18, 0.0)), (56, (0.18, -0.15, 0.0))):
-            ice_root.location = self.hand_pos('R', f, fwd_off=0.072, up_off=0.024, side_off=-0.012)
+        # Align scoop RIGHT in front of tongue tip during licks (18, 34, 52)!
+        for f, m_mix, tilt in (
+            (1,  0.15, (0.18, -0.14, 0.0)),
+            (10, 0.60, (0.22, -0.18, 0.0)),
+            (18, 0.95, (0.24, -0.22, 0.0)),
+            (26, 0.65, (0.20, -0.16, 0.0)),
+            (34, 0.98, (0.25, -0.22, 0.0)),
+            (44, 0.65, (0.20, -0.16, 0.0)),
+            (52, 0.95, (0.24, -0.22, 0.0)),
+            (60, 0.25, (0.18, -0.14, 0.0)),
+        ):
+            hp = self.hand_pos('R', f, fwd_off=0.070, up_off=0.020, side_off=-0.012)
+            # Offset scoop center DOWN by ~0.075*H so the top gelato ball sits directly on the tongue tip!
+            mp = self.mouth_pos(f, fwd_off=0.068, up_off=-0.076, side_off=-0.010)
+            ice_root.location = hp.lerp(mp, m_mix)
             ice_root.rotation_euler = tilt
             ice_root.keyframe_insert('location', frame=f); ice_root.keyframe_insert('rotation_euler', frame=f)
 
@@ -1966,15 +2103,15 @@ class RigAnimator:
         mlk.parent = jug; mlk.location = (0, 0, 0.066 * H)
         for p in mlk.data.polygons: p.use_smooth = False
 
-        # Spiral Candy Straw directly from tumbler top up into lips
+        # Spiral Candy Straw directly from tumbler top straight into exact outer lips
         curve_d = bpy.data.curves.new('CrazyStraw', type='CURVE'); curve_d.dimensions = '3D'; curve_d.bevel_depth = 0.0058 * H
         spl = curve_d.splines.new('NURBS'); pts = []
-        mouth_p = self.fwd * (0.115 * H) + Vector((0, 0, self.z_lip))
+        mouth_p = self.mouth_pos(14, fwd_off=-0.012, up_off=-0.006)
         cup_p = jug_pos + Vector((0, 0, 0.072 * H))
         for s_i in range(28):
             u = s_i / 27.0
             lp = cup_p.lerp(mouth_p, u)
-            spiral = self.cam_right * (0.020 * H * math.cos(u * 4.5 * math.pi) * math.sin(u * math.pi)) + Vector((0, 0, 0.016 * H * math.sin(u * 4.5 * math.pi) * math.sin(u * math.pi)))
+            spiral = self.cam_right * (0.018 * H * math.cos(u * 4.5 * math.pi) * math.sin(u * math.pi)) + Vector((0, 0, 0.014 * H * math.sin(u * 4.5 * math.pi) * math.sin(u * math.pi)))
             pts.append((lp.x + spiral.x, lp.y + spiral.y, lp.z + spiral.z, 1.0))
         spl.points.add(len(pts) - 1)
         for pi_idx, pv in enumerate(pts): spl.points[pi_idx].co = pv
@@ -1996,27 +2133,27 @@ class RigAnimator:
     def build_22_watermelon(self):
         H, z_min, fwd = self.H, self.z_min, self.fwd
         self.key_neutral(1); self.reset_face(1); self.key_root(1)
-        for f, up_t, jw in ((1, 0.24, 0.0), (12, 0.42, 0.35), (18, 0.60, 0.72)):
+        for f, up_t, jw in ((1, 0.24, 0.0), (12, 0.44, 0.35), (18, 0.64, 0.78)):
             self.key_neutral(f)
-            self.anim_arm('L', f, up_tilt=up_t, fwd_tilt=0.88, out_tilt=0.10, elbow_flex=0.88)
-            self.anim_arm('R', f, up_tilt=up_t, fwd_tilt=0.88, out_tilt=0.10, elbow_flex=0.88)
-            self.key_face(f, jaw=jw, look_y=-0.35)
+            self.anim_arm('L', f, up_tilt=up_t, fwd_tilt=0.88, out_tilt=0.10, elbow_flex=0.92)
+            self.anim_arm('R', f, up_tilt=up_t, fwd_tilt=0.88, out_tilt=0.10, elbow_flex=0.92)
+            self.key_face(f, jaw=jw, look_y=-0.32)
         self.key_neutral(23)
-        self.key_bone('spine', 23, axis_rot(self.pos_x, -0.24))
-        self.key_bone('head', 23, axis_rot(self.pos_x, -0.46))
-        self.anim_arm('L', 23, up_tilt=0.80, fwd_tilt=0.82, out_tilt=0.12, elbow_flex=0.95)
-        self.anim_arm('R', 23, up_tilt=0.80, fwd_tilt=0.82, out_tilt=0.12, elbow_flex=0.95)
+        self.key_bone('spine', 23, axis_rot(self.pos_x, -0.22))
+        self.key_bone('head', 23, axis_rot(self.pos_x, -0.44))
+        self.anim_arm('L', 23, up_tilt=0.82, fwd_tilt=0.86, out_tilt=0.10, elbow_flex=0.98)
+        self.anim_arm('R', 23, up_tilt=0.82, fwd_tilt=0.86, out_tilt=0.10, elbow_flex=0.98)
         self.key_face(23, jaw=1.0)
 
         for f, tilt_a in ((38, 0.38), (52, 0.32), (66, 0.42), (80, 0.35)):
             self.key_neutral(f)
             self.key_bone('head', f, axis_rot(self.pos_x, 0.14 if f == 66 else 0.06))
-            self.key_face(f, belly=1.0, jaw=0.28 if f == 66 else 0.0, look_y=-0.45, blink=0.45 if f == 52 else 0.0)
+            self.key_face(f, belly=1.0, jaw=0.28 if f == 66 else 0.0, look_y=-0.45, blink=0.35 if f == 52 else 0.0)
             self.anim_arm('L', f, out_tilt=tilt_a, fwd_tilt=0.42, elbow_flex=0.45)
             self.anim_arm('R', f, out_tilt=tilt_a, fwd_tilt=0.42, elbow_flex=0.45)
 
         self.key_root(84, loc=(0, 0, 0))
-        self.key_neutral(92); self.key_root(92, loc=(0, 0, 0.15 * H)); self.key_face(92, belly=0.22, jaw=0.80, blink=0.85)
+        self.key_neutral(92); self.key_root(92, loc=(0, 0, 0.15 * H)); self.key_face(92, belly=0.22, jaw=0.78, blink=0.45)
         self.key_neutral(102); self.key_root(102); self.reset_face(102)
         self.key_neutral(113); self.reset_face(113); self.key_root(113)
 
@@ -2067,50 +2204,63 @@ class RigAnimator:
         st_m.parent = mel_root; st_m.location = (-0.138 * H, 0, 0.006 * H); st_m.rotation_euler = (0.0, 1.35, 0.0)
         for p in st_m.data.polygons: p.use_smooth = True
 
-        for f in (1, 12, 18, 23):
+        # Bring watermelon right into open mouth and shrink smoothly as gulped whole!
+        for f, m_mix, sc in ((1, 0.0, 1.0), (12, 0.35, 1.0), (18, 0.72, 0.94), (23, 1.00, 0.62), (26, 1.00, 0.18)):
             p_l = self.hand_pos('L', f); p_r = self.hand_pos('R', f)
-            mel_root.location = 0.5 * (p_l + p_r) + fwd * (0.105 * H) + Vector((0, 0, 0.018 * H))
+            hp = 0.5 * (p_l + p_r) + fwd * (0.095 * H) + Vector((0, 0, 0.018 * H))
+            mp = self.mouth_pos(f, fwd_off=0.028 if m_mix < 0.9 else -0.020, up_off=-0.010)
+            mel_root.location = hp.lerp(mp, m_mix)
             mel_root.rotation_euler = (0.0, 0.0, 0.0)
-            mel_root.keyframe_insert('location', frame=f); mel_root.keyframe_insert('rotation_euler', frame=f)
-        self.key_visibility([mel, st_m], [(1, 24)])
+            mel_root.scale = (sc, sc, sc)
+            mel_root.keyframe_insert('location', frame=f)
+            mel_root.keyframe_insert('rotation_euler', frame=f)
+            mel_root.keyframe_insert('scale', frame=f)
+        self.key_visibility([mel, st_m], [(1, 26)])
 
     def build_24_namaste(self):
-        """Warm joyful Namaste greeting + celebratory shoulder bounce (played on food reward & taps!)."""
+        """Warm joyful Namaste greeting with palms literally joined flush together at chest center!"""
+        H = self.H
         self.key_neutral(1); self.reset_face(1); self.key_root(1)
-        for f, up_t, fw_t, bow, sway, blk in (
-            (7,  -0.02, 0.78, 0.10, 0.0,   0.04),
-            (15, 0.00,  0.86, 0.14, 0.0,   0.06),
-            (22, 0.02,  0.88, -0.04, 0.10, 0.04),
-            (27, 0.02,  0.88, -0.04, -0.10, 0.04),
+        for f, bow, sway, blk in (
+            (7,  0.08,  0.0,  0.04),
+            (15, 0.14,  0.0,  0.08),
+            (22, -0.03, 0.08, 0.04),
+            (27, -0.03, -0.08, 0.04),
         ):
             self.key_neutral(f)
-            self.key_bone('spine', f, axis_rot(self.pos_x, bow * 0.6) @ axis_rot(self.fwd, sway))
+            self.key_bone('spine', f, axis_rot(self.pos_x, bow * 0.55) @ axis_rot(self.fwd, sway))
             self.key_bone('head', f, axis_rot(self.pos_x, bow) @ axis_rot(self.fwd, -sway * 0.8))
-            self.anim_arm('L', f, up_tilt=up_t, fwd_tilt=fw_t, out_tilt=0.02, elbow_flex=0.66, elbow_in=0.90, hand_up=0.70, hand_in=0.0)
-            self.anim_arm('R', f, up_tilt=up_t, fwd_tilt=fw_t, out_tilt=0.02, elbow_flex=0.66, elbow_in=0.90, hand_up=0.70, hand_in=0.0)
-            self.key_face(f, jaw=0.12 if f in (15, 22, 27) else 0.03, blink=blk)
+            # Position elbows forward and wide slightly clear of stole, then aim forearms flush to midline!
+            self.anim_arm('L', f, up_tilt=-0.10, fwd_tilt=0.82, out_tilt=0.18, elbow_flex=0.60)
+            self.anim_arm('R', f, up_tilt=-0.10, fwd_tilt=0.82, out_tilt=0.18, elbow_flex=0.60)
+            bpy.context.scene.frame_set(f); bpy.context.view_layer.update()
+            chest_mid = Vector((0.0, 0.0, self.z_min + 0.585 * H)) + self.fwd * (0.20 * H) + self.cam_right * (0.01 * H * sway * 10)
+            self.aim_forearm_and_hand_to('L', f, chest_mid + self.cam_right * (0.014 * H), hand_dir_world=self.up + self.fwd * 0.18)
+            self.aim_forearm_and_hand_to('R', f, chest_mid - self.cam_right * (0.014 * H), hand_dir_world=self.up + self.fwd * 0.18)
+            self.key_face(f, jaw=0.12 if f in (15, 22, 27) else 0.02, blink=blk)
         self.key_neutral(32); self.reset_face(32); self.key_root(32)
 
     def build_25_chai_sip(self):
-        """Signature Chai Wala sipping steaming clay Kulhad masala chai in blissful delight!"""
+        """Signature Chai Wala sipping steaming clay Kulhad masala chai directly at lips in blissful delight!"""
         H = self.H
         self.key_neutral(1); self.reset_face(1); self.key_root(1)
-        for f, up_t, fw_t, jw, pu, blk in (
-            (1,  0.32, 0.80, 0.0,  0.0,  0.0),
-            (12, 0.58, 0.94, 0.15, -0.25, 0.06),
-            (22, 0.62, 0.95, 0.10, -0.32, 0.10),
-            (30, 0.44, 0.80, 0.32, 0.25,  0.06),
+        for f, up_t, fw_t, jw, pu, blk, hpitch in (
+            (1,  0.34, 0.82, 0.0,  0.0,  0.0,  0.0),
+            (12, 0.62, 0.96, 0.12, -0.24, 0.06, -0.06),
+            (22, 0.68, 0.96, 0.10, -0.32, 0.20,  0.10),
+            (30, 0.44, 0.80, 0.28,  0.22, 0.08, -0.10),
         ):
             self.key_neutral(f)
-            self.key_bone('spine', f, axis_rot(self.pos_x, -0.06 if f >= 28 else 0.08))
-            self.key_bone('head', f, axis_rot(self.pos_x, 0.10 if f == 22 else -0.10))
-            self.anim_arm('R', f, up_tilt=up_t, fwd_tilt=fw_t, out_tilt=-0.16, elbow_flex=1.20)
-            self.key_face(f, jaw=jw, puff=pu, blink=blk, look_y=-0.22 if f < 24 else 0.15)
+            self.key_bone('spine', f, axis_rot(self.pos_x, -0.06 if f >= 28 else 0.06))
+            self.key_bone('head', f, axis_rot(self.pos_x, hpitch))
+            self.anim_arm('R', f, up_tilt=up_t, fwd_tilt=fw_t, out_tilt=-0.12, elbow_flex=1.24)
+            self.key_face(f, jaw=jw, puff=pu, blink=blk, look_y=-0.20 if f < 24 else 0.15)
         self.key_neutral(40); self.reset_face(40)
 
-        # Authentic ribbed matte terracotta kulhad + rich frothy masala chai
+        # Authentic ribbed matte terracotta kulhad + rich frothy masala chai + rising steam puffs
         m_clay = make_mat('KulhadClay', (0.48, 0.16, 0.065), r=0.82, sub=0.0, spec=0.18)
         m_chai = make_mat('MasalaChai', (0.42, 0.19, 0.075), r=0.14, coat=0.45, sub=0.06)
+        m_steam = make_mat('ChaiSteam', (0.94, 0.92, 0.88), r=0.9, alpha=0.35)
         cup_root = self.track(bpy.data.objects.new('KulhadRoot', None))
         bpy.context.scene.collection.objects.link(cup_root)
         prof_k = [
@@ -2140,11 +2290,29 @@ class RigAnimator:
         tea.parent = cup_root; tea.location = (0, 0, 0.042 * H)
         for p in tea.data.polygons: p.use_smooth = False
 
-        for f, rot_k in ((1, (0.10, 0.08, 0.0)), (12, (0.24, 0.12, 0.0)), (22, (0.34, 0.14, 0.0)), (30, (0.14, 0.08, 0.0))):
-            cup_root.location = self.hand_pos('R', f, fwd_off=0.080, up_off=0.005, side_off=0.014)
+        steams = []
+        for si, sx in enumerate((-0.015, 0.004, 0.018)):
+            bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=0.016 * H)
+            sm = self.track(bpy.context.active_object); sm.data.materials.append(m_steam)
+            sm.parent = cup_root
+            for p in sm.data.polygons: p.use_smooth = True
+            sm.location = (sx * H, 0.0, (0.068 + si * 0.018) * H); sm.keyframe_insert('location', frame=1)
+            sm.location = ((sx + 0.012 * (si - 1)) * H, 0.0, (0.135 + si * 0.022) * H); sm.keyframe_insert('location', frame=30)
+            steams.append(sm)
+
+        # Bring kulhad rim cleanly straight up to mouth_pos on sip frames (12, 22)!
+        for f, m_mix, rot_k in (
+            (1,  0.10, (0.10, 0.08, 0.0)),
+            (12, 0.94, (0.34, 0.06, 0.0)),
+            (22, 1.00, (0.52, 0.04, 0.0)),
+            (30, 0.25, (0.14, 0.08, 0.0)),
+        ):
+            hp = self.hand_pos('R', f, fwd_off=0.072, up_off=0.005, side_off=0.012)
+            mp = self.mouth_pos(f, fwd_off=0.036, up_off=-0.042, side_off=0.0)
+            cup_root.location = hp.lerp(mp, m_mix)
             cup_root.rotation_euler = rot_k
             cup_root.keyframe_insert('location', frame=f); cup_root.keyframe_insert('rotation_euler', frame=f)
-        self.key_visibility([kul, tea], [(1, 34)])
+        self.key_visibility([kul, tea] + steams, [(1, 34)])
 
     def render_clip(self, clip_name, out_dir):
         self.cleanup_scene_animation()
@@ -2208,13 +2376,15 @@ class RigAnimator:
         self.cleanup_scene_animation(); self.key_neutral(1); self.key_face(1, blink=1.0); sc.frame_set(1)
         sc.render.filepath = os.path.join(out_dir, 'lookdev_blink.png'); bpy.ops.render.render(write_still=True)
 
-        snap(self.build_03_chilli, [18], 'lookdev_chilli')
-        snap(self.build_05_french_sandwich, [12], 'lookdev_burger')
-        snap(self.build_07_ice_cream, [22], 'lookdev_icecream')
-        snap(self.build_02_cake, [1, 32], 'lookdev_cake')
+        snap(self.build_03_chilli, [18, 24, 50], 'lookdev_chilli')
+        snap(self.build_05_french_sandwich, [12, 17], 'lookdev_burger')
+        snap(self.build_07_ice_cream, [18, 34], 'lookdev_icecream')
+        snap(self.build_02_cake, [1, 32, 86], 'lookdev_cake')
         snap(self.build_09_milk, [14], 'lookdev_milk')
+        snap(lambda: self.build_10_11_poke_foot('L'), [16], 'lookdev_pokefoot')
+        snap(self.build_12_poke_head, [4, 8], 'lookdev_pokehead')
         snap(self.build_13_poke_knockout, [42], 'lookdev_knockout')
-        snap(self.build_22_watermelon, [12, 45], 'lookdev_watermelon')
+        snap(self.build_22_watermelon, [18, 23, 45], 'lookdev_watermelon')
         snap(self.build_24_namaste, [15], 'lookdev_namaste')
         snap(self.build_25_chai_sip, [22], 'lookdev_chai_sip')
 

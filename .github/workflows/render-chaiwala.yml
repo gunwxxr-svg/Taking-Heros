@@ -76,30 +76,22 @@ jobs:
       - name: Composite LookDev over Exact Alley & build inspection sheet
         run: |
           python3 - << 'PY'
-          import os
+          import os, glob
           from PIL import Image, ImageDraw
 
           bg = Image.open('/tmp/in/alley_orig_clean.png').convert('RGBA')
           out_dir = '/tmp/out'
-          names = [
-              'lookdev_front.png', 'lookdev_mouth_open.png', 'lookdev_blink.png',
-              'lookdev_chilli.png', 'lookdev_burger.png', 'lookdev_icecream.png',
-              'lookdev_cake_0001.png', 'lookdev_cake_0032.png',
-              'lookdev_milk.png', 'lookdev_knockout.png',
-              'lookdev_watermelon_0012.png', 'lookdev_watermelon_0045.png',
-              'lookdev_namaste.png', 'lookdev_chai_sip.png'
-          ]
+          names = sorted([os.path.basename(p) for p in glob.glob(os.path.join(out_dir, 'lookdev_*.png'))
+                          if not os.path.basename(p).startswith(('comp_', 'lookdev_grid'))])
           tiles = []
           for nm in names:
               p = os.path.join(out_dir, nm)
-              if not os.path.exists(p):
-                  continue
               fg = Image.open(p).convert('RGBA')
               comp = Image.alpha_composite(bg, fg).convert('RGB')
               comp.save(os.path.join(out_dir, 'comp_' + nm))
               tiles.append((nm, comp))
 
-          cols = 7
+          cols = 6
           rows = (len(tiles) + cols - 1) // cols
           w, h = 341, 512
           grid = Image.new('RGB', (w * cols, (h + 30) * rows), (16, 18, 24))
@@ -127,14 +119,18 @@ jobs:
       fail-fast: false
       matrix:
         shard:
-          - { id: 0, clips: '02_cake,23_yawn' }
-          - { id: 1, clips: '03_chilli,04_fart,01_blink,08_listen' }
-          - { id: 2, clips: '07_iceCream,06_hungry' }
-          - { id: 3, clips: '22_watermelon,12_pokeHead' }
-          - { id: 4, clips: '09_milk,10_pokeFootLeft' }
-          - { id: 5, clips: '13_pokeKnockout,15_skretchScreen,14_pokeTail' }
-          - { id: 6, clips: '05_frenchSandwich,17_strokeHappyLong,24_namaste' }
-          - { id: 7, clips: '16_stomach,11_pokeFootRight,18_talk02_DC,19_talk02_IC,20_talk04_DC,21_talk04_IC,25_chaiSip' }
+          - { id: 0, clips: '02_cake' }
+          - { id: 1, clips: '03_chilli' }
+          - { id: 2, clips: '07_iceCream' }
+          - { id: 3, clips: '22_watermelon' }
+          - { id: 4, clips: '09_milk' }
+          - { id: 5, clips: '13_pokeKnockout' }
+          - { id: 6, clips: '05_frenchSandwich,24_namaste' }
+          - { id: 7, clips: '17_strokeHappyLong,25_chaiSip' }
+          - { id: 8, clips: '16_stomach,15_skretchScreen' }
+          - { id: 9, clips: '10_pokeFootLeft,11_pokeFootRight' }
+          - { id: 10, clips: '06_hungry,23_yawn,12_pokeHead,14_pokeTail' }
+          - { id: 11, clips: '04_fart,01_blink,08_listen,18_talk02_DC,19_talk02_IC,20_talk04_DC,21_talk04_IC' }
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -259,6 +255,8 @@ jobs:
               '17_strokeHappyLong': ('strokeHappyLong_F-00.wav', '0.5'),
               '22_watermelon': ('watermelon_F-02.wav', '0.1'),
               '23_yawn': ('yawn_F-01.wav', '0.1'),
+              '24_namaste': ('strokeHappyLong_F-00.wav', '0.1'),
+              '25_chaiSip': ('milkStraw_F-03.wav', '0.4'),
           }
 
           clips = sorted([d for d in os.listdir('/tmp/all_webp') if os.path.isdir(os.path.join('/tmp/all_webp', d))])
