@@ -5,11 +5,11 @@
     android:background="#0D111D"
     android:orientation="vertical">
 
-    <!-- Top Header modeled on video_gallery_header_2x -->
+    <!-- Beveled Top Header for My Hero Videos -->
     <RelativeLayout
         android:layout_width="match_parent"
         android:layout_height="68dp"
-        android:background="@drawable/video_gallery_header_2x"
+        android:background="@drawable/bg_gallery_header"
         android:paddingHorizontal="14dp">
 
         <ImageView
