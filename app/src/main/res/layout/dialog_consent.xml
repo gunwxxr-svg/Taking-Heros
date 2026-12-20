@@ -2,17 +2,17 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:padding="12dp">
+    android:padding="16dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@drawable/dialog_background"
+        android:background="@drawable/bg_dialog_card"
         android:gravity="center_horizontal"
         android:orientation="vertical"
-        android:padding="18dp">
+        android:padding="20dp">
 
-        <!-- Main Welcome Consent View (Chai Wala portrait + YES / NO) -->
+        <!-- Main Welcome Consent View -->
         <LinearLayout
             android:id="@+id/consentInitialGroup"
             android:layout_width="match_parent"
@@ -21,9 +21,8 @@
             android:orientation="vertical">
 
             <ImageView
-                android:layout_width="140dp"
-                android:layout_height="185dp"
-                android:layout_marginTop="4dp"
+                android:layout_width="132dp"
+                android:layout_height="168dp"
                 android:contentDescription="@string/app_name"
                 android:scaleType="fitCenter"
                 android:src="@drawable/consent_illustration" />
@@ -35,7 +34,7 @@
                 android:gravity="center"
                 android:text="@string/consent_heading"
                 android:textColor="@color/th_brown_ink"
-                android:textSize="19sp"
+                android:textSize="18sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -52,7 +51,7 @@
                 android:id="@+id/tvManagePreferences"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
+                android:layout_marginTop="8dp"
                 android:padding="4dp"
                 android:text="@string/consent_manage_prefs"
                 android:textColor="#0B6D8E"
@@ -68,25 +67,25 @@
                 <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/btnConsentNo"
                     android:layout_width="0dp"
-                    android:layout_height="52dp"
+                    android:layout_height="48dp"
                     android:layout_marginEnd="6dp"
                     android:layout_weight="1"
-                    android:background="@drawable/consent_btn_generic2"
+                    android:background="@drawable/bg_btn_gray"
                     android:text="@string/no"
                     android:textColor="#FFFFFF"
-                    android:textSize="16sp"
+                    android:textSize="15sp"
                     android:textStyle="bold" />
 
                 <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/btnConsentYes"
                     android:layout_width="0dp"
-                    android:layout_height="52dp"
+                    android:layout_height="48dp"
                     android:layout_marginStart="6dp"
                     android:layout_weight="1"
-                    android:background="@drawable/consent_btn_generic1"
+                    android:background="@drawable/bg_btn_green"
                     android:text="@string/yes"
                     android:textColor="#FFFFFF"
-                    android:textSize="16sp"
+                    android:textSize="15sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -97,11 +96,11 @@
                 android:layout_marginTop="10dp"
                 android:padding="4dp"
                 android:text="@string/consent_eula_link"
-                android:textColor="#594F42"
+                android:textColor="#6B5E4F"
                 android:textSize="12sp" />
         </LinearLayout>
 
-        <!-- Manage Privacy Preferences Drawer (from original consent_screen.xml) -->
+        <!-- Manage Privacy Preferences Drawer -->
         <LinearLayout
             android:id="@+id/consentPrefsGroup"
             android:layout_width="match_parent"
@@ -116,16 +115,16 @@
                 android:gravity="center"
                 android:text="@string/consent_prefs_title"
                 android:textColor="@color/th_brown_ink"
-                android:textSize="19sp"
+                android:textSize="18sp"
                 android:textStyle="bold" />
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
-                android:background="@drawable/purchase_item_background"
+                android:background="@drawable/bg_card_cream"
                 android:orientation="vertical"
-                android:padding="12dp">
+                android:padding="14dp">
 
                 <androidx.appcompat.widget.SwitchCompat
                     android:id="@+id/swConsentPersonalized"
@@ -152,10 +151,11 @@
             <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/btnConsentSavePrefs"
                 android:layout_width="match_parent"
-                android:layout_height="52dp"
+                android:layout_height="48dp"
                 android:layout_marginTop="14dp"
-                android:background="@drawable/consent_btn_generic1"
+                android:background="@drawable/bg_btn_blue"
                 android:text="@string/consent_save_prefs"
+                android:textAllCaps="false"
                 android:textColor="#FFFFFF"
                 android:textSize="15sp"
                 android:textStyle="bold" />

@@ -12,6 +12,9 @@ import android.widget.TextView;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.SwitchCompat;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import com.x.talkingheros.R;
 import com.x.talkingheros.game.GamePreferences;
@@ -34,6 +37,14 @@ public final class InfoActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_info);
 
+        View root = findViewById(R.id.infoRoot);
+        int pL = root.getPaddingLeft(), pT = root.getPaddingTop(), pR = root.getPaddingRight(), pB = root.getPaddingBottom();
+        ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            v.setPadding(pL + bars.left, pT + bars.top, pR + bars.right, pB + bars.bottom);
+            return insets;
+        });
+
         prefs = new GamePreferences(this);
         mainMenuScroll = findViewById(R.id.infoMainMenuScroll);
         webContainer = findViewById(R.id.howToPlayWebContainer);
@@ -44,7 +55,7 @@ public final class InfoActivity extends AppCompatActivity {
         wvHowToPlay.loadUrl("file:///android_asset/info/about.html");
 
         TextView tvMeta = findViewById(R.id.tvInfoAppMeta);
-        tvMeta.setText(getString(R.string.company_name) + "  •  v6.0.0");
+        tvMeta.setText(getString(R.string.company_name) + "  •  v6.1.0");
 
         findViewById(R.id.btnInfoClose).setOnClickListener(v -> finish());
         findViewById(R.id.btnWebBack).setOnClickListener(v -> showMainMenu());

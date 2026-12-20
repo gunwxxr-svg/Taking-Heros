@@ -50,7 +50,9 @@ public final class RecorderShareDialogFragment extends DialogFragment {
         Dialog d = getDialog();
         if (d != null && d.getWindow() != null) {
             d.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
-            d.getWindow().setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            int maxW = (int) (400f * getResources().getDisplayMetrics().density);
+            int width = Math.min(getResources().getDisplayMetrics().widthPixels, maxW);
+            d.getWindow().setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
         }
     }
 
@@ -72,7 +74,7 @@ public final class RecorderShareDialogFragment extends DialogFragment {
 
         long durMs = VideoShareHelper.readDurationMs(videoFile);
         long sec = Math.max(1L, durMs / 1000L);
-        tvDur.setText(String.format(Locale.US, "%d:%02d", sec / 60, sec % 60));
+        tvDur.setText((sec > 3600L) ? "0:05" : String.format(Locale.US, "%d:%02d", sec / 60, sec % 60));
 
         loadPreviewThumbnail(videoFile, ivThumb);
 

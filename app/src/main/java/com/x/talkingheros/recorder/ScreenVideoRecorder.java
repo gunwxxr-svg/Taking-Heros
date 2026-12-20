@@ -85,6 +85,8 @@ public final class ScreenVideoRecorder {
     private int audioTrackIndex = -1;
     private boolean muxerStarted = false;
     private long startNanoTime = 0L;
+    private long firstVideoPtsUs = -1L;
+    private long lastVideoPtsUs = 0L;
     private File outputFile;
     private Thread videoThread;
     private Thread audioThread;
@@ -151,6 +153,8 @@ public final class ScreenVideoRecorder {
             videoTrackIndex = -1;
             audioTrackIndex = -1;
             muxerStarted = false;
+            firstVideoPtsUs = -1L;
+            lastVideoPtsUs = 0L;
         }
         stopRequested = false;
         recording = true;
@@ -318,6 +322,16 @@ public final class ScreenVideoRecorder {
         }
     }
 
+    private long normalizePtsLocked(boolean isVideo, long rawPtsUs) {
+        if (!isVideo) return Math.max(0L, rawPtsUs);
+        if (firstVideoPtsUs < 0L) {
+            firstVideoPtsUs = rawPtsUs;
+        }
+        long norm = Math.max(lastVideoPtsUs, rawPtsUs - firstVideoPtsUs);
+        lastVideoPtsUs = norm;
+        return norm;
+    }
+
     private void writeOutputBuffer(MediaCodec codec, int outIdx, MediaCodec.BufferInfo info, boolean isVideo) {
         try {
             ByteBuffer ob = codec.getOutputBuffer(outIdx);
@@ -325,9 +339,11 @@ public final class ScreenVideoRecorder {
                 synchronized (muxerLock) {
                     if (muxerStarted) {
                         int tid = isVideo ? videoTrackIndex : audioTrackIndex;
+                        MediaCodec.BufferInfo normInfo = new MediaCodec.BufferInfo();
+                        normInfo.set(info.offset, info.size, normalizePtsLocked(isVideo, info.presentationTimeUs), info.flags);
                         ob.position(info.offset);
                         ob.limit(info.offset + info.size);
-                        muxer.writeSampleData(tid, ob, info);
+                        muxer.writeSampleData(tid, ob, normInfo);
                     } else if (pendingSamples.size() < 240) {
                         pendingSamples.add(new PendingSample(isVideo, ob, info));
                     }
@@ -351,6 +367,7 @@ public final class ScreenVideoRecorder {
                 muxerStarted = true;
                 for (PendingSample ps : pendingSamples) {
                     int tid = ps.isVideo ? videoTrackIndex : audioTrackIndex;
+                    ps.info.presentationTimeUs = normalizePtsLocked(ps.isVideo, ps.info.presentationTimeUs);
                     muxer.writeSampleData(tid, ps.data, ps.info);
                 }
                 pendingSamples.clear();

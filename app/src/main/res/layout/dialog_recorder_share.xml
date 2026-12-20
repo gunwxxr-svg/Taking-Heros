@@ -2,15 +2,15 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:padding="12dp">
+    android:padding="16dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@drawable/dialog_background"
+        android:background="@drawable/bg_dialog_card"
         android:gravity="center_horizontal"
         android:orientation="vertical"
-        android:padding="16dp">
+        android:padding="18dp">
 
         <RelativeLayout
             android:layout_width="match_parent"
@@ -19,7 +19,12 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_centerInParent="true"
+                android:layout_alignParentStart="true"
+                android:layout_centerVertical="true"
+                android:layout_marginEnd="10dp"
+                android:layout_toStartOf="@id/btnCloseRecShare"
+                android:ellipsize="end"
+                android:maxLines="2"
                 android:text="@string/recording_saved"
                 android:textColor="@color/th_brown_ink"
                 android:textSize="18sp"
@@ -30,19 +35,21 @@
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 android:layout_alignParentEnd="true"
+                android:layout_centerVertical="true"
                 android:background="@android:color/transparent"
                 android:contentDescription="@string/close"
+                android:scaleType="fitCenter"
                 android:src="@drawable/popup_button_close" />
         </RelativeLayout>
 
-        <!-- Thumbnail + Play Preview Card modeled on recorder_menu_play_background -->
+        <!-- Clean Preview Card with readable Play overlay -->
         <FrameLayout
             android:id="@+id/previewPlayCard"
             android:layout_width="match_parent"
-            android:layout_height="196dp"
-            android:layout_marginTop="10dp"
-            android:background="@drawable/recorder_menu_play_background"
-            android:padding="10dp">
+            android:layout_height="220dp"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_card_cream"
+            android:padding="5dp">
 
             <ImageView
                 android:id="@+id/ivRecPreviewThumb"
@@ -57,24 +64,28 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
-                android:background="@drawable/recorder_menu_button_play"
+                android:background="@drawable/bg_btn_blue"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:paddingHorizontal="18dp"
                 android:paddingVertical="10dp">
 
                 <ImageView
-                    android:layout_width="28dp"
-                    android:layout_height="28dp"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
                     android:src="@drawable/recorder_menu_button_icon_play" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
+                    android:shadowColor="#0B4F6C"
+                    android:shadowDx="1"
+                    android:shadowDy="1"
+                    android:shadowRadius="2"
                     android:text="@string/recorder_preview_play"
                     android:textColor="#FFFFFF"
-                    android:textSize="15sp"
+                    android:textSize="14sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -84,7 +95,7 @@
                 android:layout_height="wrap_content"
                 android:layout_gravity="bottom|end"
                 android:layout_margin="8dp"
-                android:background="#AA000000"
+                android:background="@drawable/bg_pill_dark"
                 android:paddingHorizontal="8dp"
                 android:paddingVertical="3dp"
                 android:text="0:05"
@@ -98,14 +109,14 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
-            android:gravity="center"
+            android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <ImageView
+            <View
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="1.5dp"
                 android:layout_weight="1"
-                android:src="@drawable/sharing_title_line_left" />
+                android:background="#D4B28C" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -113,24 +124,25 @@
                 android:layout_marginHorizontal="10dp"
                 android:text="@string/recorder_share_heading"
                 android:textColor="@color/th_brown_ink"
-                android:textSize="14sp"
+                android:textSize="13sp"
                 android:textStyle="bold" />
 
-            <ImageView
+            <View
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="1.5dp"
                 android:layout_weight="1"
-                android:src="@drawable/sharing_title_line_right" />
+                android:background="#D4B28C" />
         </LinearLayout>
 
-        <!-- Action Buttons styled like RecorderMenuView -->
+        <!-- Crisp High-Contrast Action Buttons -->
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btnRecShareNow"
             android:layout_width="match_parent"
-            android:layout_height="54dp"
-            android:layout_marginTop="10dp"
-            android:background="@drawable/button_menu_sharing"
+            android:layout_height="48dp"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_btn_blue"
             android:text="@string/share_to_friends_cta"
+            android:textAllCaps="false"
             android:textColor="#FFFFFF"
             android:textSize="15sp"
             android:textStyle="bold" />
@@ -138,10 +150,11 @@
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btnRecSaveDevice"
             android:layout_width="match_parent"
-            android:layout_height="54dp"
+            android:layout_height="48dp"
             android:layout_marginTop="8dp"
-            android:background="@drawable/button_menu_sharing"
+            android:background="@drawable/bg_btn_green"
             android:text="@string/save_to_gallery_cta"
+            android:textAllCaps="false"
             android:textColor="#FFFFFF"
             android:textSize="15sp"
             android:textStyle="bold" />
@@ -155,10 +168,11 @@
             <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/btnRecOpenGallery"
                 android:layout_width="0dp"
-                android:layout_height="46dp"
+                android:layout_height="44dp"
                 android:layout_weight="1"
-                android:backgroundTint="#334155"
+                android:background="@drawable/bg_btn_slate"
                 android:text="@string/open_video_gallery_cta"
+                android:textAllCaps="false"
                 android:textColor="#FFFFFF"
                 android:textSize="13sp"
                 android:textStyle="bold" />
@@ -166,11 +180,12 @@
             <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/btnRecDelete"
                 android:layout_width="0dp"
-                android:layout_height="46dp"
+                android:layout_height="44dp"
                 android:layout_marginStart="8dp"
                 android:layout_weight="1"
-                android:backgroundTint="#991B1B"
+                android:background="@drawable/bg_btn_red"
                 android:text="@string/delete"
+                android:textAllCaps="false"
                 android:textColor="#FFFFFF"
                 android:textSize="13sp"
                 android:textStyle="bold" />

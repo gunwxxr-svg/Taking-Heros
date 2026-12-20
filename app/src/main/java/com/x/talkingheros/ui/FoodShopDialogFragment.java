@@ -56,7 +56,9 @@ public final class FoodShopDialogFragment extends DialogFragment {
         Dialog d = getDialog();
         if (d != null && d.getWindow() != null) {
             d.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
-            d.getWindow().setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            int maxW = (int) (420f * getResources().getDisplayMetrics().density);
+            int width = Math.min(getResources().getDisplayMetrics().widthPixels, maxW);
+            d.getWindow().setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
         }
     }
 

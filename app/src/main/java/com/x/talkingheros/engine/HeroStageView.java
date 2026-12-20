@@ -407,7 +407,21 @@ public final class HeroStageView extends View {
         synchronized (frameLock) {
             fg = selectCurrentForegroundLocked();
             if (fg != null && !fg.isRecycled()) {
-                canvas.drawBitmap(fg, null, dst, drawPaint);
+                HeroAction act = currentAction;
+                if (act == HeroAction.IDLE || act == HeroAction.LISTEN) {
+                    float t = (SystemClock.uptimeMillis() % 3200L) / 3200f;
+                    float breath = (float) Math.sin(t * Math.PI * 2.0);
+                    float sy = 1f + breath * 0.008f;
+                    float sx = 1f - breath * 0.003f;
+                    float pivotX = dst.centerX();
+                    float pivotY = dst.top + dst.height() * 0.92f;
+                    canvas.save();
+                    canvas.scale(sx, sy, pivotX, pivotY);
+                    canvas.drawBitmap(fg, null, dst, drawPaint);
+                    canvas.restore();
+                } else {
+                    canvas.drawBitmap(fg, null, dst, drawPaint);
+                }
             }
         }
     }

@@ -7,6 +7,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.widget.NumberPicker;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -38,7 +39,9 @@ public final class AgeGateDialogFragment extends DialogFragment {
         Dialog d = getDialog();
         if (d != null && d.getWindow() != null) {
             d.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
-            d.getWindow().setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            int maxW = (int) (390f * getResources().getDisplayMetrics().density);
+            int width = Math.min(getResources().getDisplayMetrics().widthPixels, maxW);
+            d.getWindow().setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
         }
     }
 
@@ -48,10 +51,15 @@ public final class AgeGateDialogFragment extends DialogFragment {
 
         int maxYear = Calendar.getInstance().get(Calendar.YEAR);
         NumberPicker np = v.findViewById(R.id.npBirthYear);
+        TextView tvPreview = v.findViewById(R.id.tvSelectedYearPreview);
         np.setMinValue(1940);
         np.setMaxValue(maxYear);
         np.setWrapSelectorWheel(false);
-        np.setValue(Math.min(maxYear - 25, 1998));
+        int initialYear = Math.min(maxYear - 25, 1998);
+        np.setValue(initialYear);
+        tvPreview.setText(getString(R.string.age_preview_fmt, initialYear, Math.max(0, maxYear - initialYear)));
+        np.setOnValueChangedListener((picker, oldVal, newVal) ->
+                tvPreview.setText(getString(R.string.age_preview_fmt, newVal, Math.max(0, maxYear - newVal))));
 
         View inputGroup = v.findViewById(R.id.ageGateInputGroup);
         View kidGroup = v.findViewById(R.id.ageGateKidSafeGroup);

@@ -2,7 +2,7 @@
   "hero_id": "NEW_HERO_ID",
   "display_name": "New Hero Name",
   "app_name": "Talking Heros",
-  "company_name": "X LLC",
+  "company_name": "X INC",
   "package_id": "com.x.talkingheros",
   "voice_pitch_semitones": 6.0,
   "voice_rate_pct": 15.0,

@@ -1,40 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Talking Heros</string>
-    <string name="company_name">X LLC</string>
+    <string name="company_name">X INC</string>
     <string name="tagline">Interactive 3D Voice Hero</string>
-    <string name="copyright_notice">© 2026 X LLC. All rights reserved.</string>
+    <string name="copyright_notice">© 2026 X INC. All rights reserved.</string>
 
     <!-- Google Official AdMob Test App ID (Swap with real App ID from AdMob Console before release) -->
     <string name="admob_app_id">ca-app-pub-3940256099942544~3347511713</string>
 
     <string name="gallery_title">My Hero Videos</string>
     <string name="info_title">Info &amp; Settings</string>
+    <string name="action_namaste">Namaste</string>
+    <string name="action_chai">Chai</string>
     <string name="mic_listening">Mic Ready</string>
     <string name="mic_disabled">Tap for Mic</string>
     <string name="mic_permission_rationale">Microphone permission lets your hero listen and repeat everything you say in a funny voice.</string>
     <string name="recording_started">Recording video…</string>
-    <string name="recording_saved">Video saved to My Hero Videos</string>
+    <string name="recording_saved">Video Saved!</string>
     <string name="recording_failed">Could not record video on this device</string>
     <string name="no_videos_yet">No recorded videos yet.\nTap the orange camera button to record!</string>
     <string name="share_video_title">Share Talking Heros Video</string>
-    <string name="share_video_text">Check out my clip from Talking Heros by X LLC!</string>
-    <string name="share_app_text">Check out Talking Heros — make Chai Wala talk in a funny voice, eat chillies &amp; burgers, and record hilarious videos!</string>
+    <string name="share_video_text">Check out my clip from Talking Heros by X INC!</string>
+    <string name="share_app_text">Check out Talking Heros — make Chai Wala talk in a funny voice, sip chai, do Namaste, eat chillies &amp; burgers, and record hilarious videos!</string>
 
     <!-- Food Shop & Reward Ads -->
     <string name="out_of_food_title">OUT OF FOOD!</string>
     <string name="get_more_food_title">GET MORE FOOD</string>
     <string name="food_available_label">Available:</string>
-    <string name="watch_ad_count">+10 FREE FOOD</string>
+    <string name="watch_ad_count">+10 Free Food</string>
     <string name="watch_ad_desc">Watch a short video ad to refill food</string>
-    <string name="watch_ad_button">WATCH AD</string>
-    <string name="daily_bonus_count">+5 DAILY GIFT</string>
+    <string name="watch_ad_button">Watch Ad</string>
+    <string name="daily_bonus_count">+5 Daily Gift</string>
     <string name="daily_bonus_desc">Free daily treat for Chai Wala!</string>
-    <string name="claim_free_button">CLAIM FREE</string>
+    <string name="claim_free_button">Claim Free</string>
     <string name="reward_earned_fmt">+%1$d Food Added!</string>
     <string name="watch_another_title">Awesome!</string>
     <string name="watch_another_msg">You got +%1$d food! Want to watch another video for +10 more?</string>
-    <string name="watch_another_yes">WATCH ANOTHER</string>
+    <string name="watch_another_yes">Watch Another</string>
     <string name="ad_not_ready_msg">Video ad is still loading. Make sure internet is connected and try again in a few seconds!</string>
     <string name="ad_closed_early_msg">Watch the full video to earn your +10 food reward!</string>
 
@@ -61,7 +63,10 @@
     <string name="pitch_deep">Hero Deep (-3)</string>
 
     <!-- Age Gate (COPPA) -->
-    <string name="age_gate_title">Dear player, what year were you born in?</string>
+    <string name="age_gate_title">What year were you born?</string>
+    <string name="age_gate_subtitle">This helps us keep Talking Heros safe &amp; fun for your age.</string>
+    <string name="age_preview_fmt">Birth Year: %1$d  •  Age %2$d</string>
+    <string name="age_gate_continue">Continue</string>
     <string name="age_gate_ok">OK</string>
     <string name="age_gate_privacy_link">Privacy Policy &amp; Terms</string>
     <string name="age_gate_kid_mode_title">Family Friendly Mode Enabled</string>
@@ -69,15 +74,15 @@
 
     <!-- Consent & EULA -->
     <string name="consent_heading">DO YOU WANT TO GET THE\nBEST POSSIBLE EXPERIENCE?</string>
-    <string name="consent_explanation">Talking Heros by X LLC stays free thanks to ads and rewards. Tap YES to allow tailored video offers, or NO for family-safe generic ads. You can change this anytime.</string>
+    <string name="consent_explanation">Talking Heros by X INC stays free thanks to ads and rewards. Tap YES to allow tailored video offers, or NO for family-safe generic ads. You can change this anytime.</string>
     <string name="consent_manage_prefs">Manage Preferences</string>
     <string name="consent_prefs_title">PRIVACY PREFERENCES</string>
     <string name="consent_pref_personalized">Personalized Video Rewards &amp; Ads</string>
     <string name="consent_pref_analytics">Help Improve Animations &amp; Audio</string>
-    <string name="consent_save_prefs">SAVE PREFERENCES</string>
+    <string name="consent_save_prefs">Save Preferences</string>
     <string name="consent_eula_link">Privacy Policy &amp; EULA</string>
     <string name="eula_title">End User License Agreement</string>
-    <string name="eula_body">Talking Heros is provided by X LLC for personal entertainment.\n\n1. Voice Processing: Microphone audio is processed locally on-device via SoundTouch to repeat your voice and is never uploaded to any server.\n\n2. Video Recordings: Clips you record stay stored locally on your device until you choose to share or export them.\n\n3. Ads &amp; Free Food Rewards: Optional rewarded video ads grant +10 in-game food items.\n\n4. Open Source: Includes SoundTouch Audio Library under GNU LGPL v2.1.</string>
+    <string name="eula_body">Talking Heros is provided by X INC for personal entertainment.\n\n1. Voice Processing: Microphone audio is processed locally on-device via SoundTouch to repeat your voice and is never uploaded to any server.\n\n2. Video Recordings: Clips you record stay stored locally on your device until you choose to share or export them.\n\n3. Ads &amp; Free Food Rewards: Optional rewarded video ads grant +10 in-game food items.\n\n4. Open Source: Includes SoundTouch Audio Library under GNU LGPL v2.1.</string>
     <string name="accept">Accept</string>
     <string name="yes">YES</string>
     <string name="no">NO</string>
@@ -86,10 +91,10 @@
     <string name="rate_dialog_title">How much do you like Talking Heros?</string>
     <string name="rate_thanks_title">Thanks!</string>
     <string name="rate_thanks_msg">So glad you love Chai Wala! Would you mind rating Talking Heros on Google Play?</string>
-    <string name="rate_now_cta">RATE IT NOW</string>
+    <string name="rate_now_cta">Rate It Now</string>
     <string name="rate_not_now_cta">Not now</string>
     <string name="rate_feedback_hint">Tell us how we can make Chai Wala even better!</string>
-    <string name="rate_feedback_thanks">Thanks for your feedback — X LLC appreciates it!</string>
+    <string name="rate_feedback_thanks">Thanks for your feedback — X INC appreciates it!</string>
 
     <string name="close">Close</string>
     <string name="share">Share</string>

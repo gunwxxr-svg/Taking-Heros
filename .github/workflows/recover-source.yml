@@ -248,7 +248,7 @@ jobs:
         run: |
           cd /tmp/recovered
           git init -b recovered-original
-          git config user.name "X LLC Recovery Bot"
+          git config user.name "X INC Recovery Bot"
           git config user.email "ci@xllc.local"
           cat > RECOVERY_INFO.md << 'EOF'
           # Recovered Original Legacy APK Source Backup

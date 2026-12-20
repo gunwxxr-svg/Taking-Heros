@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/infoRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/view_background_fullscreen"
@@ -48,7 +49,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
-                android:text="X LLC • v6.0.0"
+                android:text="X INC • v6.1.0"
                 android:textColor="#E2E8F0"
                 android:textSize="13sp"
                 android:textStyle="bold" />
@@ -87,7 +88,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="12dp"
-                android:background="@drawable/purchase_item_background"
+                android:background="@drawable/bg_card_cream"
                 android:orientation="vertical"
                 android:padding="16dp"
                 android:visibility="gone">

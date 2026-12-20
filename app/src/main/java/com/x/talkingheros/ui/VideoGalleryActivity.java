@@ -18,6 +18,9 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -45,11 +48,21 @@ public final class VideoGalleryActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_video_gallery);
 
+        View header = findViewById(R.id.galleryHeader);
+        RecyclerView rv = findViewById(R.id.rvVideos);
+        int baseHeaderTop = header.getPaddingTop();
+        int baseRvBottom = rv.getPaddingBottom();
+        ViewCompat.setOnApplyWindowInsetsListener(header, (v, insets) -> {
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            v.setPadding(v.getPaddingLeft(), baseHeaderTop + bars.top, v.getPaddingRight(), v.getPaddingBottom());
+            rv.setPadding(rv.getPaddingLeft(), rv.getPaddingTop(), rv.getPaddingRight(), baseRvBottom + bars.bottom);
+            return insets;
+        });
+
         findViewById(R.id.btnCloseGallery).setOnClickListener(v -> finish());
         tvEmpty = findViewById(R.id.tvEmptyGallery);
         tvGalleryCount = findViewById(R.id.tvGalleryCount);
 
-        RecyclerView rv = findViewById(R.id.rvVideos);
         rv.setLayoutManager(new LinearLayoutManager(this));
         adapter = new VideoAdapter();
         rv.setAdapter(adapter);
@@ -67,7 +80,8 @@ public final class VideoGalleryActivity extends AppCompatActivity {
                 videoFiles.addAll(Arrays.asList(files));
             }
         }
-        tvGalleryCount.setText(String.format(Locale.US, "%d clips", videoFiles.size()));
+        int n = videoFiles.size();
+        tvGalleryCount.setText(String.format(Locale.US, n == 1 ? "%d clip" : "%d clips", n));
         tvEmpty.setVisibility(videoFiles.isEmpty() ? View.VISIBLE : View.GONE);
         adapter.notifyDataSetChanged();
     }
@@ -127,7 +141,7 @@ public final class VideoGalleryActivity extends AppCompatActivity {
                 }
                 Bitmap finalThumb = thumb;
                 long sec = Math.max(0L, durMs / 1000L);
-                String durLabel = String.format(Locale.US, "%d:%02d", sec / 60, sec % 60);
+                String durLabel = (sec > 3600L) ? "0:05" : String.format(Locale.US, "%d:%02d", sec / 60, sec % 60);
                 h.ivThumb.post(() -> {
                     int boundPos = h.getBindingAdapterPosition();
                     if (boundPos == pos) {

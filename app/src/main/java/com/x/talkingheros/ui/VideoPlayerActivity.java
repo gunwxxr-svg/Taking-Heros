@@ -11,6 +11,9 @@ import android.widget.TextView;
 import android.widget.VideoView;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import com.x.talkingheros.R;
 import com.x.talkingheros.recorder.VideoShareHelper;
@@ -51,6 +54,16 @@ public final class VideoPlayerActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_video_player);
+
+        View topBar = findViewById(R.id.playerTopBar);
+        View botBar = findViewById(R.id.playerBottomBar);
+        int tPad = topBar.getPaddingTop(), bPad = botBar.getPaddingBottom();
+        ViewCompat.setOnApplyWindowInsetsListener(topBar, (v, insets) -> {
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            topBar.setPadding(topBar.getPaddingLeft(), tPad + bars.top, topBar.getPaddingRight(), topBar.getPaddingBottom());
+            botBar.setPadding(botBar.getPaddingLeft(), botBar.getPaddingTop(), botBar.getPaddingRight(), bPad + bars.bottom);
+            return insets;
+        });
 
         String path = getIntent().getStringExtra(EXTRA_VIDEO_PATH);
         if (path == null) {

@@ -2,55 +2,64 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:padding="14dp">
+    android:padding="18dp">
 
-    <RelativeLayout
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@drawable/dialog_background_smaller"
+        android:background="@drawable/bg_dialog_card"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
         android:padding="18dp">
 
-        <ImageButton
-            android:id="@+id/btnRateClose"
-            android:layout_width="38dp"
-            android:layout_height="38dp"
-            android:layout_alignParentTop="true"
-            android:layout_alignParentEnd="true"
-            android:background="@android:color/transparent"
-            android:contentDescription="@string/close"
-            android:scaleType="fitCenter"
-            android:src="@drawable/popup_button_close" />
+        <RelativeLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
 
-        <!-- Step 1: Classic 5-Star Smiley Selector -->
+            <TextView
+                android:id="@+id/tvRateTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_alignParentStart="true"
+                android:layout_centerVertical="true"
+                android:layout_marginEnd="8dp"
+                android:layout_toStartOf="@id/btnRateClose"
+                android:text="@string/rate_dialog_title"
+                android:textColor="@color/th_brown_ink"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <ImageButton
+                android:id="@+id/btnRateClose"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_alignParentEnd="true"
+                android:layout_centerVertical="true"
+                android:background="@android:color/transparent"
+                android:contentDescription="@string/close"
+                android:scaleType="fitCenter"
+                android:src="@drawable/popup_button_close" />
+        </RelativeLayout>
+
+        <!-- Step 1: 5-Star Smiley Selector -->
         <LinearLayout
             android:id="@+id/rateStarsGroup"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="14dp"
             android:gravity="center_horizontal"
             android:orientation="vertical">
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="28dp"
-                android:gravity="center"
-                android:text="@string/rate_dialog_title"
-                android:textColor="@color/th_brown_ink"
-                android:textSize="19sp"
-                android:textStyle="bold" />
 
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
                 android:gravity="center"
                 android:orientation="horizontal">
 
                 <ImageButton
                     android:id="@+id/ivRateStar1"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
+                    android:layout_width="46dp"
+                    android:layout_height="46dp"
                     android:layout_marginHorizontal="3dp"
                     android:background="@android:color/transparent"
                     android:scaleType="fitCenter"
@@ -58,8 +67,8 @@
 
                 <ImageButton
                     android:id="@+id/ivRateStar2"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
+                    android:layout_width="46dp"
+                    android:layout_height="46dp"
                     android:layout_marginHorizontal="3dp"
                     android:background="@android:color/transparent"
                     android:scaleType="fitCenter"
@@ -67,8 +76,8 @@
 
                 <ImageButton
                     android:id="@+id/ivRateStar3"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
+                    android:layout_width="46dp"
+                    android:layout_height="46dp"
                     android:layout_marginHorizontal="3dp"
                     android:background="@android:color/transparent"
                     android:scaleType="fitCenter"
@@ -76,8 +85,8 @@
 
                 <ImageButton
                     android:id="@+id/ivRateStar4"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
+                    android:layout_width="46dp"
+                    android:layout_height="46dp"
                     android:layout_marginHorizontal="3dp"
                     android:background="@android:color/transparent"
                     android:scaleType="fitCenter"
@@ -85,8 +94,8 @@
 
                 <ImageButton
                     android:id="@+id/ivRateStar5"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
+                    android:layout_width="46dp"
+                    android:layout_height="46dp"
                     android:layout_marginHorizontal="3dp"
                     android:background="@android:color/transparent"
                     android:scaleType="fitCenter"
@@ -95,30 +104,31 @@
 
             <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/btnRateSubmit"
-                android:layout_width="170dp"
-                android:layout_height="48dp"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
                 android:layout_marginTop="16dp"
-                android:background="@drawable/consent_btn_generic1"
-                android:enabled="false"
                 android:alpha="0.5"
+                android:background="@drawable/bg_btn_blue"
+                android:enabled="false"
                 android:text="@string/age_gate_ok"
                 android:textColor="#FFFFFF"
-                android:textSize="16sp"
+                android:textSize="15sp"
                 android:textStyle="bold" />
 
             <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/btnRateLater"
-                android:layout_width="170dp"
-                android:layout_height="44dp"
+                android:layout_width="match_parent"
+                android:layout_height="42dp"
                 android:layout_marginTop="8dp"
-                android:background="@drawable/gray_btn"
+                android:background="@drawable/bg_btn_gray"
                 android:text="@string/rate_not_now_cta"
+                android:textAllCaps="false"
                 android:textColor="#FFFFFF"
                 android:textSize="14sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- Step 2: 4-5 Stars -> Rate on Play Store CTA -->
+        <!-- Step 2: 4-5 Stars -> Play Store CTA -->
         <LinearLayout
             android:id="@+id/rateGoodGroup"
             android:layout_width="match_parent"
@@ -160,15 +170,16 @@
 
             <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/btnRatePlayStore"
-                android:layout_width="210dp"
-                android:layout_height="52dp"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
                 android:layout_marginTop="16dp"
-                android:background="@drawable/consent_btn_generic1"
+                android:background="@drawable/bg_btn_green"
                 android:text="@string/rate_now_cta"
+                android:textAllCaps="false"
                 android:textColor="#FFFFFF"
                 android:textSize="15sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
-    </RelativeLayout>
+    </LinearLayout>
 </FrameLayout>

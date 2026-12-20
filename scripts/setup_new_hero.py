@@ -107,7 +107,7 @@ def main():
         'hero_id': args.hero,
         'display_name': args.name,
         'app_name': 'Talking Heros',
-        'company_name': 'X LLC',
+        'company_name': 'X INC',
         'package_id': 'com.x.talkingheros',
         'voice_pitch_semitones': args.pitch,
         'voice_rate_pct': args.rate,

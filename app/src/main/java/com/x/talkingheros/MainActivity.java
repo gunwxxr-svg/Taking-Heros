@@ -20,6 +20,9 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.FragmentManager;
 
 import com.x.talkingheros.ads.AdManager;
@@ -44,7 +47,7 @@ import java.util.Locale;
 import java.util.Random;
 
 /**
- * Talking Heros (com.x.talkingheros) by X LLC.
+ * Talking Heros (com.x.talkingheros) by X INC.
  * Interactive 3D Chai Wala stage with 64-bit SoundTouch voice repeater,
  * classic zones, 25 actions (1,219 frames), food economy, AdMob banner/rewarded/interstitial,
  * age gate + privacy consent + 5-star rate prompts, and MP4 recording/sharing.
@@ -170,6 +173,20 @@ public final class MainActivity extends AppCompatActivity {
         tvRewardBubble = findViewById(R.id.tvRewardBubble);
         bannerAdContainer = findViewById(R.id.bannerAdContainer);
 
+        int baseCtrlPad = (int) (14f * getResources().getDisplayMetrics().density);
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.rootContainer), (v, insets) -> {
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            bannerAdContainer.setPadding(bars.left, bars.top, bars.right, 0);
+            int topExtra = (bannerAdContainer.getVisibility() == View.VISIBLE) ? 0 : bars.top;
+            controlsOverlay.setPadding(
+                    baseCtrlPad + bars.left,
+                    baseCtrlPad + topExtra,
+                    baseCtrlPad + bars.right,
+                    baseCtrlPad + bars.bottom
+            );
+            return insets;
+        });
+
         sfxPlayer = new SoundEffectsPlayer(this);
         voiceEngine = new VoiceEngine(new VoiceEngine.Listener() {
             @Override
@@ -236,7 +253,6 @@ public final class MainActivity extends AppCompatActivity {
             public void onRecordingFinished(File outputFile) {
                 btnRecord.setImageResource(R.drawable.button_rec0);
                 tvRecordTimer.setVisibility(View.GONE);
-                Toast.makeText(MainActivity.this, R.string.recording_saved, Toast.LENGTH_SHORT).show();
                 if (!isFinishing() && outputFile != null && outputFile.exists()) {
                     RecorderShareDialogFragment.newInstance(outputFile)
                             .show(getSupportFragmentManager(), "recorder_share");
@@ -335,6 +351,7 @@ public final class MainActivity extends AppCompatActivity {
         adManager.applyPrivacySettings(prefs.isUnderAge13(), prefs.isPersonalizedAdsAllowed());
         adManager.initialize();
         adManager.attachBanner(this, bannerAdContainer);
+        bannerAdContainer.post(() -> ViewCompat.requestApplyInsets(findViewById(R.id.rootContainer)));
         refreshRewardHandVisibility();
 
         ensureMicPermission();
@@ -422,12 +439,25 @@ public final class MainActivity extends AppCompatActivity {
         }
     }
 
+    private void animateBounce(@NonNull View v) {
+        v.animate().scaleX(0.88f).scaleY(0.88f).setDuration(75L).withEndAction(() ->
+                v.animate().scaleX(1f).scaleY(1f).setDuration(140L)
+                        .setInterpolator(new OvershootInterpolator(1.6f)).start()).start();
+    }
+
     private void wireButtons() {
-        btnRecord.setOnClickListener(v -> toggleRecording());
-        findViewById(R.id.btnGallery).setOnClickListener(v ->
-                startActivity(new Intent(this, VideoGalleryActivity.class)));
-        findViewById(R.id.btnInfo).setOnClickListener(v ->
-                infoLauncher.launch(new Intent(this, InfoActivity.class)));
+        btnRecord.setOnClickListener(v -> {
+            animateBounce(v);
+            toggleRecording();
+        });
+        findViewById(R.id.btnGallery).setOnClickListener(v -> {
+            animateBounce(v);
+            startActivity(new Intent(this, VideoGalleryActivity.class));
+        });
+        findViewById(R.id.btnInfo).setOnClickListener(v -> {
+            animateBounce(v);
+            infoLauncher.launch(new Intent(this, InfoActivity.class));
+        });
 
         tvMicBadge.setOnClickListener(v -> {
             if (!hasMicPermission()) {
@@ -436,19 +466,34 @@ public final class MainActivity extends AppCompatActivity {
         });
 
         foodRewardHand.setOnClickListener(v -> {
+            animateBounce(v);
             toggleFoodTray(false);
             openFoodShop(false);
         });
 
+        findViewById(R.id.btnNamaste).setOnClickListener(v -> {
+            animateBounce(v);
+            toggleFoodTray(false);
+            playCharacterAction(HeroAction.NAMASTE);
+        });
+        findViewById(R.id.btnChaiSip).setOnClickListener(v -> {
+            animateBounce(v);
+            toggleFoodTray(false);
+            playCharacterAction(HeroAction.CHAI_SIP);
+        });
+
         findViewById(R.id.btnFart).setOnClickListener(v -> {
+            animateBounce(v);
             toggleFoodTray(false);
             playCharacterAction(HeroAction.FART);
         });
         findViewById(R.id.btnScratch).setOnClickListener(v -> {
+            animateBounce(v);
             toggleFoodTray(false);
             playCharacterAction(HeroAction.SCRATCH);
         });
         findViewById(R.id.btnFood).setOnClickListener(v -> {
+            animateBounce(v);
             if (!foodTrayOpen && !foodManager.hasFood()) {
                 sfxPlayer.play(SoundEffectsPlayer.HUNGRY);
                 openFoodShop(true);
