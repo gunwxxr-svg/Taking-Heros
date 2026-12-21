@@ -21,6 +21,7 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 jobs:
   lookdev:
@@ -260,8 +261,54 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          python3 -m pip install -q pillow
           python3 - << 'PY'
           import os, shutil, zipfile
+          from PIL import Image
+          src = '/tmp/shards/extracted'
+          out_zip = '/tmp/final/punjabi_1147_webp_assets.zip'
+          Image.open('/tmp/shards/alley_orig_clean.png').convert('RGB').save('/tmp/shards/alley_orig_clean.webp', 'WEBP', quality=90, method=4)
+          count = 0
+          with zipfile.ZipFile(out_zip, 'w', zipfile.ZIP_STORED) as z:
+              z.write('/tmp/shards/alley_orig_clean.webp', 'alley_orig_clean.webp')
+              for root, _, files in sorted(os.walk(src)):
+                  for fn in sorted(files):
+                      if fn.endswith('.webp'):
+                          full = os.path.join(root, fn)
+                          rel = os.path.relpath(full, src)
+                          z.write(full, rel)
+                          count += 1
+          print(f'Packed {count} WebP frames into {out_zip}')
+          assert count == 1147, f'Expected 1147 frames, got {count}'
+          PY
+          gh release upload seed-assets-punjabi /tmp/final/punjabi_1147_webp_assets.zip --clobber -R "${{ github.repository }}"
+
+  repack:
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[repack]')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download alley plate
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p /tmp/shards /tmp/final
+          gh release download seed-assets-v0 -p "alley_orig_clean.png" -D /tmp/shards -R "${{ github.repository }}"
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: punjabi-shard-*
+          path: /tmp/shards/extracted
+          merge-multiple: true
+          run-id: 50751563170
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install Pillow, assemble 1147-frame zip & upload to seed-assets-punjabi
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 -m pip install -q pillow
+          python3 - << 'PY'
+          import os, zipfile
           from PIL import Image
           src = '/tmp/shards/extracted'
           out_zip = '/tmp/final/punjabi_1147_webp_assets.zip'
