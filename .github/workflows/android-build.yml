@@ -76,7 +76,7 @@ jobs:
           test -f app/src/main/assets/personas/punjabi.md
           test -f app/src/main/assets/personas/modi.md
 
-      - name: Build Signed Release APK & Play Store AAB (Dual Heroes: Punjabi + Modi)
+      - name: "Build Signed Release APK & Play Store AAB (Dual Heroes - Punjabi + Modi)"
         env:
           TH_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           TH_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
