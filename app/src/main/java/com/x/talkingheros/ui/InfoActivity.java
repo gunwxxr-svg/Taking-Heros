@@ -95,12 +95,6 @@ public final class InfoActivity extends AppCompatActivity {
 
     private void setupSettingsControls() {
         SwitchCompat swAiMode = findViewById(R.id.swAiMode);
-        RadioGroup rgAiVoice = findViewById(R.id.rgAiVoice);
-        RadioButton rbPaFast = findViewById(R.id.rbVoicePaFast);
-        RadioButton rbDiljeet = findViewById(R.id.rbVoiceDiljeet);
-        RadioButton rbJagdeep = findViewById(R.id.rbVoiceJagdeep);
-        android.widget.EditText etCustom = findViewById(R.id.etCustomVoiceId);
-        View btnSaveCustom = findViewById(R.id.btnSaveCustomVoice);
         SwitchCompat swSfx = findViewById(R.id.swSfx);
         SwitchCompat swRewardHand = findViewById(R.id.swRewardHand);
         RadioGroup rgPitch = findViewById(R.id.rgVoicePitch);
@@ -110,36 +104,6 @@ public final class InfoActivity extends AppCompatActivity {
 
         swAiMode.setChecked(prefs.isAiModeEnabled());
         swAiMode.setOnCheckedChangeListener((btn, checked) -> prefs.setAiModeEnabled(checked));
-
-        String curVoice = prefs.getAiVoiceId();
-        if (com.x.talkingheros.ai.FishTtsClient.VOICE_DILJEET_DHILLON.equals(curVoice)) {
-            rbDiljeet.setChecked(true);
-        } else if (com.x.talkingheros.ai.FishTtsClient.VOICE_JAGDEEP_PUNJABI.equals(curVoice)) {
-            rbJagdeep.setChecked(true);
-        } else if (com.x.talkingheros.ai.FishTtsClient.VOICE_PUNJABI_FAST.equals(curVoice)) {
-            rbPaFast.setChecked(true);
-        } else if (curVoice != null && !curVoice.trim().isEmpty()) {
-            etCustom.setText(curVoice.trim());
-        }
-        rgAiVoice.setOnCheckedChangeListener((group, checkedId) -> {
-            if (checkedId == R.id.rbVoiceDiljeet) {
-                prefs.setAiVoiceId(com.x.talkingheros.ai.FishTtsClient.VOICE_DILJEET_DHILLON);
-            } else if (checkedId == R.id.rbVoiceJagdeep) {
-                prefs.setAiVoiceId(com.x.talkingheros.ai.FishTtsClient.VOICE_JAGDEEP_PUNJABI);
-            } else if (checkedId == R.id.rbVoicePaFast) {
-                prefs.setAiVoiceId(com.x.talkingheros.ai.FishTtsClient.VOICE_PUNJABI_FAST);
-            }
-        });
-        btnSaveCustom.setOnClickListener(v -> {
-            String cid = etCustom.getText().toString().trim();
-            if (cid.length() >= 8) {
-                rgAiVoice.clearCheck();
-                prefs.setAiVoiceId(cid);
-                android.widget.Toast.makeText(this, "Custom voice ID saved!", android.widget.Toast.LENGTH_SHORT).show();
-            } else {
-                android.widget.Toast.makeText(this, "Enter a valid Fish Audio Voice ID", android.widget.Toast.LENGTH_SHORT).show();
-            }
-        });
 
         swSfx.setChecked(prefs.isSfxEnabled());
         swSfx.setOnCheckedChangeListener((btn, checked) -> prefs.setSfxEnabled(checked));

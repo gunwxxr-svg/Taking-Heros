@@ -6,7 +6,7 @@
   "package_id": "com.x.talkingheros.punjabi",
   "voice_pitch_semitones": 4.0,
   "voice_rate_pct": 10.0,
-  "fish_voice_id": "3a642f544faf408a8e6c7a1c9539e052",
+  "fish_voice_id": "f82f7ee6297f4d9fa26ef37d06d10777",
   "fish_tts_model": "s2.1-pro-free",
   "landmarks": {
     "eye_h": 0.758,

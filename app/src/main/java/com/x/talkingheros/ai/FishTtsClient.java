@@ -64,7 +64,7 @@ public final class FishTtsClient {
 
         String ref = (voiceId != null && !voiceId.trim().isEmpty())
                 ? voiceId.trim()
-                : VOICE_PUNJABI_FAST;
+                : VOICE_DILJEET_DHILLON;
 
         try {
             return requestPcm(clean, ref, preferredModel, cancelled, consumer);

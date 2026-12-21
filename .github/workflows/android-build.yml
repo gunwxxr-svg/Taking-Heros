@@ -69,7 +69,7 @@ jobs:
           TH_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           FISH_API_KEY: ${{ secrets.FISH_API_KEY }}
-          FISH_VOICE_ID: "3a642f544faf408a8e6c7a1c9539e052"
+          FISH_VOICE_ID: "f82f7ee6297f4d9fa26ef37d06d10777"
           FISH_TTS_MODEL: "s2.1-pro-free"
         run: |
           test -n "$GEMINI_API_KEY" || (echo "ERROR: GEMINI_API_KEY secret missing" && exit 1)
@@ -129,9 +129,9 @@ jobs:
             - Package: `com.x.talkingheros.punjabi`
             - Company: `X INC`
             - Version: `1.0.0-punjabi` (`versionCode 1`)
-            - Character: HD 82k-vert rigged Punjabi Hero with fitted sunglasses (smoky translucent lenses), Pixar brown iris eyeballs, sculpted teeth/gums/tongue, 23 detailed clips / 1,147 frames (q=88 WebP)
+            - Character: HD 82k-vert rigged Punjabi Hero in natural relaxed stance with dark glossy fitted sunglasses, Pixar brown iris eyeballs, smooth dark burgundy oral cavity + sculpted teeth/gums/tongue, 23 detailed clips / 1,147 frames (watermelon seed-spit, burger finger-chomp, bouncy chilli panic run!)
             - Controls: Round Mic Mode cycle button above Gas Mask (`AI Mode → Mic Off → Copy Mode`)
-            - AI Brain: Gemini 3.1 Flash Lite SSE (`assets/persona.md` Gurmukhi Punjabi) + Fish Audio `s2.1-pro-free` Punjabi voice (`3a642f544faf408a8e6c7a1c9539e052`) + custom Voice ID box in Settings
+            - AI Brain: Gemini 3.1 Flash Lite SSE (`assets/persona.md` Gurmukhi Punjabi) + Fish Audio `s2.1-pro-free` Diljeet Dhillon voice (`f82f7ee6297f4d9fa26ef37d06d10777`)
           files: |
             /tmp/release-out/TalkingHeros-Punjabi-v1.0.0-release.apk
             /tmp/release-out/TalkingHeros-Punjabi-v1.0.0-playstore.aab

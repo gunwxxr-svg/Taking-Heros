@@ -96,6 +96,7 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginBottom="10dp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
@@ -112,82 +113,6 @@
                         android:id="@+id/swAiMode"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content" />
-                </LinearLayout>
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="@string/ai_voice_label"
-                    android:textColor="@color/th_brown_ink"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
-
-                <RadioGroup
-                    android:id="@+id/rgAiVoice"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:orientation="vertical">
-
-                    <RadioButton
-                        android:id="@+id/rbVoicePaFast"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="@string/ai_voice_pa_fast"
-                        android:textColor="@color/th_brown_ink"
-                        android:textSize="13sp" />
-
-                    <RadioButton
-                        android:id="@+id/rbVoiceDiljeet"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="@string/ai_voice_diljeet"
-                        android:textColor="@color/th_brown_ink"
-                        android:textSize="13sp" />
-
-                    <RadioButton
-                        android:id="@+id/rbVoiceJagdeep"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="@string/ai_voice_jagdeep"
-                        android:textColor="@color/th_brown_ink"
-                        android:textSize="13sp" />
-                </RadioGroup>
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:layout_marginBottom="10dp"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <EditText
-                        android:id="@+id/etCustomVoiceId"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:hint="@string/ai_custom_voice_hint"
-                        android:inputType="textNoSuggestions"
-                        android:maxLines="1"
-                        android:textColor="@color/th_brown_ink"
-                        android:textColorHint="#8A7665"
-                        android:textSize="12sp" />
-
-                    <androidx.appcompat.widget.AppCompatButton
-                        android:id="@+id/btnSaveCustomVoice"
-                        android:layout_width="wrap_content"
-                        android:layout_height="36dp"
-                        android:layout_marginStart="6dp"
-                        android:background="@drawable/bg_btn_blue"
-                        android:minWidth="64dp"
-                        android:paddingHorizontal="10dp"
-                        android:text="@string/ai_custom_voice_save"
-                        android:textAllCaps="false"
-                        android:textColor="#FFFFFF"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
                 </LinearLayout>
 
                 <LinearLayout

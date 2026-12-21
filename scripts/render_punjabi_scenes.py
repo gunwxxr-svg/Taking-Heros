@@ -283,6 +283,16 @@ def sculpt_chibi_mouth_and_sockets(mesh_obj, fwd, pos_x, lm):
                     f.smooth = True
                     cavity_faces.append(f)
 
+    # Also mark any recessed interior lip faces cleanly dark burgundy so zero beige skin strips flash inside open mouth
+    for f in bm.faces:
+        if f.material_index == 0:
+            fc = mw @ f.calc_center_median()
+            if (abs(fc.dot(pos_x) - cx) <= (mouth_w + 0.004) * H
+                    and abs(fc.z - z_lip) <= 0.008 * H
+                    and (lip_surf_yf - 0.072 * H) <= fc.dot(fwd) <= (lip_surf_yf - 0.006 * H)):
+                f.material_index = 1
+                f.smooth = True
+
     bm.normal_update()
     bm.to_mesh(mesh)
     bm.free()
@@ -562,8 +572,10 @@ def setup_punjabi_materials(mesh_obj, fwd, pos_x, z_min, H, cx, front_tex_path, 
     m_cav = bpy.data.materials.new('OralCavity')
     m_cav.use_nodes = True
     bs_c = m_cav.node_tree.nodes.get('Principled BSDF')
-    bs_c.inputs['Base Color'].default_value = (0.14, 0.015, 0.02, 1.0)
-    bs_c.inputs['Roughness'].default_value = 0.68
+    bs_c.inputs['Base Color'].default_value = (0.045, 0.006, 0.010, 1.0)
+    bs_c.inputs['Roughness'].default_value = 0.85
+    if 'Specular IOR Level' in bs_c.inputs:
+        bs_c.inputs['Specular IOR Level'].default_value = 0.05
 
     mesh.materials.clear()
     mesh.materials.append(mat)
@@ -601,18 +613,18 @@ def add_chibi_shape_keys(mesh_obj, fwd, pos_x, lm, lip_side):
         yf = wp.dot(fwd)
         is_upper_lip, _, _ = lip_side[i]
 
-        # 1. JawOpen tuned for chibi beard/chin (smooth wide oval drop right below mustache!)
-        if (lip_h - 0.082) <= h <= (lip_h + 0.015) and lat <= (mouth_w + 0.025) and yf >= (lip_surf_yf - 0.065 * H):
-            if is_upper_lip and wp.z <= z_lip + 0.012 * H:
-                arch_u = math.cos(min(1.0, lat / (mouth_w + 0.008)) * math.pi * 0.5) ** 1.1
-                wt = max(0.0, 1.0 - max(0.0, wp.z - z_lip) / (0.012 * H)) * arch_u
-                sk_jaw.data[i].co = inv_mw @ (wp + Vector((0, 0, 0.007 * H * wt)) - fwd * (0.004 * H * wt))
+        # 1. JawOpen: smooth rounded Pixar oval opening right below mustache (zero sawtooth lip edges!)
+        if (lip_h - 0.072) <= h <= (lip_h + 0.014) and lat <= (mouth_w + 0.022) and yf >= (lip_surf_yf - 0.072 * H):
+            if is_upper_lip and wp.z <= z_lip + 0.011 * H:
+                arch_u = math.cos(min(1.0, lat / (mouth_w + 0.004)) * math.pi * 0.5) ** 1.25
+                wt = max(0.0, 1.0 - max(0.0, wp.z - z_lip) / (0.011 * H)) * arch_u
+                sk_jaw.data[i].co = inv_mw @ (wp + Vector((0, 0, 0.006 * H * wt)) - fwd * (0.002 * H * wt))
             elif not is_upper_lip:
-                arch_l = math.cos(min(1.0, lat / (mouth_w + 0.024)) * math.pi * 0.5) ** 1.15
-                bot_fade = math.sin(min(1.0, max(0.0, (h - (lip_h - 0.080)) / 0.080)) * math.pi * 0.5)
-                top_prox = max(0.0, 1.0 - max(0.0, z_lip - wp.z) / (0.022 * H))
-                drop = 0.056 * H * bot_fade * arch_l
-                recess = 0.014 * H * top_prox * arch_l
+                arch_l = math.cos(min(1.0, lat / (mouth_w + 0.018)) * math.pi * 0.5) ** 1.25
+                bot_fade = math.sin(min(1.0, max(0.0, (h - (lip_h - 0.072)) / 0.072)) * math.pi * 0.5) ** 0.9
+                top_prox = max(0.0, 1.0 - max(0.0, z_lip - wp.z) / (0.018 * H))
+                drop = 0.048 * H * bot_fade * arch_l
+                recess = 0.008 * H * top_prox * arch_l
                 sk_jaw.data[i].co = inv_mw @ (wp + Vector((0, 0, -drop)) - fwd * recess)
 
         # 2. CheeksPuff
@@ -876,16 +888,26 @@ def build_punjabi_organs_and_glasses(arm, fwd, pos_x, lm, eyeball_tex_path, sung
         up_res = build_fb('UpperTeeth3D', True)
         lo_res = build_fb('LowerTeeth3D', False)
 
-    # Articulated smooth pink licking tongue tucked deep on floor of lower jaw (extends out for licks/chilli!)
+    # Articulated smooth pink licking tongue seated FLUSH on lower dental bed (zero floating gap!)
     bpy.ops.mesh.primitive_uv_sphere_add(segments=26, ring_count=16, radius=1.0)
     tongue = bpy.context.active_object; tongue.name = 'Tongue3D'
-    tongue.scale = (0.022 * H, 0.028 * H, 0.008 * H)
-    tongue.location = pos_x * cx + fwd * (lip_surf_yf - 0.056 * H) + Vector((0, 0, z_lip - 0.016 * H))
+    tongue.scale = (0.021 * H, 0.032 * H, 0.0095 * H)
+    tongue.location = pos_x * cx + fwd * (lip_surf_yf - 0.044 * H) + Vector((0, 0, z_lip - 0.016 * H))
     for p in tongue.data.polygons: p.use_smooth = True
     tongue.data.materials.append(m_tongue)
     tg_inv_p = base.parent_to_head_bone(tongue, arm)
 
-    # 3. REAL FITTED SUNGLASSES (lod (1).fbx) — Dual Material Matte Acetate Frame + Semi-Translucent Smoky Lenses!
+    # Smooth velvet dark burgundy oral cavity back wall hiding all stretched inner mesh edges cleanly!
+    m_throat = make_mat('ThroatVelvet', (0.045, 0.005, 0.010), r=0.90, spec=0.02)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=28, ring_count=16, radius=1.0)
+    throat = bpy.context.active_object; throat.name = 'OralBackdrop3D'
+    throat.scale = (0.044 * H, 0.024 * H, 0.036 * H)
+    throat.location = pos_x * cx + fwd * (lip_surf_yf - 0.064 * H) + Vector((0, 0, z_lip - 0.018 * H))
+    for p in throat.data.polygons: p.use_smooth = True
+    throat.data.materials.append(m_throat)
+    base.parent_to_head_bone(throat, arm)
+
+    # 3. REAL FITTED SUNGLASSES (lod (1).fbx) — Deep Charcoal Matte Frame + Glossy Dark Tinted Lenses
     glasses_info = None
     if sunglasses_fbx_path and os.path.exists(sunglasses_fbx_path):
         glasses_info = _load_and_fit_sunglasses(sunglasses_fbx_path, arm, fwd, pos_x, lm)
@@ -895,6 +917,7 @@ def build_punjabi_organs_and_glasses(arm, fwd, pos_x, lm, eyeball_tex_path, sung
         'up_teeth': up_res,
         'lo_teeth': lo_res,
         'tongue': (tongue, tongue.location.copy(), tongue.scale.copy(), tg_inv_p),
+        'throat': throat,
         'glasses': glasses_info,
     }
 
@@ -990,20 +1013,13 @@ def _load_and_fit_sunglasses(fbx_path, arm, fwd, pos_x, lm):
     if 'Specular IOR Level' in bf.inputs: bf.inputs['Specular IOR Level'].default_value = 0.28
 
     m_lens = bpy.data.materials.new('GlassesLensTint'); m_lens.use_nodes = True
-    lnt = m_lens.node_tree; lnt.nodes.clear()
-    l_out = lnt.nodes.new('ShaderNodeOutputMaterial')
-    l_trans = lnt.nodes.new('ShaderNodeBsdfTransparent')
-    l_trans.inputs['Color'].default_value = (0.34, 0.36, 0.40, 1.0)  # Smoky dark neutral tint (Pixar eyes readable!)
-    l_gloss = lnt.nodes.new('ShaderNodeBsdfGlossy')
-    l_gloss.inputs['Color'].default_value = (0.88, 0.92, 1.0, 1.0)
-    l_gloss.inputs['Roughness'].default_value = 0.06
-    l_wt = lnt.nodes.new('ShaderNodeLayerWeight')
-    l_wt.inputs['Blend'].default_value = 0.22
-    l_mix = lnt.nodes.new('ShaderNodeMixShader')
-    lnt.links.new(l_wt.outputs['Fresnel'], l_mix.inputs['Fac'])
-    lnt.links.new(l_trans.outputs['BSDF'], l_mix.inputs[1])
-    lnt.links.new(l_gloss.outputs['BSDF'], l_mix.inputs[2])
-    lnt.links.new(l_mix.outputs['Shader'], l_out.inputs['Surface'])
+    bl = m_lens.node_tree.nodes.get('Principled BSDF')
+    bl.inputs['Base Color'].default_value = (0.018, 0.020, 0.024, 1.0)
+    bl.inputs['Roughness'].default_value = 0.08
+    if 'Coat Weight' in bl.inputs: bl.inputs['Coat Weight'].default_value = 0.90
+    if 'Coat Roughness' in bl.inputs: bl.inputs['Coat Roughness'].default_value = 0.05
+    if 'Specular IOR Level' in bl.inputs: bl.inputs['Specular IOR Level'].default_value = 0.62
+    if 'Alpha' in bl.inputs: bl.inputs['Alpha'].default_value = 0.92
 
     # Classify lens faces inside left/right openings near front rim
     half_h = 0.5 * h_span * sc
@@ -1039,7 +1055,7 @@ def _load_and_fit_sunglasses(fbx_path, arm, fwd, pos_x, lm):
 
 
 class PunjabiAnimator(base.RigAnimator):
-    """Enhanced RigAnimator with expressive grooves, sunglasses bounce/slide/tilt & rich LookDev."""
+    """Enhanced RigAnimator with natural relaxed standing pose, sunglasses bounce & Talking-Tom detailed comedy."""
 
     def cleanup_scene_animation(self):
         super().cleanup_scene_animation()
@@ -1050,30 +1066,46 @@ class PunjabiAnimator(base.RigAnimator):
                 go.animation_data_clear()
             go.location = gloc.copy()
             go.rotation_euler = grot.copy()
+        th = self.organs.get('throat')
+        if th is not None:
+            if th.animation_data:
+                th.animation_data_clear()
+            th.hide_render = True
+
+    def key_neutral(self, frame):
+        """Natural relaxed standing pose matching user reference (arms hanging comfortably at sides, subtle bend)."""
+        super().key_neutral(frame)
+        # Drop both arms from wide 30-deg A-pose naturally down alongside thighs with slight breathing clearance
+        for side in ('L', 'R'):
+            self.anim_arm(side, frame, up_tilt=0.0, fwd_tilt=0.05, out_tilt=-0.43, elbow_flex=0.16, hand_in=0.10)
 
     def key_face(self, frame, jaw=0.0, blink=0.0, puff=0.0, belly=0.0, look_x=0.0, look_y=0.0, tongue_out=0.0, tongue_up=0.0, tongue_x=0.0):
         super().key_face(frame, jaw=jaw, blink=blink, puff=puff, belly=belly,
                          look_x=look_x, look_y=look_y, tongue_out=tongue_out,
                          tongue_up=tongue_up, tongue_x=tongue_x)
-        # Keep teeth & tongue 100% hidden behind closed neutral lips (zero beard/mustache clipping!)
+        # Keep teeth, tongue & velvet throat backdrop 100% hidden when lips are closed
         hide_mouth = (jaw < 0.08 and tongue_out < 0.08)
         for k in ('up_teeth', 'lo_teeth', 'tongue'):
             obj = self.organs[k][0]
             obj.hide_render = hide_mouth
             obj.keyframe_insert('hide_render', frame=frame)
-        # Slightly tuck upper teeth back inside oral lip border even at jaw=1.0
+        th = self.organs.get('throat')
+        if th is not None:
+            th.hide_render = hide_mouth
+            th.keyframe_insert('hide_render', frame=frame)
+        # Seat teeth & tongue seamlessly inside oval cavity
         up_t, up_loc0, up_inv_p = self.organs['up_teeth']
-        up_delta_w = Vector((0, 0, -0.002 * self.H * jaw)) + self.fwd * (0.005 * self.H * jaw)
+        up_delta_w = Vector((0, 0, -0.004 * self.H * jaw)) + self.fwd * (0.011 * self.H * jaw)
         up_t.location = up_loc0 + (up_inv_p @ up_delta_w)
         up_t.keyframe_insert('location', frame=frame)
         lo_t, lo_loc0, lo_inv_p = self.organs['lo_teeth']
-        lo_delta_w = Vector((0, 0, -0.032 * self.H * jaw)) + self.fwd * (0.004 * self.H * jaw)
+        lo_delta_w = Vector((0, 0, -0.028 * self.H * jaw)) + self.fwd * (0.010 * self.H * jaw)
         lo_t.location = lo_loc0 + (lo_inv_p @ lo_delta_w)
         lo_t.keyframe_insert('location', frame=frame)
         tg, tg_loc0, tg_sc0, tg_inv_p = self.organs['tongue']
         tg_delta_w = (
-            Vector((0, 0, (-0.018 * jaw + 0.009 * tongue_up) * self.H))
-            + self.fwd * ((0.006 * jaw + 0.032 * tongue_out) * self.H)
+            Vector((0, 0, (-0.017 * jaw + 0.009 * tongue_up) * self.H))
+            + self.fwd * ((0.009 * jaw + 0.032 * tongue_out) * self.H)
             + self.cam_right * (0.009 * tongue_x * self.H)
         )
         tg.location = tg_loc0 + (tg_inv_p @ tg_delta_w)
@@ -1092,7 +1124,7 @@ class PunjabiAnimator(base.RigAnimator):
         go.keyframe_insert('rotation_euler', frame=frame)
 
     def build_talk(self, max_jaw, bounce):
-        """More expressive Punjabi groove talk: rhythmic lip sync, subtle head nod, shoulder pop & glasses glint bounce."""
+        """Expressive Punjabi groove talk from natural relaxed stance with rhythmic lip sync & glasses bounce."""
         for f in range(1, 18):
             t = (f - 1) / 16.0
             s = math.sin(t * math.pi)
@@ -1102,12 +1134,302 @@ class PunjabiAnimator(base.RigAnimator):
             self.key_bone('chest', f, base.axis_rot(self.pos_x, 0.045 * s) @ base.axis_rot(self.up, 0.04 * s2))
             self.key_bone('head', f, base.axis_rot(self.pos_x, -0.09 * s) @ base.axis_rot(self.up, bounce * 1.15 * s) @ base.axis_rot(self.fwd, bounce * 0.55 * s2))
             if f in (4, 8, 12, 15):
-                self.anim_arm('R', f, fwd_tilt=0.42 * s, out_tilt=0.16, elbow_flex=0.65 * s)
-                self.anim_arm('L', f, fwd_tilt=0.22 * s, out_tilt=0.14, elbow_flex=0.32 * s)
-            # Dynamic speech cadence (open-close-open syllable wave)
+                self.anim_arm('R', f, fwd_tilt=0.45 * s, out_tilt=-0.10, elbow_flex=0.72 * s)
+                self.anim_arm('L', f, fwd_tilt=0.22 * s, out_tilt=-0.28, elbow_flex=0.35 * s)
             jaw_w = max_jaw * (0.28 + 0.72 * abs(math.sin(t * 2.4 * math.pi)))
             self.key_face(f, jaw=jaw_w, tongue_out=0.18 * s, blink=0.95 if f == 9 else 0.0)
             self.key_glasses(f, down=0.002 * s, tilt_roll=0.018 * s2)
+
+    def build_05_french_sandwich(self):
+        """Talking-Tom detailed burger comedy: eager big bite -> accidentally CHOMPS OWN HAND -> shakes hand OWW! -> blows fingers -> happy chew!"""
+        H, fwd, cam_right, up = self.H, self.fwd, self.cam_right, self.up
+        self.key_neutral(1); self.reset_face(1)
+
+        # 1. Lift burger excitedly with both hands straight toward open mouth
+        for f, up_t, fw_t, jw, ly in (
+            (1,  0.18, 0.70, 0.22, -0.35),
+            (8,  0.40, 0.85, 0.65, -0.18),
+            (12, 0.58, 0.90, 0.90, -0.05),
+        ):
+            self.key_neutral(f)
+            self.key_bone('spine', f, base.axis_rot(self.pos_x, 0.08))
+            self.anim_arm('L', f, up_tilt=up_t, fwd_tilt=fw_t, out_tilt=-0.06, elbow_flex=1.02)
+            self.anim_arm('R', f, up_tilt=up_t, fwd_tilt=fw_t, out_tilt=-0.06, elbow_flex=1.02)
+            self.key_face(f, jaw=jw, look_y=ly)
+
+        # 2. Giant eager CHOMP bite directly into burger (f=17)!
+        self.key_neutral(17)
+        self.key_bone('spine', 17, base.axis_rot(self.pos_x, -0.18))
+        self.key_bone('head', 17, base.axis_rot(self.pos_x, -0.34))
+        self.anim_arm('L', 17, up_tilt=0.70, fwd_tilt=0.88, out_tilt=-0.06, elbow_flex=1.08)
+        self.anim_arm('R', 17, up_tilt=0.70, fwd_tilt=0.88, out_tilt=-0.06, elbow_flex=1.08)
+        self.key_face(17, jaw=1.0)
+        self.key_glasses(17, down=0.005, tilt_pitch=-0.05)
+
+        # 3. OH NO!! Accidentally bites his own RIGHT hand/fingers (f=20..24)!
+        for f, yaw, roll, blk, jw in (
+            (20, -0.14,  0.14, 0.95, 0.14),
+            (22,  0.22, -0.18, 0.10, 0.20),
+            (24, -0.24,  0.20, 0.92, 0.16),
+        ):
+            self.key_neutral(f)
+            self.key_bone('spine', f, base.axis_rot(self.pos_x, -0.12) @ base.axis_rot(self.fwd, roll * 0.5))
+            self.key_bone('head', f, base.axis_rot(up, yaw) @ base.axis_rot(self.fwd, roll) @ base.axis_rot(self.pos_x, -0.18))
+            # Right hand jammed RIGHT AT mouth level while left hand flinches outward in panic!
+            self.anim_arm('R', f, up_tilt=0.76, fwd_tilt=0.92, out_tilt=-0.18, elbow_flex=1.22)
+            self.anim_arm('L', f, up_tilt=0.35, fwd_tilt=0.45, out_tilt=0.28, elbow_flex=0.68)
+            self.key_face(f, jaw=jw, blink=blk, puff=0.30, look_x=yaw * 1.4)
+            self.key_glasses(f, down=0.012, tilt_roll=-roll * 0.9)
+
+        # 4. Yanks bitten right hand out & FRANTICALLY SHAKES wrist in front of face shouting "OWW!" (f=27..38)
+        for f, shk, yaw, jw in (
+            (27,  0.42, -0.12, 0.88),
+            (30, -0.45,  0.14, 0.92),
+            (33,  0.42, -0.10, 0.85),
+            (36, -0.35,  0.10, 0.72),
+        ):
+            self.key_neutral(f)
+            self.key_bone('spine', f, base.axis_rot(self.pos_x, -0.16) @ base.axis_rot(up, -yaw * 0.5))
+            self.key_bone('head', f, base.axis_rot(self.pos_x, -0.18) @ base.axis_rot(up, yaw))
+            self.anim_arm('R', f, up_tilt=0.62 + 0.14 * (1 if shk > 0 else -1), fwd_tilt=0.88, out_tilt=0.14 + shk * 0.25, elbow_flex=1.05 + shk * 0.35, hand_up=shk * 0.8)
+            self.anim_arm('L', f, up_tilt=0.22, fwd_tilt=0.42, out_tilt=0.18, elbow_flex=0.55)
+            self.key_face(f, jaw=jw, blink=0.45 if f in (27, 33) else 0.08, look_x=0.25 if shk > 0 else -0.25)
+            self.key_glasses(f, down=0.010, tilt_roll=shk * 0.25)
+
+        # 5. Blows cool air onto his hurt right fingers (f=40..50)
+        for f, pu in ((41, 0.95), (45, 0.45), (49, 0.92)):
+            self.key_neutral(f)
+            self.key_bone('spine', f, base.axis_rot(self.pos_x, 0.08))
+            self.key_bone('head', f, base.axis_rot(self.pos_x, 0.10) @ base.axis_rot(up, -0.10))
+            self.anim_arm('R', f, up_tilt=0.66, fwd_tilt=0.92, out_tilt=-0.10, elbow_flex=1.18)
+            self.key_face(f, jaw=0.08, puff=pu, blink=0.22, look_y=-0.15)
+            self.key_glasses(f, down=0.004, tilt_roll=0.0)
+
+        # 6. Satisfied yummy chew + happy tummy pat (f=54..63)
+        for f, jaw, pu, blk in ((55, 0.0, 0.55, 0.0), (59, 0.26, 0.22, 0.28), (63, 0.0, 0.42, 0.0)):
+            self.key_neutral(f)
+            self.key_bone('head', f, base.axis_rot(self.pos_x, 0.08 * math.sin(f)) @ base.axis_rot(self.fwd, 0.07 * math.cos(f)))
+            self.anim_arm('L', f, fwd_tilt=0.72, out_tilt=-0.12, elbow_flex=0.92)
+            self.key_face(f, jaw=jaw, puff=pu, blink=blk)
+        self.key_neutral(69); self.reset_face(69); self.key_glasses(69)
+
+        # ---- Reuse Gourmet AI-Textured Layered Sesame Burger Prop ----
+        m_bun = base.make_ai_prop_mat('BurgerBunAI', 'tex_burger_bun.jpg', roughness=0.46, bump_str=0.28, scale=1.5)
+        m_pat = base.make_ai_prop_mat('BurgerPattyAI', 'tex_burger_patty.jpg', roughness=0.52, bump_str=0.38, scale=1.6)
+        m_chz = base.make_ai_prop_mat('BurgerCheeseAI', 'tex_cheese.jpg', roughness=0.28, bump_str=0.06, sub=0.10, scale=1.5, sat=1.18)
+        m_let = base.make_ai_prop_mat('BurgerLettuceAI', 'tex_lettuce.jpg', roughness=0.36, bump_str=0.22, sub=0.14, scale=1.6, sat=1.22)
+        m_tom = base.make_ai_prop_mat('BurgerTomatoAI', 'tex_tomato_slice.jpg', roughness=0.18, bump_str=0.10, coat=0.45, scale=1.0, use_uv=True, sat=1.18)
+
+        burg_root = self.track(bpy.data.objects.new('BurgerRoot', None))
+        bpy.context.scene.collection.objects.link(burg_root)
+        R_b = 0.068 * H
+
+        def build_burger(prefix, is_bitten):
+            objs = []
+            bm_top = bmesh.new(); bmesh.ops.create_uvsphere(bm_top, u_segments=32, v_segments=16, radius=R_b)
+            for v in bm_top.verts: v.co.z = max(0.0, v.co.z) * 0.56
+            tb = self.make_bmesh_obj(f'{prefix}Top', bm_top, m_bun, parent=burg_root); tb.location = (0, 0, 0.020 * H); objs.append(tb)
+            bm_lt = bmesh.new(); n_ang = 40; cv = bm_lt.verts.new((0, 0, 0))
+            in_r = [bm_lt.verts.new((R_b*0.55*math.cos(2*math.pi*i/n_ang), R_b*0.55*math.sin(2*math.pi*i/n_ang), 0.002*H)) for i in range(n_ang)]
+            out_r = [bm_lt.verts.new((R_b*(1.08+0.12*math.sin(6*2*math.pi*i/n_ang))*math.cos(2*math.pi*i/n_ang),
+                                      R_b*(1.08+0.12*math.sin(6*2*math.pi*i/n_ang))*math.sin(2*math.pi*i/n_ang),
+                                      0.008*H*math.sin(9*2*math.pi*i/n_ang))) for i in range(n_ang)]
+            for i in range(n_ang):
+                ni = (i + 1) % n_ang
+                bm_lt.faces.new((cv, in_r[i], in_r[ni])); bm_lt.faces.new((in_r[i], out_r[i], out_r[ni], in_r[ni]))
+            bmesh.ops.solidify(bm_lt, geom=bm_lt.faces[:], thickness=0.003 * H)
+            lb = self.make_bmesh_obj(f'{prefix}Let', bm_lt, m_let, parent=burg_root); lb.location = (0, 0, 0.015 * H); objs.append(lb)
+            for ti, (tx, ty) in enumerate(((-0.022*H, -0.024*H), (0.024*H, 0.020*H))):
+                bm_tm = bmesh.new(); uv_t = bm_tm.loops.layers.uv.new('UVMap'); r_tm = R_b * 0.72
+                tr = [bm_tm.verts.new((r_tm*math.cos(2*math.pi*k/24), r_tm*math.sin(2*math.pi*k/24), 0.005*H)) for k in range(24)]
+                br = [bm_tm.verts.new((r_tm*math.cos(2*math.pi*k/24), r_tm*math.sin(2*math.pi*k/24), -0.005*H)) for k in range(24)]
+                ft = bm_tm.faces.new(tr); fb = bm_tm.faces.new(list(reversed(br)))
+                for lp in list(ft.loops) + list(fb.loops):
+                    lp[uv_t].uv = (0.5 + lp.vert.co.x / (2.05 * r_tm), 0.5 + lp.vert.co.y / (2.05 * r_tm))
+                for k in range(24):
+                    nk = (k + 1) % 24
+                    fs = bm_tm.faces.new((br[k], br[nk], tr[nk], tr[k]))
+                    for lp in fs.loops: lp[uv_t].uv = (0.04, 0.5)
+                tm_o = self.make_bmesh_obj(f'{prefix}Tom{ti}', bm_tm, m_tom, parent=burg_root); tm_o.location = (tx, ty, 0.011 * H); objs.append(tm_o)
+            bm_cz = bmesh.new(); g_ret = bmesh.ops.create_grid(bm_cz, x_segments=6, y_segments=6, size=R_b*0.90)
+            for v in g_ret['verts']:
+                d = max(abs(v.co.x), abs(v.co.y)) / (R_b * 0.90)
+                if d > 0.72: v.co.z -= (d - 0.72) * 0.036 * H
+            bmesh.ops.solidify(bm_cz, geom=bm_cz.faces[:], thickness=0.005 * H)
+            cz_o = self.make_bmesh_obj(f'{prefix}Chz', bm_cz, m_chz, parent=burg_root); cz_o.location = (0, 0, 0.004 * H); cz_o.rotation_euler = (0, 0, math.radians(38)); objs.append(cz_o)
+            bm_pt = bmesh.new(); bmesh.ops.create_icosphere(bm_pt, subdivisions=3, radius=R_b*0.98)
+            for v in bm_pt.verts: v.co.z *= 0.22
+            pt_o = self.make_bmesh_obj(f'{prefix}Pat', bm_pt, m_pat, parent=burg_root); pt_o.location = (0, 0, -0.010 * H); objs.append(pt_o)
+            bm_bt = bmesh.new(); bmesh.ops.create_uvsphere(bm_bt, u_segments=24, v_segments=10, radius=R_b*0.94)
+            for v in bm_bt.verts: v.co.z = min(0.0, v.co.z) * 0.28 + 0.004 * H * (1.0 if v.co.z > 0 else 0.0)
+            bt_o = self.make_bmesh_obj(f'{prefix}Bot', bm_bt, m_bun, parent=burg_root); bt_o.location = (0, 0, -0.022 * H); objs.append(bt_o)
+            if is_bitten:
+                for ob in objs:
+                    bm_c = bmesh.new(); bm_c.from_mesh(ob.data)
+                    bmesh.ops.bisect_plane(bm_c, geom=bm_c.verts[:]+bm_c.edges[:]+bm_c.faces[:],
+                                           plane_co=(0, 0.018*H - ob.location.y, 0), plane_no=(0, -1, 0), clear_inner=True)
+                    bm_c.to_mesh(ob.data); bm_c.free()
+            return objs
+
+        whole_p = build_burger('BurgW_', False)
+        bitten_p = build_burger('BurgB_', True)
+        self.key_visibility(whole_p, [(1, 16)])
+        self.key_visibility(bitten_p, [(17, 21)])
+        for f, m_mix, sc, rot_b in (
+            (1,  0.00, 1.00, (0.30, 0.0, 0.0)),
+            (8,  0.30, 1.00, (0.40, 0.0, 0.0)),
+            (12, 0.62, 0.98, (0.46, 0.0, 0.0)),
+            (17, 1.00, 0.88, (0.28, 0.0, 0.0)),
+            (20, 1.05, 0.35, (0.34, 0.0, 0.0)),
+        ):
+            p_l = self.hand_pos('L', f); p_r = self.hand_pos('R', f)
+            hp = 0.5 * (p_l + p_r) + fwd * (0.072 * H) + Vector((0, 0, 0.012 * H))
+            mp = self.mouth_pos(f, fwd_off=0.014 if m_mix < 0.9 else -0.016, up_off=-0.018)
+            burg_root.location = hp.lerp(mp, min(1.0, m_mix))
+            burg_root.rotation_euler = rot_b; burg_root.scale = (sc, sc, sc)
+            burg_root.keyframe_insert('location', frame=f)
+            burg_root.keyframe_insert('rotation_euler', frame=f)
+            burg_root.keyframe_insert('scale', frame=f)
+
+    def build_22_watermelon(self):
+        """Talking-Tom detailed watermelon: gulp whole -> big belly pat -> PTOO! PTOO! spits 10 glossy black seeds in 2 comedic bursts!"""
+        H, z_min, fwd, cam_right, up = self.H, self.z_min, self.fwd, self.cam_right, self.up
+        self.key_neutral(1); self.reset_face(1); self.key_root(1)
+
+        # 1. Lift watermelon up to mouth
+        for f, up_t, jw in ((1, 0.24, 0.0), (12, 0.44, 0.38), (18, 0.64, 0.80)):
+            self.key_neutral(f)
+            self.anim_arm('L', f, up_tilt=up_t, fwd_tilt=0.88, out_tilt=0.06, elbow_flex=0.92)
+            self.anim_arm('R', f, up_tilt=up_t, fwd_tilt=0.88, out_tilt=0.06, elbow_flex=0.92)
+            self.key_face(f, jaw=jw, look_y=-0.30)
+
+        # 2. Whole gulp!
+        self.key_neutral(23)
+        self.key_bone('spine', 23, base.axis_rot(self.pos_x, -0.22))
+        self.key_bone('head', 23, base.axis_rot(self.pos_x, -0.44))
+        self.anim_arm('L', 23, up_tilt=0.82, fwd_tilt=0.86, out_tilt=0.08, elbow_flex=0.98)
+        self.anim_arm('R', 23, up_tilt=0.82, fwd_tilt=0.86, out_tilt=0.08, elbow_flex=0.98)
+        self.key_face(23, jaw=1.0)
+
+        # 3. Big belly pat satisfaction
+        for f in (30, 35):
+            self.key_neutral(f)
+            self.key_bone('head', f, base.axis_rot(self.pos_x, 0.08))
+            self.anim_arm('L', f, fwd_tilt=0.68, out_tilt=-0.04, elbow_flex=0.90)
+            self.anim_arm('R', f, fwd_tilt=0.68, out_tilt=-0.04, elbow_flex=0.90)
+            self.key_face(f, belly=1.0, jaw=0.04, puff=0.25, blink=0.22 if f == 35 else 0.0)
+
+        # 4. Inhale puff anticipation -> 2 comedic SEED-SPITTING bursts ("PTOO! PTOO!")!
+        self.key_neutral(39)
+        self.key_bone('spine', 39, base.axis_rot(self.pos_x, -0.14))
+        self.key_bone('head', 39, base.axis_rot(self.pos_x, -0.22))
+        self.key_face(39, belly=1.0, puff=1.0, jaw=0.04, blink=0.45)
+
+        for f, pitch_h, yaw_h, jw, t_o, pu in (
+            (43,  0.18, -0.10, 0.56, 0.65, 0.15),
+            (46,  0.22,  0.08, 0.68, 0.85, 0.10),
+            (49, -0.10,  0.00, 0.10, 0.05, 0.95),
+            (53,  0.20,  0.12, 0.62, 0.78, 0.12),
+            (56,  0.24, -0.10, 0.72, 0.88, 0.08),
+            (60,  0.08,  0.00, 0.16, 0.10, 0.25),
+        ):
+            self.key_neutral(f)
+            self.key_bone('spine', f, base.axis_rot(self.pos_x, pitch_h * 0.55) @ base.axis_rot(up, yaw_h * 0.5))
+            self.key_bone('head', f, base.axis_rot(self.pos_x, pitch_h) @ base.axis_rot(up, yaw_h))
+            self.anim_arm('L', f, up_tilt=0.14, out_tilt=-0.10, elbow_flex=0.48)
+            self.anim_arm('R', f, up_tilt=0.14, out_tilt=-0.10, elbow_flex=0.48)
+            self.key_face(f, belly=1.0, jaw=jw, tongue_out=t_o, puff=pu, blink=0.35 if jw > 0.5 else 0.0)
+            self.key_glasses(f, down=0.008 if jw > 0.5 else 0.0, tilt_pitch=pitch_h * 0.25)
+
+        # 5. Wipe mouth with back of hand + hiccup hop deflate!
+        for f, tilt_a in ((68, 0.55), (78, 0.25)):
+            self.key_neutral(f)
+            self.key_bone('head', f, base.axis_rot(self.pos_x, 0.06))
+            self.anim_arm('R', f, up_tilt=tilt_a, fwd_tilt=0.86, out_tilt=-0.10, elbow_flex=1.18)
+            self.key_face(f, belly=0.90, jaw=0.12, blink=0.25 if f == 68 else 0.0)
+        self.key_root(84, loc=(0, 0, 0))
+        self.key_neutral(92); self.key_root(92, loc=(0, 0, 0.14 * H)); self.key_face(92, belly=0.20, jaw=0.72, blink=0.40)
+        self.key_neutral(102); self.key_root(102); self.reset_face(102)
+        self.key_neutral(113); self.reset_face(113); self.key_root(113); self.key_glasses(113)
+
+        # ---- AI-Textured Oval Ribbed Watermelon + Dried Stem Vine ----
+        m_mel = base.make_ai_prop_mat('WatermelonRindAI', 'tex_watermelon_rind.jpg', roughness=0.22, bump_str=0.22, coat=0.35, scale=1.0, use_uv=True, sat=1.18, val=0.95, spec=0.38)
+        m_vine = base.make_mat('MelonStem', (0.28, 0.22, 0.08), r=0.72)
+        m_seed = base.make_mat('WatermelonSeed', (0.015, 0.012, 0.010), r=0.14, coat=0.85, spec=0.65)
+
+        mel_root = self.track(bpy.data.objects.new('MelonRoot', None))
+        bpy.context.scene.collection.objects.link(mel_root)
+        bm_m = bmesh.new(); uv_m = bm_m.loops.layers.uv.new('UVMap')
+        nr, ns = 24, 36; m_rings = []
+        for ir in range(1, nr - 1):
+            phi = (ir / (nr - 1)) * math.pi; z_u = -math.cos(phi); r_lat = math.sin(phi); rv = []
+            for k in range(ns):
+                th = (k / ns) * 2.0 * math.pi; lobe = 1.0 + 0.022 * math.cos(10 * th)
+                rv.append((bm_m.verts.new((z_u*0.132*H, r_lat*0.092*H*lobe*math.cos(th), r_lat*0.092*H*lobe*math.sin(th))), k/ns, ir/(nr-1)))
+            m_rings.append(rv)
+        for ir in range(len(m_rings) - 1):
+            for k in range(ns):
+                nk = (k + 1) % ns
+                v00, u00, w00 = m_rings[ir][k]; v01, u01, w01 = m_rings[ir][nk]
+                v11, u11, w11 = m_rings[ir+1][nk]; v10, u10, w10 = m_rings[ir+1][k]
+                if nk == 0: u01 = 1.0; u11 = 1.0
+                fb = bm_m.faces.new((v00, v01, v11, v10))
+                fb.loops[0][uv_m].uv = (u00*2.0, w00); fb.loops[1][uv_m].uv = (u01*2.0, w01)
+                fb.loops[2][uv_m].uv = (u11*2.0, w11); fb.loops[3][uv_m].uv = (u10*2.0, w10)
+        pole_l = bm_m.verts.new((-0.132*H, 0.0, 0.0)); pole_r = bm_m.verts.new((0.132*H, 0.0, 0.0))
+        for k in range(ns):
+            nk = (k + 1) % ns
+            fpl = bm_m.faces.new((pole_l, m_rings[0][nk][0], m_rings[0][k][0]))
+            for lp in fpl.loops: lp[uv_m].uv = (k/ns*2.0, 0.0)
+            fpr = bm_m.faces.new((pole_r, m_rings[-1][k][0], m_rings[-1][nk][0]))
+            for lp in fpr.loops: lp[uv_m].uv = (k/ns*2.0, 1.0)
+        mel = self.make_bmesh_obj('WatermelonMesh', bm_m, m_mel, parent=mel_root)
+        bpy.ops.mesh.primitive_cylinder_add(vertices=10, radius=0.007*H, depth=0.028*H)
+        st_m = self.track(bpy.context.active_object); st_m.data.materials.append(m_vine)
+        st_m.parent = mel_root; st_m.location = (-0.138*H, 0, 0.006*H); st_m.rotation_euler = (0.0, 1.35, 0.0)
+        for p in st_m.data.polygons: p.use_smooth = True
+
+        for f, m_mix, sc in ((1, 0.0, 1.0), (12, 0.35, 1.0), (18, 0.72, 0.94), (23, 1.00, 0.62), (26, 1.00, 0.18)):
+            p_l = self.hand_pos('L', f); p_r = self.hand_pos('R', f)
+            hp = 0.5 * (p_l + p_r) + fwd * (0.095 * H) + Vector((0, 0, 0.018 * H))
+            mp = self.mouth_pos(f, fwd_off=0.026 if m_mix < 0.9 else -0.020, up_off=-0.012)
+            mel_root.location = hp.lerp(mp, m_mix); mel_root.scale = (sc, sc, sc)
+            mel_root.keyframe_insert('location', frame=f); mel_root.keyframe_insert('scale', frame=f)
+        self.key_visibility([mel, st_m], [(1, 26)])
+
+        # ---- 10 Glossy Black Teardrop Watermelon Seeds bursting from mouth! ----
+        seed_specs = [
+            # (start_frame, end_frame, side_vel, fwd_dist, lift_h)
+            (43, 52, -0.22, 0.78, 0.08),
+            (43, 53,  0.18, 0.84, 0.12),
+            (44, 54, -0.06, 0.92, 0.16),
+            (45, 55,  0.28, 0.76, 0.06),
+            (46, 56, -0.16, 0.88, 0.10),
+            (53, 62,  0.20, 0.86, 0.14),
+            (53, 63, -0.26, 0.80, 0.09),
+            (54, 64,  0.04, 0.96, 0.18),
+            (55, 65, -0.14, 0.82, 0.07),
+            (56, 66,  0.24, 0.88, 0.11),
+        ]
+        for idx, (fs, fe, sv, fd, lh) in enumerate(seed_specs):
+            bm_sd = bmesh.new()
+            bmesh.ops.create_uvsphere(bm_sd, u_segments=12, v_segments=10, radius=0.014 * H)
+            for v in bm_sd.verts:
+                v.co.x *= 0.62
+                v.co.y *= 1.45 if v.co.y > 0 else 0.95
+                v.co.z *= 0.36
+            sd = self.make_bmesh_obj(f'MelonSeed_{idx}', bm_sd, m_seed, smooth=True)
+            m0 = self.mouth_pos(fs, fwd_off=0.025, up_off=-0.018)
+            mid_f = (fs + fe) // 2
+            p_mid = m0 + fwd * (fd * 0.52 * H) + cam_right * (sv * 0.55 * H) + up * (lh * H)
+            p_end = m0 + fwd * (fd * H) + cam_right * (sv * H) - up * (0.48 * H)
+            sd.location = m0; sd.rotation_euler = (0.0, 0.0, 0.0)
+            sd.keyframe_insert('location', frame=fs); sd.keyframe_insert('rotation_euler', frame=fs)
+            sd.location = p_mid; sd.rotation_euler = (2.8, 1.9 * (1 if idx % 2 else -1), 1.4)
+            sd.keyframe_insert('location', frame=mid_f); sd.keyframe_insert('rotation_euler', frame=mid_f)
+            sd.location = p_end; sd.rotation_euler = (6.0, 4.2, 3.0)
+            sd.keyframe_insert('location', frame=fe); sd.keyframe_insert('rotation_euler', frame=fe)
+            self.key_visibility([sd], [(fs, fe)])
 
     def build_03_chilli(self):
         super().build_03_chilli()
@@ -1173,7 +1495,7 @@ class PunjabiAnimator(base.RigAnimator):
         sc.render.filepath = os.path.join(out_dir, 'lookdev_03_side_3q.png'); bpy.ops.render.render(write_still=True)
 
         self.cleanup_scene_animation(); self.key_neutral(1)
-        self.key_face(1, jaw=1.0, tongue_out=0.45, look_x=-0.25); self.key_glasses(1, down=0.012)
+        self.key_face(1, jaw=1.0, tongue_out=0.42, look_x=-0.25); self.key_glasses(1, down=0.008)
         sc.frame_set(1)
         set_cam(head_tgt + fwd * (0.60 * H) - Vector((0, 0, 0.03 * H)), head_tgt - Vector((0, 0, 0.03 * H)), lens=50.0)
         sc.render.filepath = os.path.join(out_dir, 'lookdev_04_mouth_open.png'); bpy.ops.render.render(write_still=True)
@@ -1184,17 +1506,12 @@ class PunjabiAnimator(base.RigAnimator):
         sc.render.filepath = os.path.join(out_dir, 'lookdev_05_back.png'); bpy.ops.render.render(write_still=True)
 
         restore_cam()
-        self.cleanup_scene_animation(); self.key_neutral(1); self.key_face(1, blink=1.0); sc.frame_set(1)
-        sc.render.filepath = os.path.join(out_dir, 'lookdev_06_blink.png'); bpy.ops.render.render(write_still=True)
-
-        snap(self.build_03_chilli, [24, 46], 'lookdev_07_chilli')
-        snap(self.build_05_french_sandwich, [17], 'lookdev_08_burger')
+        snap(self.build_05_french_sandwich, [17, 21, 30], 'lookdev_06_burger')
+        snap(self.build_22_watermelon, [23, 46, 56], 'lookdev_07_melon')
+        snap(self.build_03_chilli, [24, 46], 'lookdev_08_chilli')
         snap(self.build_07_ice_cream, [18], 'lookdev_09_icecream')
-        snap(self.build_02_cake, [1, 32], 'lookdev_10_cake')
-        snap(self.build_09_milk, [14], 'lookdev_11_milk')
-        snap(self.build_12_poke_head, [4], 'lookdev_12_pokehead')
-        snap(self.build_13_poke_knockout, [42], 'lookdev_13_knockout')
-        snap(self.build_22_watermelon, [23], 'lookdev_14_watermelon')
+        snap(self.build_02_cake, [32], 'lookdev_10_cake')
+        snap(self.build_13_poke_knockout, [42], 'lookdev_11_knockout')
 
 
 def setup_punjabi_camera_lights(fwd, cam_right, z_min, H):

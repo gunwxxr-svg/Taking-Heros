@@ -127,7 +127,7 @@ public final class GamePreferences {
     }
 
     public String getAiVoiceId() {
-        return prefs.getString(KEY_AI_VOICE_ID, com.x.talkingheros.ai.FishTtsClient.VOICE_PUNJABI_FAST);
+        return prefs.getString(KEY_AI_VOICE_ID, com.x.talkingheros.ai.FishTtsClient.VOICE_DILJEET_DHILLON);
     }
 
     public void setAiVoiceId(String voiceId) {
