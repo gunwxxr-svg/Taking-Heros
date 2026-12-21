@@ -73,12 +73,16 @@ public final class AiVoiceEngine {
         return t;
     });
 
+    public static final int MODE_AI = 0;
+    public static final int MODE_OFF = 1;
+    public static final int MODE_ECHO = 2;
+
     private volatile boolean running = false;
     private volatile boolean suppressed = false;
     private volatile boolean processingActive = false;
     private volatile boolean playbackActive = false;
-    private volatile boolean aiModeEnabled = true;
-    private volatile String fishVoiceId = FishTtsClient.VOICE_MODI_BILINGUAL;
+    private volatile int micMode = MODE_AI;
+    private volatile String fishVoiceId = FishTtsClient.VOICE_PUNJABI_FAST;
     private volatile String fishModel = FishTtsClient.MODEL_FREE;
 
     private volatile AtomicBoolean activeTurnCancel = new AtomicBoolean(false);
@@ -148,15 +152,23 @@ public final class AiVoiceEngine {
         return geminiClient.isConfigured();
     }
 
-    public void setAiModeEnabled(boolean enabled) {
-        this.aiModeEnabled = enabled;
-        if (!enabled) {
+    public void setMicMode(int mode) {
+        this.micMode = mode;
+        if (mode == MODE_OFF || mode == MODE_ECHO) {
             cancelCurrentTurn();
         }
     }
 
+    public int getMicMode() {
+        return micMode;
+    }
+
+    public void setAiModeEnabled(boolean enabled) {
+        setMicMode(enabled ? MODE_AI : MODE_ECHO);
+    }
+
     public boolean isAiModeEnabled() {
-        return aiModeEnabled;
+        return micMode == MODE_AI;
     }
 
     public void setFishVoiceId(String voiceId) {
@@ -282,7 +294,7 @@ public final class AiVoiceEngine {
                 int read = recorder.read(frame, 0, FRAME_SAMPLES);
                 if (read <= 0) continue;
 
-                if (suppressed || processingActive || playbackActive) {
+                if (suppressed || micMode == MODE_OFF || processingActive || playbackActive) {
                     if (speechActive) {
                         speechActive = false;
                         soundTouch.clear();
@@ -339,10 +351,12 @@ public final class AiVoiceEngine {
                         short[] utterance = Arrays.copyOf(captureBuf, effectiveLen);
                         capturedSamples = 0;
 
-                        if (aiModeEnabled && geminiClient.isConfigured()) {
+                        if (micMode == MODE_AI && geminiClient.isConfigured()) {
                             runAiTurn(utterance);
-                        } else {
+                        } else if (micMode != MODE_OFF) {
                             runEchoTurn(utterance);
+                        } else {
+                            listener.onListeningCancelled();
                         }
 
                         // Drain stale mic buffers after speaker playback ends
@@ -605,7 +619,10 @@ public final class AiVoiceEngine {
             }
             fallbackTts = new TextToSpeech(appContext, status -> {
                 if (status == TextToSpeech.SUCCESS && fallbackTts != null) {
-                    int res = fallbackTts.setLanguage(new Locale("hi", "IN"));
+                    int res = fallbackTts.setLanguage(new Locale("pa", "IN"));
+                    if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
+                        res = fallbackTts.setLanguage(new Locale("hi", "IN"));
+                    }
                     if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
                         fallbackTts.setLanguage(Locale.ENGLISH);
                     }

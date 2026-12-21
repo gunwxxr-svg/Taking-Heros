@@ -106,16 +106,28 @@ public final class GamePreferences {
         prefs.edit().putBoolean(KEY_RATE_DONE, done).apply();
     }
 
+    private static final String KEY_MIC_MODE = "mic_mode_state";
+
     public boolean isAiModeEnabled() {
-        return prefs.getBoolean(KEY_AI_MODE, true);
+        return getMicMode() == com.x.talkingheros.ai.AiVoiceEngine.MODE_AI;
     }
 
     public void setAiModeEnabled(boolean enabled) {
-        prefs.edit().putBoolean(KEY_AI_MODE, enabled).apply();
+        setMicMode(enabled
+                ? com.x.talkingheros.ai.AiVoiceEngine.MODE_AI
+                : com.x.talkingheros.ai.AiVoiceEngine.MODE_ECHO);
+    }
+
+    public int getMicMode() {
+        return prefs.getInt(KEY_MIC_MODE, com.x.talkingheros.ai.AiVoiceEngine.MODE_AI);
+    }
+
+    public void setMicMode(int mode) {
+        prefs.edit().putInt(KEY_MIC_MODE, mode).apply();
     }
 
     public String getAiVoiceId() {
-        return prefs.getString(KEY_AI_VOICE_ID, com.x.talkingheros.ai.FishTtsClient.VOICE_MODI_BILINGUAL);
+        return prefs.getString(KEY_AI_VOICE_ID, com.x.talkingheros.ai.FishTtsClient.VOICE_PUNJABI_FAST);
     }
 
     public void setAiVoiceId(String voiceId) {

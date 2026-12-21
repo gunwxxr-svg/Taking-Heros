@@ -1,28 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Talking Heros AI</string>
+    <string name="app_name">Talking Heros Punjabi</string>
     <string name="company_name">X INC</string>
-    <string name="tagline">AI Parody Chai Wala (Entertainment)</string>
-    <string name="copyright_notice">© 2026 X INC. Entertainment Parody Only.</string>
+    <string name="tagline">AI Punjabi Hero (Entertainment)</string>
+    <string name="copyright_notice">© 2026 X INC. Entertainment Only.</string>
 
     <!-- Google Official AdMob Test App ID (Swap with real App ID from AdMob Console before release) -->
     <string name="admob_app_id">ca-app-pub-3940256099942544~3347511713</string>
 
     <string name="gallery_title">My Hero Videos</string>
     <string name="info_title">Info &amp; Settings</string>
-    <string name="mic_listening">AI Ready</string>
-    <string name="echo_listening">Echo Ready</string>
+    <string name="mic_listening">AI Mode</string>
+    <string name="echo_listening">Copy Mode</string>
+    <string name="mic_off">Mic Off</string>
+    <string name="mic_mode_ai">AI Mode</string>
+    <string name="mic_mode_off">Mic Off</string>
+    <string name="mic_mode_echo">Copy Mode</string>
     <string name="mic_thinking">Thinking…</string>
     <string name="mic_speaking">Speaking · Tap Stop</string>
     <string name="mic_disabled">Tap for Mic</string>
-    <string name="mic_permission_rationale">Microphone permission lets Chai Wala hear your question and reply in a funny Modi parody voice (for entertainment only).</string>
+    <string name="mic_permission_rationale">Microphone permission lets your Punjabi Hero listen and reply with AI or repeat your voice in Copy Mode.</string>
     <string name="recording_started">Recording video…</string>
     <string name="recording_saved">Video Saved!</string>
     <string name="recording_failed">Could not record video on this device</string>
     <string name="no_videos_yet">No recorded videos yet.\nTap the orange camera button to record!</string>
-    <string name="share_video_title">Share Talking Heros AI Video</string>
-    <string name="share_video_text">Check out my clip from Talking Heros AI (entertainment parody) by X INC!</string>
-    <string name="share_app_text">Check out Talking Heros AI — chat with X INC\'s parody Chai Wala in a funny voice, feed him chillies &amp; burgers, and record hilarious videos! (For entertainment only.)</string>
+    <string name="share_video_title">Share Talking Heros Video</string>
+    <string name="share_video_text">Check out my clip from Talking Heros Punjabi by X INC!</string>
+    <string name="share_app_text">Check out Talking Heros Punjabi — talk in AI Mode or Copy Mode, feed chillies &amp; burgers, and record hilarious 3D videos!</string>
 
     <!-- Food Shop & Reward Ads -->
     <string name="out_of_food_title">OUT OF FOOD!</string>
@@ -32,7 +36,7 @@
     <string name="watch_ad_desc">Watch a short video ad to refill food</string>
     <string name="watch_ad_button">Watch Ad</string>
     <string name="daily_bonus_count">+5 Daily Gift</string>
-    <string name="daily_bonus_desc">Free daily treat for Chai Wala!</string>
+    <string name="daily_bonus_desc">Free daily treat for your Hero!</string>
     <string name="claim_free_button">Claim Free</string>
     <string name="reward_earned_fmt">+%1$d Food Added!</string>
     <string name="watch_another_title">Awesome!</string>
@@ -54,32 +58,35 @@
     <string name="info_htp_btn">HOW TO PLAY</string>
     <string name="info_food_shop_btn">GET FREE FOOD</string>
     <string name="info_share_btn">SHARE GAME</string>
-    <string name="info_privacy_title">Privacy &amp; Parody Notice</string>
-    <string name="info_privacy">Talking Heros AI by X INC is a comedy entertainment parody character (Modi Chai Wala). Voices are AI-generated and strictly NOT official.\n\nIn AI Reply Mode, your spoken audio is sent over HTTPS to Google Gemini and Fish Audio solely to generate the live spoken reply. Switch to Echo Mode in Settings anytime to process audio 100% locally on-device.\n\nIncludes SoundTouch Audio Processing Library licensed under GNU LGPL v2.1.</string>
-    <string name="ai_mode_setting_label">AI Reply Mode (Modi Parody)</string>
-    <string name="ai_voice_label">AI Parody Voice</string>
-    <string name="ai_voice_bilingual">Modi (HI+EN)</string>
-    <string name="ai_voice_hindi">Narendra (HI)</string>
+    <string name="info_privacy_title">Privacy &amp; Notice</string>
+    <string name="info_privacy">Talking Heros Punjabi by X INC is an entertainment AI character with 3 mic modes (AI Mode, Mic Off, Copy Mode). Voices are AI-generated strictly for fun.\n\nIn AI Mode, your spoken audio is sent over HTTPS to Google Gemini and Fish Audio solely to generate the live reply. Switch to Copy Mode anytime for 100% local on-device processing, or Mic Off to mute.\n\nIncludes SoundTouch Audio Processing Library licensed under GNU LGPL v2.1.</string>
+    <string name="ai_mode_setting_label">AI Reply Mode (Punjabi)</string>
+    <string name="ai_voice_label">Punjabi AI Voice</string>
+    <string name="ai_voice_pa_fast">Punjabi (Fast)</string>
+    <string name="ai_voice_diljeet">Diljeet Dhillon</string>
+    <string name="ai_voice_jagdeep">Jagdeep (PA)</string>
+    <string name="ai_custom_voice_hint">Optional Fish Audio Voice ID</string>
+    <string name="ai_custom_voice_save">Use ID</string>
     <string name="sfx_setting_label">Sound Effects</string>
     <string name="reward_hand_setting_label">Free Food Hand Hint</string>
-    <string name="voice_pitch_label">Echo Mode Voice Pitch</string>
+    <string name="voice_pitch_label">Copy Mode Voice Pitch</string>
     <string name="pitch_classic">Classic (+6)</string>
     <string name="pitch_high">Squeaky (+9)</string>
     <string name="pitch_deep">Hero Deep (-3)</string>
 
     <!-- Age Gate (COPPA) -->
     <string name="age_gate_title">What year were you born?</string>
-    <string name="age_gate_subtitle">This helps us keep Talking Heros AI safe &amp; fun for your age.</string>
+    <string name="age_gate_subtitle">This helps us keep Talking Heros Punjabi safe &amp; fun for your age.</string>
     <string name="age_preview_fmt">Birth Year: %1$d  •  Age %2$d</string>
     <string name="age_gate_continue">Continue</string>
     <string name="age_gate_ok">OK</string>
     <string name="age_gate_privacy_link">Privacy Policy &amp; Terms</string>
     <string name="age_gate_kid_mode_title">Family Friendly Mode Enabled</string>
-    <string name="age_gate_kid_mode_msg">Welcome! Personalized ads and social sharing are turned off to keep Talking Heros AI safe and kid-friendly for you.</string>
+    <string name="age_gate_kid_mode_msg">Welcome! Personalized ads and social sharing are turned off to keep Talking Heros Punjabi safe and kid-friendly for you.</string>
 
     <!-- Consent & EULA -->
     <string name="consent_heading">DO YOU WANT TO GET THE\nBEST POSSIBLE EXPERIENCE?</string>
-    <string name="consent_explanation">Talking Heros AI by X INC stays free thanks to ads and rewards. Tap YES to allow tailored video offers, or NO for family-safe generic ads. You can change this anytime.</string>
+    <string name="consent_explanation">Talking Heros Punjabi by X INC stays free thanks to ads and rewards. Tap YES to allow tailored video offers, or NO for family-safe generic ads. You can change this anytime.</string>
     <string name="consent_manage_prefs">Manage Preferences</string>
     <string name="consent_prefs_title">PRIVACY PREFERENCES</string>
     <string name="consent_pref_personalized">Personalized Video Rewards &amp; Ads</string>
@@ -87,18 +94,18 @@
     <string name="consent_save_prefs">Save Preferences</string>
     <string name="consent_eula_link">Privacy Policy &amp; EULA</string>
     <string name="eula_title">End User License Agreement</string>
-    <string name="eula_body">Talking Heros AI is provided by X INC strictly for comedy entertainment parody.\n\n1. Parody Disclaimer: Character replies and voices are AI-generated for entertainment only and are not official statements.\n\n2. Voice Processing: In AI Reply Mode, spoken audio is transmitted over HTTPS to Google Gemini and Fish Audio to generate live replies. You may toggle Echo Mode in Settings for 100% local on-device processing.\n\n3. Video Recordings: Clips stay stored locally on your device until you share or export them.\n\n4. Open Source: Includes SoundTouch Audio Library under GNU LGPL v2.1.</string>
+    <string name="eula_body">Talking Heros Punjabi is provided by X INC strictly for entertainment.\n\n1. Entertainment Disclaimer: Character replies and voices are AI-generated strictly for fun.\n\n2. Voice Processing: In AI Mode, spoken audio is transmitted over HTTPS to Google Gemini and Fish Audio to generate live replies. Switch to Copy Mode for 100% local on-device processing or Mic Off to mute.\n\n3. Video Recordings: Clips stay stored locally on your device until you share or export them.\n\n4. Open Source: Includes SoundTouch Audio Library under GNU LGPL v2.1.</string>
     <string name="accept">Accept</string>
     <string name="yes">YES</string>
     <string name="no">NO</string>
 
     <!-- Rate This App -->
-    <string name="rate_dialog_title">How much do you like Talking Heros AI?</string>
+    <string name="rate_dialog_title">How much do you like Talking Heros Punjabi?</string>
     <string name="rate_thanks_title">Thanks!</string>
-    <string name="rate_thanks_msg">So glad you love Chai Wala AI! Would you mind rating Talking Heros AI on Google Play?</string>
+    <string name="rate_thanks_msg">So glad you love Talking Heros Punjabi! Would you mind rating it on Google Play?</string>
     <string name="rate_now_cta">Rate It Now</string>
     <string name="rate_not_now_cta">Not now</string>
-    <string name="rate_feedback_hint">Tell us how we can make Chai Wala AI even better!</string>
+    <string name="rate_feedback_hint">Tell us how we can make Talking Heros Punjabi even better!</string>
     <string name="rate_feedback_thanks">Thanks for your feedback — X INC appreciates it!</string>
 
     <string name="close">Close</string>

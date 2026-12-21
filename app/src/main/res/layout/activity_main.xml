@@ -159,7 +159,7 @@
                     android:src="@drawable/button_info" />
             </LinearLayout>
 
-            <!-- Bottom Left: Fart & Scratch Buttons -->
+            <!-- Bottom Left: Mic Mode Cycle, Fart & Scratch Buttons -->
             <LinearLayout
                 android:id="@+id/bottomLeftButtons"
                 android:layout_width="wrap_content"
@@ -168,6 +168,16 @@
                 android:layout_alignParentBottom="true"
                 android:layout_marginBottom="8dp"
                 android:orientation="vertical">
+
+                <ImageButton
+                    android:id="@+id/btnMicMode"
+                    android:layout_width="64dp"
+                    android:layout_height="64dp"
+                    android:layout_marginBottom="10dp"
+                    android:background="@android:color/transparent"
+                    android:contentDescription="@string/mic_mode_ai"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/btn_mic_mode_ai" />
 
                 <ImageButton
                     android:id="@+id/btnFart"

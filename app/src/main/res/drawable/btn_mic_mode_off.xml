@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="64dp"
+    android:height="64dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+    <!-- Outer shadow rim -->
+    <path
+        android:fillColor="#44000000"
+        android:pathData="M32,6 A28,28 0 1,1 31.99,6 Z" />
+    <!-- Glossy white outer bezel -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M32,4 A27,27 0 1,1 31.99,4 Z" />
+    <!-- Crimson muted circle -->
+    <path
+        android:fillColor="#DC2626"
+        android:pathData="M32,8 A23,23 0 1,1 31.99,8 Z" />
+    <!-- Subtle inner top highlight arc -->
+    <path
+        android:fillColor="#33FFFFFF"
+        android:pathData="M14,26 A19,17 0 0,1 50,26 A20,10 0 0,0 14,26 Z" />
+    <!-- Clean white microphone capsule -->
+    <path
+        android:fillColor="#FFE4E6"
+        android:pathData="M27,20 C27,16.5 29.2,14 32,14 C34.8,14 37,16.5 37,20 L37,31 C37,34.5 34.8,37 32,37 C29.2,37 27,34.5 27,31 Z" />
+    <!-- Mic stand cradle -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M21,30 C21,36.8 25.9,42 32,42 C38.1,42 43,36.8 43,30"
+        android:strokeWidth="3.2"
+        android:strokeColor="#FFE4E6"
+        android:strokeLineCap="round" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M32,42 L32,48 M26,48 L38,48"
+        android:strokeWidth="3.2"
+        android:strokeColor="#FFE4E6"
+        android:strokeLineCap="round" />
+    <!-- Crisp diagonal mute slash -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M17,17 L47,47"
+        android:strokeWidth="5.2"
+        android:strokeColor="#991B1B"
+        android:strokeLineCap="round" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M17,17 L47,47"
+        android:strokeWidth="3.4"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round" />
+</vector>

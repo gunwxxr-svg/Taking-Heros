@@ -13,7 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Streaming Fish Audio TTS client (default free model: s2.1-pro-free, Modi bilingual voice).
+ * Streaming Fish Audio TTS client (default free model: s2.1-pro-free, Punjabi voice).
  * Emits 16kHz mono signed 16-bit PCM slices as soon as the first network chunk arrives,
  * guaranteeing zero resampling overhead for both AudioTrack and ScreenVideoRecorder.
  */
@@ -26,8 +26,9 @@ public final class FishTtsClient {
     private static final String TAG = "FishTtsClient";
     private static final String ENDPOINT = "https://api.fish.audio/v1/tts";
     public static final String MODEL_FREE = "s2.1-pro-free";
-    public static final String VOICE_MODI_BILINGUAL = "c0c67889978a4df9af47b438ef487bf4";
-    public static final String VOICE_MODI_HINDI = "3f3563c4f12e44b48cf396fb80c08002";
+    public static final String VOICE_PUNJABI_FAST = "3a642f544faf408a8e6c7a1c9539e052";
+    public static final String VOICE_DILJEET_DHILLON = "f82f7ee6297f4d9fa26ef37d06d10777";
+    public static final String VOICE_JAGDEEP_PUNJABI = "a72ab5e6c470403cbe33ed9ca0ff8399";
     public static final int SAMPLE_RATE = 16000;
 
     private final String apiKey;
@@ -63,7 +64,7 @@ public final class FishTtsClient {
 
         String ref = (voiceId != null && !voiceId.trim().isEmpty())
                 ? voiceId.trim()
-                : VOICE_MODI_BILINGUAL;
+                : VOICE_PUNJABI_FAST;
 
         try {
             return requestPcm(clean, ref, preferredModel, cancelled, consumer);
@@ -96,7 +97,7 @@ public final class FishTtsClient {
             conn.setUseCaches(false);
             conn.setRequestProperty("Authorization", "Bearer " + apiKey);
             conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
-            conn.setRequestProperty("User-Agent", "TalkingHerosAI/1.0");
+            conn.setRequestProperty("User-Agent", "TalkingHerosPunjabi/1.0");
             conn.setRequestProperty("model", model);
 
             JSONObject body = new JSONObject();
@@ -121,7 +122,7 @@ public final class FishTtsClient {
                 throw new HttpStatusException(code, "Fish TTS HTTP " + code + ": " + errBody);
             }
 
-            float gain = VOICE_MODI_HINDI.equals(voiceId) ? 2.4f : 1.0f;
+            float gain = VOICE_JAGDEEP_PUNJABI.equals(voiceId) ? 1.45f : 1.0f;
             byte[] buf = new byte[4096];
             byte carry = 0;
             boolean hasCarry = false;

@@ -12,16 +12,16 @@ android {
     }
 
     defaultConfig {
-        applicationId "com.x.talkingheros.ai"
+        applicationId "com.x.talkingheros.punjabi"
         minSdk 23
         targetSdk 35
         versionCode 1
-        versionName "1.0.0-ai"
+        versionName "1.0.0-punjabi"
 
         def esc = { String s -> (s ?: "").replace("\\", "\\\\").replace("\"", "\\\"") }
         def gemKey = esc(System.getenv("GEMINI_API_KEY"))
         def fishKey = esc(System.getenv("FISH_API_KEY"))
-        def fishVoice = esc(System.getenv("FISH_VOICE_ID") ?: "c0c67889978a4df9af47b438ef487bf4")
+        def fishVoice = esc(System.getenv("FISH_VOICE_ID") ?: "3a642f544faf408a8e6c7a1c9539e052")
         def fishModel = esc(System.getenv("FISH_TTS_MODEL") ?: "s2.1-pro-free")
 
         buildConfigField "String", "GEMINI_API_KEY", "\"${gemKey}\""

@@ -64,6 +64,7 @@ public final class MainActivity extends AppCompatActivity {
     private View splashOverlay;
     private View foodTray;
     private ImageButton btnRecord;
+    private ImageButton btnMicMode;
     private TextView tvRecordTimer;
     private TextView tvMicBadge;
     private TextView tvFoodBadge;
@@ -163,6 +164,7 @@ public final class MainActivity extends AppCompatActivity {
         splashOverlay = findViewById(R.id.splashOverlay);
         foodTray = findViewById(R.id.foodTray);
         btnRecord = findViewById(R.id.btnRecord);
+        btnMicMode = findViewById(R.id.btnMicMode);
         tvRecordTimer = findViewById(R.id.tvRecordTimer);
         tvMicBadge = findViewById(R.id.tvMicBadge);
         tvFoodBadge = findViewById(R.id.tvFoodBadge);
@@ -429,12 +431,54 @@ public final class MainActivity extends AppCompatActivity {
         }
         if (voiceEngine != null) {
             voiceEngine.setPitchProfile(prefs.getVoicePitchSemitones(), prefs.getVoiceRateChange());
-            voiceEngine.setAiModeEnabled(prefs.isAiModeEnabled());
+            voiceEngine.setMicMode(prefs.getMicMode());
             voiceEngine.setFishVoiceId(prefs.getAiVoiceId());
             voiceEngine.setFishModel(prefs.getAiTtsModel());
         }
+        updateMicModeButton();
         updateMicBadge();
         refreshRewardHandVisibility();
+    }
+
+    private void updateMicModeButton() {
+        if (btnMicMode == null) return;
+        int mode = prefs.getMicMode();
+        if (mode == AiVoiceEngine.MODE_OFF) {
+            btnMicMode.setImageResource(R.drawable.btn_mic_mode_off);
+            btnMicMode.setContentDescription(getString(R.string.mic_mode_off));
+        } else if (mode == AiVoiceEngine.MODE_ECHO) {
+            btnMicMode.setImageResource(R.drawable.btn_mic_mode_echo);
+            btnMicMode.setContentDescription(getString(R.string.mic_mode_echo));
+        } else {
+            btnMicMode.setImageResource(R.drawable.btn_mic_mode_ai);
+            btnMicMode.setContentDescription(getString(R.string.mic_mode_ai));
+        }
+    }
+
+    private void cycleMicMode() {
+        int cur = prefs.getMicMode();
+        int next;
+        int labelRes;
+        if (cur == AiVoiceEngine.MODE_AI) {
+            next = AiVoiceEngine.MODE_OFF;
+            labelRes = R.string.mic_mode_off;
+        } else if (cur == AiVoiceEngine.MODE_OFF) {
+            next = AiVoiceEngine.MODE_ECHO;
+            labelRes = R.string.mic_mode_echo;
+        } else {
+            next = AiVoiceEngine.MODE_AI;
+            labelRes = R.string.mic_mode_ai;
+        }
+        prefs.setMicMode(next);
+        if (voiceEngine != null) {
+            voiceEngine.setMicMode(next);
+        }
+        updateMicModeButton();
+        updateMicBadge();
+        if (stageView.getCurrentAction() == HeroAction.LISTEN && next == AiVoiceEngine.MODE_OFF) {
+            stageView.triggerAction(HeroAction.IDLE, 100L);
+        }
+        Toast.makeText(this, labelRes, Toast.LENGTH_SHORT).show();
     }
 
     private void updateFoodBadge(int count) {
@@ -484,6 +528,8 @@ public final class MainActivity extends AppCompatActivity {
                 ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.RECORD_AUDIO}, REQ_RECORD_AUDIO);
             } else if (voiceEngine != null && voiceEngine.isBusy()) {
                 voiceEngine.cancelCurrentTurn();
+            } else {
+                cycleMicMode();
             }
         });
 
@@ -491,6 +537,16 @@ public final class MainActivity extends AppCompatActivity {
             animateBounce(v);
             toggleFoodTray(false);
             openFoodShop(false);
+        });
+
+        btnMicMode.setOnClickListener(v -> {
+            animateBounce(v);
+            toggleFoodTray(false);
+            if (!hasMicPermission()) {
+                ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.RECORD_AUDIO}, REQ_RECORD_AUDIO);
+                return;
+            }
+            cycleMicMode();
         });
 
         findViewById(R.id.btnFart).setOnClickListener(v -> {
@@ -721,6 +777,8 @@ public final class MainActivity extends AppCompatActivity {
     private void updateMicBadge() {
         if (!hasMicPermission()) {
             tvMicBadge.setText(R.string.mic_disabled);
+        } else if (prefs.getMicMode() == AiVoiceEngine.MODE_OFF) {
+            tvMicBadge.setText(R.string.mic_off);
         } else if (voiceEngine != null && voiceEngine.isAiModeEnabled() && voiceEngine.isAiConfigured()) {
             tvMicBadge.setText(R.string.mic_listening);
         } else {
