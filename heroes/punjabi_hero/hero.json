@@ -1,0 +1,29 @@
+{
+  "hero_id": "punjabi_hero",
+  "display_name": "Punjabi Hero AI",
+  "app_name": "Talking Heros Punjabi",
+  "company_name": "X INC",
+  "package_id": "com.x.talkingheros.punjabi",
+  "voice_pitch_semitones": 4.0,
+  "voice_rate_pct": 10.0,
+  "fish_voice_id": "3a642f544faf408a8e6c7a1c9539e052",
+  "fish_tts_model": "s2.1-pro-free",
+  "landmarks": {
+    "eye_h": 0.758,
+    "eye_x": 0.058,
+    "eye_y_fwd": 0.068,
+    "eye_r": 0.025,
+    "eyelid_skin_rgb": [0.44, 0.23, 0.14],
+    "lip_h": 0.665,
+    "mouth_w": 0.048,
+    "mouth_yf_min": 0.065,
+    "belly_h": 0.42,
+    "head_mask_h": 0.59,
+    "eye_rough_h_min": 0.735,
+    "eye_rough_h_max": 0.785,
+    "sleeve_h_min": 0.38,
+    "sleeve_h_max": 0.54
+  },
+  "clips": 23,
+  "total_frames": 1147
+}

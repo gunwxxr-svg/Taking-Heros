@@ -1,0 +1,228 @@
+name: Render Punjabi Hero 23 Scenes (LookDev & Parallel 12-Shard Batch)
+
+on:
+  push:
+    branches: [ punjabi-hero ]
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'lookdev (fast 16-frame inspection grid) or render_all (all 1147 frames across 12 parallel shards)'
+        required: true
+        default: 'lookdev'
+        type: choice
+        options:
+          - lookdev
+          - render_all
+      samples:
+        description: 'Cycles CPU samples per frame (8-16)'
+        required: false
+        default: '10'
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  lookdev:
+    if: github.event.inputs.mode == 'lookdev' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[lookdev]'))
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download Punjabi hero seed assets & alley plate
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p /tmp/in /tmp/out
+          gh release download seed-assets-punjabi -D /tmp/in -R "${{ github.repository }}"
+          gh release download seed-assets-v0 -p "alley_orig_clean.png" -D /tmp/in -R "${{ github.repository }}"
+          ls -lh /tmp/in
+
+      - name: Install Blender 4.2.3 LTS & Pillow
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xz-utils libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6
+          python3 -m pip install -q pillow
+          curl -fsSL "https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz" -o /tmp/blender.tar.xz
+          mkdir -p /tmp/blender
+          tar -xf /tmp/blender.tar.xz -C /tmp/blender --strip-components=1
+
+      - name: Render Punjabi Hero LookDev diagnostic frames
+        run: |
+          /tmp/blender/blender -b --python-exit-code 1 --python scripts/render_punjabi_scenes.py -- \
+            --fbx /tmp/in/punjabi_rigged.fbx \
+            --sunglasses /tmp/in/sunglasses.fbx \
+            --mouth-obj /tmp/in/mouth_teeth_tongue.obj \
+            --front-tex /tmp/in/tex_front_dilated.png \
+            --back-tex /tmp/in/tex_back_dilated.png \
+            --eyeball-tex /tmp/in/tex_eyeball_iris.png \
+            --config heroes/punjabi_hero/hero.json \
+            --out /tmp/out \
+            --mode lookdev \
+            --samples "${{ github.event.inputs.samples || '10' }}"
+
+      - name: Composite LookDev grid over Alley
+        run: |
+          python3 - << 'PY'
+          import os, glob
+          from PIL import Image, ImageDraw
+          bg = Image.open('/tmp/in/alley_orig_clean.png').convert('RGBA')
+          out_dir = '/tmp/out'
+          names = sorted([os.path.basename(p) for p in glob.glob(os.path.join(out_dir, 'lookdev_*.png'))
+                          if not os.path.basename(p).startswith(('comp_', 'lookdev_grid'))])
+          tiles = []
+          for nm in names:
+              fg = Image.open(os.path.join(out_dir, nm)).convert('RGBA')
+              comp = Image.alpha_composite(bg, fg).convert('RGB')
+              comp.save(os.path.join(out_dir, 'comp_' + nm))
+              tiles.append((nm, comp))
+          cols = 4
+          rows = (len(tiles) + cols - 1) // cols
+          w, h = 341, 512
+          grid = Image.new('RGB', (w * cols, (h + 30) * rows), (16, 18, 24))
+          d = ImageDraw.Draw(grid)
+          for idx, (nm, im) in enumerate(tiles):
+              r, c = divmod(idx, cols)
+              x0, y0 = c * w, r * (h + 30)
+              grid.paste(im.resize((w, h), Image.Resampling.LANCZOS), (x0, y0 + 30))
+              d.text((x0 + 8, y0 + 8), nm.replace('lookdev_', '').replace('.png', ''), fill=(255, 225, 100))
+          grid.save(os.path.join(out_dir, 'lookdev_grid.png'))
+          PY
+          ls -lh /tmp/out
+
+      - name: Upload LookDev Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: punjabi-lookdev
+          path: /tmp/out/
+          retention-days: 14
+
+  render-shard:
+    if: github.event.inputs.mode == 'render_all' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[render-all]'))
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - shard: 0
+            clips: "03_chilli"
+          - shard: 1
+            clips: "02_cake"
+          - shard: 2
+            clips: "07_iceCream"
+          - shard: 3
+            clips: "22_watermelon"
+          - shard: 4
+            clips: "09_milk"
+          - shard: 5
+            clips: "13_pokeKnockout"
+          - shard: 6
+            clips: "05_frenchSandwich,01_blink,08_listen"
+          - shard: 7
+            clips: "17_strokeHappyLong,04_fart,12_pokeHead"
+          - shard: 8
+            clips: "16_stomach,15_skretchScreen,14_pokeTail"
+          - shard: 9
+            clips: "10_pokeFootLeft,11_pokeFootRight,06_hungry"
+          - shard: 10
+            clips: "23_yawn,18_talk02_DC,19_talk02_IC"
+          - shard: 11
+            clips: "20_talk04_DC,21_talk04_IC"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download Punjabi hero seed assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p /tmp/in /tmp/out /tmp/webp
+          gh release download seed-assets-punjabi -D /tmp/in -R "${{ github.repository }}"
+
+      - name: Install Blender 4.2.3 LTS & Pillow
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xz-utils libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6
+          python3 -m pip install -q pillow
+          curl -fsSL "https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz" -o /tmp/blender.tar.xz
+          mkdir -p /tmp/blender
+          tar -xf /tmp/blender.tar.xz -C /tmp/blender --strip-components=1
+
+      - name: Render shard ${{ matrix.shard }} (${{ matrix.clips }})
+        run: |
+          /tmp/blender/blender -b --python-exit-code 1 --python scripts/render_punjabi_scenes.py -- \
+            --fbx /tmp/in/punjabi_rigged.fbx \
+            --sunglasses /tmp/in/sunglasses.fbx \
+            --mouth-obj /tmp/in/mouth_teeth_tongue.obj \
+            --front-tex /tmp/in/tex_front_dilated.png \
+            --back-tex /tmp/in/tex_back_dilated.png \
+            --eyeball-tex /tmp/in/tex_eyeball_iris.png \
+            --config heroes/punjabi_hero/hero.json \
+            --out /tmp/out \
+            --mode render \
+            --clips "${{ matrix.clips }}" \
+            --samples "${{ github.event.inputs.samples || '10' }}"
+
+      - name: Convert PNG frames to crisp q=88 WebP
+        run: |
+          python3 - << 'PY'
+          import os, glob
+          from PIL import Image
+          for p in sorted(glob.glob('/tmp/out/*/*.png')):
+              rel = os.path.relpath(p, '/tmp/out')
+              dst = os.path.join('/tmp/webp', os.path.splitext(rel)[0] + '.webp')
+              os.makedirs(os.path.dirname(dst), exist_ok=True)
+              Image.open(p).convert('RGBA').save(dst, 'WEBP', quality=88, method=4)
+          print('Converted WebP count:', len(glob.glob('/tmp/webp/*/*.webp')))
+          PY
+
+      - name: Upload shard artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: punjabi-shard-${{ matrix.shard }}
+          path: /tmp/webp/
+          retention-days: 7
+
+  pack-assets:
+    if: github.event.inputs.mode == 'render_all' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[render-all]'))
+    needs: render-shard
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all 12 shards & alley plate
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p /tmp/shards /tmp/final
+          gh release download seed-assets-v0 -p "alley_orig_clean.png" -D /tmp/shards -R "${{ github.repository }}"
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: punjabi-shard-*
+          path: /tmp/shards/extracted
+          merge-multiple: true
+
+      - name: Assemble 1147-frame punjabi_1147_webp_assets.zip & upload to seed-assets-punjabi
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 - << 'PY'
+          import os, shutil, zipfile
+          from PIL import Image
+          src = '/tmp/shards/extracted'
+          out_zip = '/tmp/final/punjabi_1147_webp_assets.zip'
+          Image.open('/tmp/shards/alley_orig_clean.png').convert('RGB').save('/tmp/shards/alley_orig_clean.webp', 'WEBP', quality=90, method=4)
+          count = 0
+          with zipfile.ZipFile(out_zip, 'w', zipfile.ZIP_STORED) as z:
+              z.write('/tmp/shards/alley_orig_clean.webp', 'alley_orig_clean.webp')
+              for root, _, files in sorted(os.walk(src)):
+                  for fn in sorted(files):
+                      if fn.endswith('.webp'):
+                          full = os.path.join(root, fn)
+                          rel = os.path.relpath(full, src)
+                          z.write(full, rel)
+                          count += 1
+          print(f'Packed {count} WebP frames into {out_zip}')
+          assert count == 1147, f'Expected 1147 frames, got {count}'
+          PY
+          gh release upload seed-assets-punjabi /tmp/final/punjabi_1147_webp_assets.zip --clobber -R "${{ github.repository }}"
