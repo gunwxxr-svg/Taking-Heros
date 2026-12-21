@@ -486,11 +486,12 @@ def setup_punjabi_materials(mesh_obj, fwd, pos_x, z_min, H, cx, front_tex_path, 
         t = max(0.0, min(1.0, (ndf + 0.12) / 0.24))
         front_blend.append(3 * t * t - 2 * t * t * t)
 
-        # Eliminate overhanging black beard UV projection bleeding onto the narrow recessed neck cylinder!
-        if neck_yf_max is not None and 0.558 <= h <= 0.625 and lat <= 0.062 and yf_w <= neck_yf_max:
-            nf_d = max(0.0, min(1.0, (neck_yf_max - yf_w) / (0.018 * H)))
-            nf_h = 1.0 - max(0.0, (abs(h - 0.592) - 0.022) / 0.012)
-            neck_fix.append(max(0.0, min(1.0, nf_d * max(0.0, nf_h))))
+        # Eliminate overhanging black beard UV projection bleeding onto the narrow recessed neck cylinder (keeping collar pure navy!)
+        if neck_yf_max is not None and 0.578 <= h <= 0.622 and lat <= 0.048 and yf_w <= neck_yf_max:
+            nf_d = max(0.0, min(1.0, (neck_yf_max - yf_w) / (0.014 * H)))
+            nf_h = max(0.0, min(1.0, (h - 0.578) / 0.010)) * max(0.0, min(1.0, (0.622 - h) / 0.008))
+            nf_l = max(0.0, min(1.0, (0.048 - lat) / 0.008))
+            neck_fix.append(nf_d * nf_h * nf_l)
         else:
             neck_fix.append(0.0)
 
