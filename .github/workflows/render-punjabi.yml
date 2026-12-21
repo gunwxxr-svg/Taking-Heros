@@ -39,14 +39,41 @@ jobs:
           gh release download seed-assets-v0 -p "alley_orig_clean.png" -D /tmp/in -R "${{ github.repository }}"
           ls -lh /tmp/in
 
+      - name: Cache Blender 4.2.3 LTS
+        id: cache-blender
+        uses: actions/cache@v4
+        with:
+          path: /tmp/blender
+          key: blender-4.2.3-linux-x64-v1
+
       - name: Install Blender 4.2.3 LTS & Pillow
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq xz-utils libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6
           python3 -m pip install -q pillow
-          curl -fsSL "https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz" -o /tmp/blender.tar.xz
-          mkdir -p /tmp/blender
-          tar -xf /tmp/blender.tar.xz -C /tmp/blender --strip-components=1
+          if [ ! -x /tmp/blender/blender ]; then
+            URLS=(
+              "https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz"
+              "https://mirrors.ocf.berkeley.edu/blender/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz"
+              "https://mirror.clarkson.edu/blender/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz"
+              "https://ftp.nluug.nl/pub/graphics/blender/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz"
+              "https://ftp.halifax.rwth-aachen.de/blender/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz"
+            )
+            OK=0
+            for U in "${URLS[@]}"; do
+              echo "Downloading Blender from $U ..."
+              if curl -fSL --retry 2 --retry-delay 2 --connect-timeout 15 -A "Mozilla/5.0" "$U" -o /tmp/blender.tar.xz && [ -s /tmp/blender.tar.xz ]; then
+                OK=1
+                break
+              fi
+              rm -f /tmp/blender.tar.xz
+            done
+            test "$OK" -eq 1
+            mkdir -p /tmp/blender
+            tar -xf /tmp/blender.tar.xz -C /tmp/blender --strip-components=1
+            rm -f /tmp/blender.tar.xz
+          fi
+          /tmp/blender/blender --version | head -n 2
 
       - name: Render Punjabi Hero LookDev diagnostic frames
         run: |
@@ -140,14 +167,41 @@ jobs:
           mkdir -p /tmp/in /tmp/out /tmp/webp
           gh release download seed-assets-punjabi -D /tmp/in -R "${{ github.repository }}"
 
+      - name: Cache Blender 4.2.3 LTS
+        id: cache-blender
+        uses: actions/cache@v4
+        with:
+          path: /tmp/blender
+          key: blender-4.2.3-linux-x64-v1
+
       - name: Install Blender 4.2.3 LTS & Pillow
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq xz-utils libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6
           python3 -m pip install -q pillow
-          curl -fsSL "https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz" -o /tmp/blender.tar.xz
-          mkdir -p /tmp/blender
-          tar -xf /tmp/blender.tar.xz -C /tmp/blender --strip-components=1
+          if [ ! -x /tmp/blender/blender ]; then
+            URLS=(
+              "https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz"
+              "https://mirrors.ocf.berkeley.edu/blender/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz"
+              "https://mirror.clarkson.edu/blender/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz"
+              "https://ftp.nluug.nl/pub/graphics/blender/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz"
+              "https://ftp.halifax.rwth-aachen.de/blender/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz"
+            )
+            OK=0
+            for U in "${URLS[@]}"; do
+              echo "Downloading Blender from $U ..."
+              if curl -fSL --retry 2 --retry-delay 2 --connect-timeout 15 -A "Mozilla/5.0" "$U" -o /tmp/blender.tar.xz && [ -s /tmp/blender.tar.xz ]; then
+                OK=1
+                break
+              fi
+              rm -f /tmp/blender.tar.xz
+            done
+            test "$OK" -eq 1
+            mkdir -p /tmp/blender
+            tar -xf /tmp/blender.tar.xz -C /tmp/blender --strip-components=1
+            rm -f /tmp/blender.tar.xz
+          fi
+          /tmp/blender/blender --version | head -n 2
 
       - name: Render shard ${{ matrix.shard }} (${{ matrix.clips }})
         run: |
