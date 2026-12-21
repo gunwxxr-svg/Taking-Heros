@@ -29,6 +29,7 @@ public final class FishTtsClient {
     public static final String VOICE_PUNJABI_FAST = "3a642f544faf408a8e6c7a1c9539e052";
     public static final String VOICE_DILJEET_DHILLON = "f82f7ee6297f4d9fa26ef37d06d10777";
     public static final String VOICE_JAGDEEP_PUNJABI = "a72ab5e6c470403cbe33ed9ca0ff8399";
+    public static final String VOICE_MODI = "c0c67889978a4df9af47b438ef487bf4";
     public static final int SAMPLE_RATE = 16000;
 
     private final String apiKey;

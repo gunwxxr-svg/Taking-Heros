@@ -39,7 +39,7 @@ public final class GeminiStreamClient {
     private static final int MAX_HISTORY_TURNS = 4;
 
     private final String apiKey;
-    private final String systemPersona;
+    private volatile String systemPersona;
     private final Deque<String> recentModelReplies = new ArrayDeque<>();
 
     public GeminiStreamClient(String apiKey, String systemPersona) {
@@ -49,6 +49,11 @@ public final class GeminiStreamClient {
 
     public boolean isConfigured() {
         return !apiKey.isEmpty();
+    }
+
+    public void setSystemPersona(String persona) {
+        this.systemPersona = persona != null ? persona : "";
+        clearHistory();
     }
 
     public synchronized void clearHistory() {

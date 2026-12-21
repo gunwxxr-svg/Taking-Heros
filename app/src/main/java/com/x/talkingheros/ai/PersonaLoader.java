@@ -7,39 +7,66 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
- * Loads the character system persona from assets/persona.md once and caches it.
+ * Loads per-character system personas from assets/personas/{charId}.md (falling back to assets/persona.md).
  */
 public final class PersonaLoader {
 
-    private static final String ASSET_PATH = "persona.md";
-    private static final String FALLBACK_PERSONA =
+    public static final String CHAR_PUNJABI = "punjabi";
+    public static final String CHAR_MODI = "modi";
+
+    private static final String FALLBACK_ASSET_PATH = "persona.md";
+    private static final String FALLBACK_PUNJABI =
             "Tu X INC da banaya hoya stylish funny Punjabi entertainment AI character hain. "
                     + "Har jawab 2 ton 3 chhote Gurmukhi Punjabi sentences vich de. Koi emoji ya markdown na likh.";
+    private static final String FALLBACK_MODI =
+            "Tum X INC ke banaye hue mazedaar Chai Wala (Modi parody) entertainment AI character ho. "
+                    + "Har jawab 2 se 3 chhote Devanagari Hindi sentences mein do. Koi emoji ya markdown mat likho.";
 
-    private static volatile String cached;
+    private static final Map<String, String> CACHE = new HashMap<>();
 
     private PersonaLoader() {}
 
+    public static String normalizeCharacterId(String characterId) {
+        return CHAR_MODI.equalsIgnoreCase(characterId) ? CHAR_MODI : CHAR_PUNJABI;
+    }
+
     public static String load(Context context) {
-        String existing = cached;
-        if (existing != null) return existing;
+        return load(context, CHAR_PUNJABI);
+    }
+
+    public static String load(Context context, String characterId) {
+        String id = normalizeCharacterId(characterId);
         synchronized (PersonaLoader.class) {
-            if (cached != null) return cached;
-            StringBuilder sb = new StringBuilder(2048);
-            try (InputStream is = context.getAssets().open(ASSET_PATH);
-                 BufferedReader br = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
-                String line;
-                while ((line = br.readLine()) != null) {
-                    sb.append(line).append('\n');
-                }
-                String text = sb.toString().trim();
-                cached = text.isEmpty() ? FALLBACK_PERSONA : text;
-            } catch (IOException ignored) {
-                cached = FALLBACK_PERSONA;
+            String existing = CACHE.get(id);
+            if (existing != null) return existing;
+
+            String text = readAssetText(context, "personas/" + id + ".md");
+            if (text.isEmpty() && CHAR_PUNJABI.equals(id)) {
+                text = readAssetText(context, FALLBACK_ASSET_PATH);
             }
-            return cached;
+            if (text.isEmpty()) {
+                text = CHAR_MODI.equals(id) ? FALLBACK_MODI : FALLBACK_PUNJABI;
+            }
+            CACHE.put(id, text);
+            return text;
+        }
+    }
+
+    private static String readAssetText(Context context, String assetPath) {
+        StringBuilder sb = new StringBuilder(2048);
+        try (InputStream is = context.getAssets().open(assetPath);
+             BufferedReader br = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = br.readLine()) != null) {
+                sb.append(line).append('\n');
+            }
+            return sb.toString().trim();
+        } catch (IOException ignored) {
+            return "";
         }
     }
 }

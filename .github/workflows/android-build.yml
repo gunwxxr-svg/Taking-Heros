@@ -47,22 +47,36 @@ jobs:
             echo "has_ks=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Download 1147 rendered Punjabi Hero WebP frames & alley plate (23 clips)
+      - name: Download Punjabi Hero + Modi rendered WebP frames (23 clips x 2 = 2294 frames) & shared alley plate
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           rm -rf app/src/main/assets/frames
-          mkdir -p /tmp/webp_bundle app/src/main/assets/frames
+          mkdir -p /tmp/webp_bundle/punjabi /tmp/webp_bundle/modi app/src/main/assets/frames/punjabi app/src/main/assets/frames/modi
           gh release download seed-assets-punjabi -p "punjabi_1147_webp_assets.zip" -D /tmp/webp_bundle -R "${{ github.repository }}"
-          unzip -qo /tmp/webp_bundle/punjabi_1147_webp_assets.zip -d app/src/main/assets/frames/
-          mv app/src/main/assets/frames/alley_orig_clean.webp app/src/main/assets/alley_orig_clean.webp
-          FRAME_COUNT=$(find app/src/main/assets/frames -name "*.webp" | wc -l)
-          echo "Bundled WebP frames: $FRAME_COUNT"
-          test "$FRAME_COUNT" -eq 1147
+          gh release download seed-assets-v0 -p "chaiwala_1147_webp_assets.zip" -D /tmp/webp_bundle -R "${{ github.repository }}"
+          unzip -qo /tmp/webp_bundle/punjabi_1147_webp_assets.zip -d /tmp/webp_bundle/punjabi/
+          unzip -qo /tmp/webp_bundle/chaiwala_1147_webp_assets.zip -d /tmp/webp_bundle/modi/
+          mv /tmp/webp_bundle/punjabi/alley_orig_clean.webp app/src/main/assets/alley_orig_clean.webp
+          rm -f /tmp/webp_bundle/modi/alley_orig_clean.webp
+          # Copy only the 23 shared animation clip folders (exclude any legacy extra clips)
+          for clip in /tmp/webp_bundle/punjabi/*/; do
+            name=$(basename "$clip")
+            cp -r "$clip" "app/src/main/assets/frames/punjabi/$name"
+            if [ -d "/tmp/webp_bundle/modi/$name" ]; then
+              cp -r "/tmp/webp_bundle/modi/$name" "app/src/main/assets/frames/modi/$name"
+            fi
+          done
+          P_COUNT=$(find app/src/main/assets/frames/punjabi -name "*.webp" | wc -l)
+          M_COUNT=$(find app/src/main/assets/frames/modi -name "*.webp" | wc -l)
+          echo "Bundled Punjabi frames: $P_COUNT | Modi frames: $M_COUNT"
+          test "$P_COUNT" -eq 1147
+          test "$M_COUNT" -eq 1147
           test -f app/src/main/assets/alley_orig_clean.webp
-          test -f app/src/main/assets/persona.md
+          test -f app/src/main/assets/personas/punjabi.md
+          test -f app/src/main/assets/personas/modi.md
 
-      - name: Build Signed Release APK & Play Store AAB (Punjabi Hero AI)
+      - name: Build Signed Release APK & Play Store AAB (Dual Heroes: Punjabi + Modi)
         env:
           TH_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           TH_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
@@ -76,7 +90,7 @@ jobs:
           test -n "$FISH_API_KEY" || (echo "ERROR: FISH_API_KEY secret missing" && exit 1)
           gradle assembleRelease bundleRelease --no-daemon --stacktrace
 
-      - name: Verify 64-bit ABIs, branding, AI assets & APK signature
+      - name: Verify 64-bit ABIs, branding, dual hero assets & APK signature
         run: |
           mkdir -p /tmp/release-out
           APK_PATH=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
@@ -88,9 +102,11 @@ jobs:
           unzip -l "$APK_PATH" | grep "\.so$"
           unzip -l "$APK_PATH" | grep -q "lib/arm64-v8a/libsoundtouch_jni.so"
           unzip -l "$APK_PATH" | grep -q "lib/armeabi-v7a/libsoundtouch_jni.so"
-          echo "WebP frames inside APK: $(unzip -l "$APK_PATH" | grep -c "assets/frames/.*\.webp")"
+          echo "Punjabi WebP frames inside APK: $(unzip -l "$APK_PATH" | grep -c "assets/frames/punjabi/.*\.webp")"
+          echo "Modi WebP frames inside APK: $(unzip -l "$APK_PATH" | grep -c "assets/frames/modi/.*\.webp")"
           unzip -l "$APK_PATH" | grep -q "assets/alley_orig_clean.webp"
-          unzip -l "$APK_PATH" | grep -q "assets/persona.md"
+          unzip -l "$APK_PATH" | grep -q "assets/personas/punjabi.md"
+          unzip -l "$APK_PATH" | grep -q "assets/personas/modi.md"
 
           echo "=== AAPT2 Badging ==="
           "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging "$APK_PATH" | head -n 25
@@ -107,14 +123,14 @@ jobs:
             "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK_PATH"
           fi
 
-          cp "$APK_PATH" /tmp/release-out/TalkingHeros-Punjabi-v1.0.0-release.apk
-          cp "$AAB_PATH" /tmp/release-out/TalkingHeros-Punjabi-v1.0.0-playstore.aab
+          cp "$APK_PATH" /tmp/release-out/TalkingHeros-Punjabi-v1.1.0-release.apk
+          cp "$AAB_PATH" /tmp/release-out/TalkingHeros-Punjabi-v1.1.0-playstore.aab
           ls -lh /tmp/release-out/
 
       - name: Upload Release APK & AAB Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: talking-heros-punjabi-release-v1.0.0
+          name: talking-heros-punjabi-release-v1.1.0
           path: /tmp/release-out/
           retention-days: 30
 
@@ -122,19 +138,19 @@ jobs:
         if: steps.keystore.outputs.has_ks == 'true'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: "punjabi-v1.0.0-b${{ github.run_number }}"
-          name: "Talking Heros Punjabi v1.0.0 (Build #${{ github.run_number }})"
+          tag_name: "punjabi-v1.1.0-b${{ github.run_number }}"
+          name: "Talking Heros Punjabi v1.1.0 Duo (Build #${{ github.run_number }})"
           body: |
-            - Branch: `punjabi-hero` (side-by-side install alongside classic `Talking Heros` and `Talking Heros AI`)
-            - Package: `com.x.talkingheros.punjabi`
+            - Package: `com.x.talkingheros.punjabi` (`versionCode 2`, `versionName 1.1.0-duo` — installs cleanly over v1.0.0)
             - Company: `X INC`
-            - Version: `1.0.0-punjabi` (`versionCode 1`)
-            - Character: HD 82k-vert rigged Punjabi Hero in natural relaxed stance with dark glossy fitted sunglasses, Pixar brown iris eyeballs, smooth dark burgundy oral cavity + sculpted teeth/gums/tongue, 23 detailed clips / 1,147 frames (watermelon seed-spit, burger finger-chomp, bouncy chilli panic run!)
-            - Controls: Round Mic Mode cycle button above Gas Mask (`AI Mode → Mic Off → Copy Mode`)
-            - AI Brain: Gemini 3.1 Flash Lite SSE (`assets/persona.md` Gurmukhi Punjabi) + Fish Audio `s2.1-pro-free` Diljeet Dhillon voice (`f82f7ee6297f4d9fa26ef37d06d10777`)
+            - New App Icon: **Comic Sticker Pop (#6)** adaptive icon + Play Store 512px
+            - Dual Heroes in One App (**2,294 WebP frames**): Switch anytime inside **Info / Settings** between:
+              - **Punjabi Hero** (82k-vert HD, relaxed pose, dark glossy sunglasses, burger hand-chomp, watermelon seed-spit, `Diljeet Dhillon` voice, `personas/punjabi.md`)
+              - **Modi (Chai Wala)** (23 clips, Modi parody voice, `personas/modi.md`)
+            - Controls: Round Mic Mode cycle button above Fart (`AI Mode → Mic Off → Copy Mode`)
           files: |
-            /tmp/release-out/TalkingHeros-Punjabi-v1.0.0-release.apk
-            /tmp/release-out/TalkingHeros-Punjabi-v1.0.0-playstore.aab
+            /tmp/release-out/TalkingHeros-Punjabi-v1.1.0-release.apk
+            /tmp/release-out/TalkingHeros-Punjabi-v1.1.0-playstore.aab
 
       - name: Clean temporary keystore file
         if: always()

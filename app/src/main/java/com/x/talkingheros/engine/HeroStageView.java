@@ -69,6 +69,7 @@ public final class HeroStageView extends View {
     private volatile boolean released = false;
 
     private volatile HeroAction currentAction = HeroAction.IDLE;
+    private volatile String activeCharacter = "punjabi";
     private volatile String activeClipDir = "01_blink";
     private volatile int activeClipCount = 3;
     private volatile long actionStartMs = 0L;
@@ -119,31 +120,73 @@ public final class HeroStageView extends View {
     }
 
     public void initStage(ReadyListener readyListener, TouchCallback touchCallback) {
+        initStage(activeCharacter, readyListener, touchCallback);
+    }
+
+    public void initStage(String characterId, ReadyListener readyListener, TouchCallback touchCallback) {
+        this.activeCharacter = normalizeCharacter(characterId);
         this.readyListener = readyListener;
         this.touchCallback = touchCallback;
-        decodeHandler.post(this::preloadBaseAssets);
+        decodeHandler.post(() -> preloadBaseAssets(this.activeCharacter, true));
         removeCallbacks(tickRunnable);
         post(tickRunnable);
     }
 
-    private void preloadBaseAssets() {
+    public void setCharacter(String characterId) {
+        String norm = normalizeCharacter(characterId);
+        if (norm.equals(this.activeCharacter)) return;
+        this.activeCharacter = norm;
+        synchronized (frameLock) {
+            clipSessionGen++;
+            currentAction = HeroAction.IDLE;
+            activeClipDir = "01_blink";
+            activeClipCount = 3;
+            recycleActiveClipFramesLocked();
+        }
+        if (decodeHandler != null && !released) {
+            decodeHandler.post(() -> preloadBaseAssets(norm, false));
+        }
+    }
+
+    public String getActiveCharacter() {
+        return activeCharacter;
+    }
+
+    private static String normalizeCharacter(String id) {
+        return "modi".equalsIgnoreCase(id) ? "modi" : "punjabi";
+    }
+
+    private void preloadBaseAssets(String charId, boolean notifyReady) {
         if (released) return;
         AssetManager am = getContext().getAssets();
-        alleyBitmap = decodeAsset(am, "alley_orig_clean.webp", false);
-        blinkFrames[0] = decodeAsset(am, "frames/01_blink/0001.webp", false);
-        blinkFrames[1] = decodeAsset(am, "frames/01_blink/0002.webp", false);
-        blinkFrames[2] = decodeAsset(am, "frames/01_blink/0003.webp", false);
-        idleBitmap = blinkFrames[0];
-        listenBitmap = decodeAsset(am, "frames/08_listen/0001.webp", false);
-        for (int i = 0; i < 17 && !released; i++) {
-            String p = String.format(Locale.US, "frames/18_talk02_DC/%04d.webp", i + 1);
-            talkLoopFrames[i] = decodeAsset(am, p, false);
+        if (alleyBitmap == null || alleyBitmap.isRecycled()) {
+            alleyBitmap = decodeAsset(am, "alley_orig_clean.webp", false);
         }
-        if (readyListener != null && !released) {
+        String prefix = "frames/" + charId + "/";
+        Bitmap b0 = decodeAsset(am, prefix + "01_blink/0001.webp", false);
+        Bitmap b1 = decodeAsset(am, prefix + "01_blink/0002.webp", false);
+        Bitmap b2 = decodeAsset(am, prefix + "01_blink/0003.webp", false);
+        Bitmap lb = decodeAsset(am, prefix + "08_listen/0001.webp", false);
+        Bitmap[] talk = new Bitmap[17];
+        for (int i = 0; i < 17 && !released; i++) {
+            String p = String.format(Locale.US, "%s18_talk02_DC/%04d.webp", prefix, i + 1);
+            talk[i] = decodeAsset(am, p, false);
+        }
+        synchronized (frameLock) {
+            if (released || !charId.equals(activeCharacter)) return;
+            blinkFrames[0] = b0;
+            blinkFrames[1] = b1;
+            blinkFrames[2] = b2;
+            idleBitmap = b0;
+            listenBitmap = lb;
+            System.arraycopy(talk, 0, talkLoopFrames, 0, 17);
+        }
+        if (notifyReady && readyListener != null && !released) {
             post(() -> {
                 if (readyListener != null) readyListener.onStageReady();
             });
         }
+        postInvalidate();
     }
 
     public long getRecommendedDurationMs(HeroAction action) {
@@ -262,19 +305,20 @@ public final class HeroStageView extends View {
     private void scheduleClipPrefetch(final String dir, final int totalCount,
                                       final int fromFrame, final int toFrame, final int gen) {
         if (released || decodeHandler == null) return;
+        final String charId = activeCharacter;
         decodeHandler.post(() -> {
             if (released) return;
             AssetManager am = getContext().getAssets();
             for (int f = fromFrame; f <= toFrame && f <= totalCount; f++) {
                 synchronized (frameLock) {
-                    if (gen != clipSessionGen || released) return;
+                    if (gen != clipSessionGen || released || !charId.equals(activeCharacter)) return;
                     if (activeClipFrames.get(f) != null) continue;
                 }
-                String path = String.format(Locale.US, "frames/%s/%04d.webp", dir, f);
+                String path = String.format(Locale.US, "frames/%s/%s/%04d.webp", charId, dir, f);
                 Bitmap bmp = decodeAsset(am, path, true);
                 if (bmp == null) continue;
                 synchronized (frameLock) {
-                    if (gen != clipSessionGen || released) {
+                    if (gen != clipSessionGen || released || !charId.equals(activeCharacter)) {
                         offerPoolLocked(bmp);
                         return;
                     }

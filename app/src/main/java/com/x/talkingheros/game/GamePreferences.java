@@ -107,6 +107,7 @@ public final class GamePreferences {
     }
 
     private static final String KEY_MIC_MODE = "mic_mode_state";
+    private static final String KEY_CHARACTER_ID = "active_character_id";
 
     public boolean isAiModeEnabled() {
         return getMicMode() == com.x.talkingheros.ai.AiVoiceEngine.MODE_AI;
@@ -126,8 +127,24 @@ public final class GamePreferences {
         prefs.edit().putInt(KEY_MIC_MODE, mode).apply();
     }
 
+    public String getCharacterId() {
+        String raw = prefs.getString(KEY_CHARACTER_ID, com.x.talkingheros.ai.PersonaLoader.CHAR_PUNJABI);
+        return com.x.talkingheros.ai.PersonaLoader.normalizeCharacterId(raw);
+    }
+
+    public void setCharacterId(String characterId) {
+        prefs.edit().putString(KEY_CHARACTER_ID, com.x.talkingheros.ai.PersonaLoader.normalizeCharacterId(characterId)).apply();
+    }
+
+    public String getVoiceIdForCharacter(String characterId) {
+        if (com.x.talkingheros.ai.PersonaLoader.CHAR_MODI.equals(com.x.talkingheros.ai.PersonaLoader.normalizeCharacterId(characterId))) {
+            return com.x.talkingheros.ai.FishTtsClient.VOICE_MODI;
+        }
+        return com.x.talkingheros.ai.FishTtsClient.VOICE_DILJEET_DHILLON;
+    }
+
     public String getAiVoiceId() {
-        return prefs.getString(KEY_AI_VOICE_ID, com.x.talkingheros.ai.FishTtsClient.VOICE_DILJEET_DHILLON);
+        return getVoiceIdForCharacter(getCharacterId());
     }
 
     public void setAiVoiceId(String voiceId) {

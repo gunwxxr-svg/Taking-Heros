@@ -82,7 +82,8 @@ public final class AiVoiceEngine {
     private volatile boolean processingActive = false;
     private volatile boolean playbackActive = false;
     private volatile int micMode = MODE_AI;
-    private volatile String fishVoiceId = FishTtsClient.VOICE_PUNJABI_FAST;
+    private volatile String activeCharacter = PersonaLoader.CHAR_PUNJABI;
+    private volatile String fishVoiceId = FishTtsClient.VOICE_DILJEET_DHILLON;
     private volatile String fishModel = FishTtsClient.MODEL_FREE;
 
     private volatile AtomicBoolean activeTurnCancel = new AtomicBoolean(false);
@@ -126,6 +127,7 @@ public final class AiVoiceEngine {
             Context context,
             String geminiApiKey,
             String fishApiKey,
+            String characterId,
             String fishVoiceId,
             String fishModel,
             Listener listener
@@ -133,19 +135,37 @@ public final class AiVoiceEngine {
         this.appContext = context.getApplicationContext();
         this.listener = listener;
         this.fishApiKey = fishApiKey != null ? fishApiKey.trim() : "";
+        this.activeCharacter = PersonaLoader.normalizeCharacterId(characterId);
         if (fishVoiceId != null && !fishVoiceId.trim().isEmpty()) {
             this.fishVoiceId = fishVoiceId.trim();
         }
         if (fishModel != null && !fishModel.trim().isEmpty()) {
             this.fishModel = fishModel.trim();
         }
-        String persona = PersonaLoader.load(appContext);
+        String persona = PersonaLoader.load(appContext, this.activeCharacter);
         this.geminiClient = new GeminiStreamClient(geminiApiKey, persona);
 
         this.soundTouch = new SoundTouchNative(SAMPLE_RATE, 1);
         this.soundTouch.setPitchSemiTones(6.0f);
         this.soundTouch.setRateChange(15.0f);
         this.soundTouch.setTempoChange(0.0f);
+    }
+
+    public void setCharacterProfile(String characterId, String voiceId) {
+        String norm = PersonaLoader.normalizeCharacterId(characterId);
+        boolean changed = !norm.equals(this.activeCharacter);
+        this.activeCharacter = norm;
+        if (voiceId != null && !voiceId.trim().isEmpty()) {
+            this.fishVoiceId = voiceId.trim();
+        }
+        if (changed) {
+            cancelCurrentTurn();
+            geminiClient.setSystemPersona(PersonaLoader.load(appContext, norm));
+            TextToSpeech tts = fallbackTts;
+            if (tts != null && fallbackTtsReady) {
+                mainHandler.post(() -> applyFallbackLocale(tts, norm));
+            }
+        }
     }
 
     public boolean isAiConfigured() {
@@ -619,13 +639,7 @@ public final class AiVoiceEngine {
             }
             fallbackTts = new TextToSpeech(appContext, status -> {
                 if (status == TextToSpeech.SUCCESS && fallbackTts != null) {
-                    int res = fallbackTts.setLanguage(new Locale("pa", "IN"));
-                    if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
-                        res = fallbackTts.setLanguage(new Locale("hi", "IN"));
-                    }
-                    if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
-                        fallbackTts.setLanguage(Locale.ENGLISH);
-                    }
+                    applyFallbackLocale(fallbackTts, activeCharacter);
                     fallbackTts.setPitch(0.86f);
                     fallbackTts.setSpeechRate(0.95f);
                     fallbackTtsReady = true;
@@ -639,6 +653,22 @@ public final class AiVoiceEngine {
             Thread.currentThread().interrupt();
         }
         return fallbackTtsReady && fallbackTts != null;
+    }
+
+    private void applyFallbackLocale(TextToSpeech tts, String charId) {
+        if (tts == null) return;
+        int res;
+        if (PersonaLoader.CHAR_MODI.equals(charId)) {
+            res = tts.setLanguage(new Locale("hi", "IN"));
+        } else {
+            res = tts.setLanguage(new Locale("pa", "IN"));
+            if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
+                res = tts.setLanguage(new Locale("hi", "IN"));
+            }
+        }
+        if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
+            tts.setLanguage(Locale.ENGLISH);
+        }
     }
 
     private void runEchoTurn(short[] pcm) {

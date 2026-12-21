@@ -8,6 +8,7 @@ import android.webkit.WebView;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
@@ -17,6 +18,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.x.talkingheros.R;
+import com.x.talkingheros.ai.PersonaLoader;
 import com.x.talkingheros.game.GamePreferences;
 
 /**
@@ -55,7 +57,7 @@ public final class InfoActivity extends AppCompatActivity {
         wvHowToPlay.loadUrl("file:///android_asset/info/about.html");
 
         TextView tvMeta = findViewById(R.id.tvInfoAppMeta);
-        tvMeta.setText(getString(R.string.company_name) + "  •  v1.0.0-punjabi");
+        tvMeta.setText(getString(R.string.company_name) + "  •  v1.1.0 (2 Heroes)");
 
         findViewById(R.id.btnInfoClose).setOnClickListener(v -> finish());
         findViewById(R.id.btnWebBack).setOnClickListener(v -> showMainMenu());
@@ -94,6 +96,24 @@ public final class InfoActivity extends AppCompatActivity {
     }
 
     private void setupSettingsControls() {
+        RadioGroup rgChar = findViewById(R.id.rgCharacter);
+        RadioButton rbPunjabi = findViewById(R.id.rbCharPunjabi);
+        RadioButton rbModi = findViewById(R.id.rbCharModi);
+        if (PersonaLoader.CHAR_MODI.equals(prefs.getCharacterId())) {
+            rbModi.setChecked(true);
+        } else {
+            rbPunjabi.setChecked(true);
+        }
+        rgChar.setOnCheckedChangeListener((group, checkedId) -> {
+            if (checkedId == R.id.rbCharModi) {
+                prefs.setCharacterId(PersonaLoader.CHAR_MODI);
+                Toast.makeText(this, R.string.character_switched_modi, Toast.LENGTH_SHORT).show();
+            } else {
+                prefs.setCharacterId(PersonaLoader.CHAR_PUNJABI);
+                Toast.makeText(this, R.string.character_switched_punjabi, Toast.LENGTH_SHORT).show();
+            }
+        });
+
         SwitchCompat swAiMode = findViewById(R.id.swAiMode);
         SwitchCompat swSfx = findViewById(R.id.swSfx);
         SwitchCompat swRewardHand = findViewById(R.id.swRewardHand);

@@ -60,7 +60,12 @@
     <string name="info_share_btn">SHARE GAME</string>
     <string name="info_privacy_title">Privacy &amp; Notice</string>
     <string name="info_privacy">Talking Heros Punjabi by X INC is an entertainment AI character with 3 mic modes (AI Mode, Mic Off, Copy Mode). Voices are AI-generated strictly for fun.\n\nIn AI Mode, your spoken audio is sent over HTTPS to Google Gemini and Fish Audio solely to generate the live reply. Switch to Copy Mode anytime for 100% local on-device processing, or Mic Off to mute.\n\nIncludes SoundTouch Audio Processing Library licensed under GNU LGPL v2.1.</string>
-    <string name="ai_mode_setting_label">AI Reply Mode (Punjabi)</string>
+    <string name="ai_mode_setting_label">AI Reply Mode</string>
+    <string name="character_select_label">Active Character</string>
+    <string name="character_punjabi">Punjabi Hero</string>
+    <string name="character_modi">Modi (Chai Wala)</string>
+    <string name="character_switched_punjabi">Switched to Punjabi Hero!</string>
+    <string name="character_switched_modi">Switched to Modi (Chai Wala)!</string>
     <string name="ai_voice_label">Punjabi AI Voice</string>
     <string name="ai_voice_pa_fast">Punjabi (Fast)</string>
     <string name="ai_voice_diljeet">Diljeet Dhillon</string>

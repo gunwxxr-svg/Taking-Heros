@@ -192,6 +192,7 @@ public final class MainActivity extends AppCompatActivity {
                 this,
                 BuildConfig.GEMINI_API_KEY,
                 BuildConfig.FISH_API_KEY,
+                prefs.getCharacterId(),
                 prefs.getAiVoiceId(),
                 prefs.getAiTtsModel(),
                 new AiVoiceEngine.Listener() {
@@ -297,6 +298,7 @@ public final class MainActivity extends AppCompatActivity {
         });
 
         stageView.initStage(
+                prefs.getCharacterId(),
                 () -> {
                     long elapsed = android.os.SystemClock.uptimeMillis() - splashStartMs;
                     long waitMs = Math.max(0L, SPLASH_MIN_WAIT_MS - elapsed);
@@ -426,13 +428,17 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private void applyUserSettings() {
+        String activeChar = prefs.getCharacterId();
         if (sfxPlayer != null) {
             sfxPlayer.setSfxEnabled(prefs.isSfxEnabled());
+        }
+        if (stageView != null) {
+            stageView.setCharacter(activeChar);
         }
         if (voiceEngine != null) {
             voiceEngine.setPitchProfile(prefs.getVoicePitchSemitones(), prefs.getVoiceRateChange());
             voiceEngine.setMicMode(prefs.getMicMode());
-            voiceEngine.setFishVoiceId(prefs.getAiVoiceId());
+            voiceEngine.setCharacterProfile(activeChar, prefs.getVoiceIdForCharacter(activeChar));
             voiceEngine.setFishModel(prefs.getAiTtsModel());
         }
         updateMicModeButton();
