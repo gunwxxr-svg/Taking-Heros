@@ -283,13 +283,13 @@ def sculpt_chibi_mouth_and_sockets(mesh_obj, fwd, pos_x, lm):
                     f.smooth = True
                     cavity_faces.append(f)
 
-    # Also mark any recessed interior lip faces cleanly dark burgundy so zero beige skin strips flash inside open mouth
+    # Also mark all recessed interior lip faces cleanly dark burgundy so zero beige skin strips flash inside open mouth
     for f in bm.faces:
         if f.material_index == 0:
             fc = mw @ f.calc_center_median()
-            if (abs(fc.dot(pos_x) - cx) <= (mouth_w + 0.004) * H
-                    and abs(fc.z - z_lip) <= 0.008 * H
-                    and (lip_surf_yf - 0.072 * H) <= fc.dot(fwd) <= (lip_surf_yf - 0.006 * H)):
+            if (abs(fc.dot(pos_x) - cx) <= (mouth_w + 0.008) * H
+                    and abs(fc.z - z_lip) <= 0.015 * H
+                    and (lip_surf_yf - 0.080 * H) <= fc.dot(fwd) <= (lip_surf_yf - 0.002 * H)):
                 f.material_index = 1
                 f.smooth = True
 
@@ -444,7 +444,7 @@ def clean_weights_punjabi(mesh_obj, arm, fwd, pos_x, z_min, H, cx):
     print(f"Symmetric Punjabi hero weights applied ({len(verts_w)} verts).")
 
 
-def setup_punjabi_materials(mesh_obj, fwd, pos_x, z_min, H, cx, front_tex_path, back_tex_path):
+def setup_punjabi_materials(mesh_obj, fwd, pos_x, z_min, H, cx, front_tex_path, back_tex_path, lip_surf_yf=None):
     """Dual UV_Front + UV_Back 1024px textures with micro-skin grain bump, crisp zone roughness & SSS."""
     mesh = mesh_obj.data
     mw = mesh_obj.matrix_world
@@ -473,17 +473,26 @@ def setup_punjabi_materials(mesh_obj, fwd, pos_x, z_min, H, cx, front_tex_path, 
         attr = mesh.attributes.new(name=name, type='FLOAT', domain='POINT')
         attr.data.foreach_set('value', vals)
 
-    front_blend, part_rough, part_sss, head_mask, skin_mask = [], [], [], [], []
+    front_blend, part_rough, part_sss, head_mask, skin_mask, neck_fix = [], [], [], [], [], []
+    neck_yf_max = (lip_surf_yf - 0.068 * H) if lip_surf_yf is not None else None
     for v in mesh.vertices:
         wp = mw @ v.co
         wn = (m3 @ v.normal).normalized()
         ndf = wn.dot(fwd)
         h = (wp.z - z_min) / H
         lat = abs(wp.dot(pos_x) - cx) / H
-        yf = wp.dot(fwd) / H
+        yf_w = wp.dot(fwd)
 
         t = max(0.0, min(1.0, (ndf + 0.12) / 0.24))
         front_blend.append(3 * t * t - 2 * t * t * t)
+
+        # Eliminate overhanging black beard UV projection bleeding onto the narrow recessed neck cylinder!
+        if neck_yf_max is not None and 0.558 <= h <= 0.625 and lat <= 0.062 and yf_w <= neck_yf_max:
+            nf_d = max(0.0, min(1.0, (neck_yf_max - yf_w) / (0.018 * H)))
+            nf_h = 1.0 - max(0.0, (abs(h - 0.592) - 0.022) / 0.012)
+            neck_fix.append(max(0.0, min(1.0, nf_d * max(0.0, nf_h))))
+        else:
+            neck_fix.append(0.0)
 
         # Crisp PBR zone roughness: glossy shoes, matte beard/hair/cotton tee/denim, satin warm skin
         if h >= 0.855:  # Hair crown
@@ -510,6 +519,7 @@ def setup_punjabi_materials(mesh_obj, fwd, pos_x, z_min, H, cx, front_tex_path, 
     make_float_attr('PartSSS', part_sss)
     make_float_attr('HeadMask', head_mask)
     make_float_attr('SkinMask', skin_mask)
+    make_float_attr('NeckSkinFix', neck_fix)
 
     mat = bpy.data.materials.new('PunjabiHeroAI')
     mat.use_nodes = True
@@ -534,6 +544,12 @@ def setup_punjabi_materials(mesh_obj, fwd, pos_x, z_min, H, cx, front_tex_path, 
     nt.links.new(tex_b.outputs['Color'], mix_fb.inputs[6])
     nt.links.new(tex_f.outputs['Color'], mix_fb.inputs[7])
 
+    a_nf = nt.nodes.new('ShaderNodeAttribute'); a_nf.attribute_name = 'NeckSkinFix'
+    mix_neck = nt.nodes.new('ShaderNodeMix'); mix_neck.data_type = 'RGBA'
+    mix_neck.inputs[7].default_value = (0.76, 0.52, 0.40, 1.0)
+    nt.links.new(a_nf.outputs['Fac'], mix_neck.inputs['Factor'])
+    nt.links.new(mix_fb.outputs[2], mix_neck.inputs[6])
+
     chili_val = nt.nodes.new('ShaderNodeValue'); chili_val.name = 'ChiliBlush'; chili_val.outputs[0].default_value = 0.0
     a_hm = nt.nodes.new('ShaderNodeAttribute'); a_hm.attribute_name = 'HeadMask'
     mul_hm = nt.nodes.new('ShaderNodeMath'); mul_hm.operation = 'MULTIPLY'
@@ -543,7 +559,7 @@ def setup_punjabi_materials(mesh_obj, fwd, pos_x, z_min, H, cx, front_tex_path, 
     mix_red = nt.nodes.new('ShaderNodeMix'); mix_red.data_type = 'RGBA'
     mix_red.inputs[7].default_value = (0.92, 0.10, 0.06, 1.0)
     nt.links.new(mul_hm.outputs['Value'], mix_red.inputs['Factor'])
-    nt.links.new(mix_fb.outputs[2], mix_red.inputs[6])
+    nt.links.new(mix_neck.outputs[2], mix_red.inputs[6])
     nt.links.new(mix_red.outputs[2], bsdf.inputs['Base Color'])
 
     a_rg = nt.nodes.new('ShaderNodeAttribute'); a_rg.attribute_name = 'PartRough'
@@ -613,18 +629,18 @@ def add_chibi_shape_keys(mesh_obj, fwd, pos_x, lm, lip_side):
         yf = wp.dot(fwd)
         is_upper_lip, _, _ = lip_side[i]
 
-        # 1. JawOpen: smooth rounded Pixar oval opening right below mustache (zero sawtooth lip edges!)
-        if (lip_h - 0.072) <= h <= (lip_h + 0.014) and lat <= (mouth_w + 0.022) and yf >= (lip_surf_yf - 0.072 * H):
+        # 1. JawOpen: smooth rounded Pixar oval opening ending cleanly at split corners (ZERO spiky side triangles!)
+        if (lip_h - 0.068) <= h <= (lip_h + 0.013) and lat <= (mouth_w * 0.98) and yf >= (lip_surf_yf - 0.070 * H):
+            lat_n = min(1.0, lat / max(mouth_w * 0.98, 1e-4))
+            arch_oval = (1.0 - lat_n * lat_n) ** 0.85
             if is_upper_lip and wp.z <= z_lip + 0.011 * H:
-                arch_u = math.cos(min(1.0, lat / (mouth_w + 0.004)) * math.pi * 0.5) ** 1.25
-                wt = max(0.0, 1.0 - max(0.0, wp.z - z_lip) / (0.011 * H)) * arch_u
-                sk_jaw.data[i].co = inv_mw @ (wp + Vector((0, 0, 0.006 * H * wt)) - fwd * (0.002 * H * wt))
+                wt = max(0.0, 1.0 - max(0.0, wp.z - z_lip) / (0.011 * H)) * arch_oval
+                sk_jaw.data[i].co = inv_mw @ (wp + Vector((0, 0, 0.007 * H * wt)) - fwd * (0.002 * H * wt))
             elif not is_upper_lip:
-                arch_l = math.cos(min(1.0, lat / (mouth_w + 0.018)) * math.pi * 0.5) ** 1.25
-                bot_fade = math.sin(min(1.0, max(0.0, (h - (lip_h - 0.072)) / 0.072)) * math.pi * 0.5) ** 0.9
+                bot_fade = math.sin(min(1.0, max(0.0, (h - (lip_h - 0.068)) / 0.068)) * math.pi * 0.5) ** 0.88
                 top_prox = max(0.0, 1.0 - max(0.0, z_lip - wp.z) / (0.018 * H))
-                drop = 0.048 * H * bot_fade * arch_l
-                recess = 0.008 * H * top_prox * arch_l
+                drop = 0.048 * H * bot_fade * arch_oval
+                recess = 0.009 * H * top_prox * arch_oval
                 sk_jaw.data[i].co = inv_mw @ (wp + Vector((0, 0, -drop)) - fwd * recess)
 
         # 2. CheeksPuff
@@ -888,21 +904,21 @@ def build_punjabi_organs_and_glasses(arm, fwd, pos_x, lm, eyeball_tex_path, sung
         up_res = build_fb('UpperTeeth3D', True)
         lo_res = build_fb('LowerTeeth3D', False)
 
-    # Articulated smooth pink licking tongue seated FLUSH on lower dental bed (zero floating gap!)
+    # Articulated smooth pink licking tongue seated FLUSH & dead-center on lower dental bed
     bpy.ops.mesh.primitive_uv_sphere_add(segments=26, ring_count=16, radius=1.0)
     tongue = bpy.context.active_object; tongue.name = 'Tongue3D'
-    tongue.scale = (0.021 * H, 0.032 * H, 0.0095 * H)
+    tongue.scale = (0.0185 * H, 0.030 * H, 0.0082 * H)
     tongue.location = pos_x * cx + fwd * (lip_surf_yf - 0.044 * H) + Vector((0, 0, z_lip - 0.016 * H))
     for p in tongue.data.polygons: p.use_smooth = True
     tongue.data.materials.append(m_tongue)
     tg_inv_p = base.parent_to_head_bone(tongue, arm)
 
     # Smooth velvet dark burgundy oral cavity back wall hiding all stretched inner mesh edges cleanly!
-    m_throat = make_mat('ThroatVelvet', (0.045, 0.005, 0.010), r=0.90, spec=0.02)
+    m_throat = make_mat('ThroatVelvet', (0.040, 0.004, 0.008), r=0.92, spec=0.02)
     bpy.ops.mesh.primitive_uv_sphere_add(segments=28, ring_count=16, radius=1.0)
     throat = bpy.context.active_object; throat.name = 'OralBackdrop3D'
-    throat.scale = (0.044 * H, 0.024 * H, 0.036 * H)
-    throat.location = pos_x * cx + fwd * (lip_surf_yf - 0.064 * H) + Vector((0, 0, z_lip - 0.018 * H))
+    throat.scale = (0.048 * H, 0.024 * H, 0.038 * H)
+    throat.location = pos_x * cx + fwd * (lip_surf_yf - 0.068 * H) + Vector((0, 0, z_lip - 0.018 * H))
     for p in throat.data.polygons: p.use_smooth = True
     throat.data.materials.append(m_throat)
     base.parent_to_head_bone(throat, arm)
@@ -1014,12 +1030,12 @@ def _load_and_fit_sunglasses(fbx_path, arm, fwd, pos_x, lm):
 
     m_lens = bpy.data.materials.new('GlassesLensTint'); m_lens.use_nodes = True
     bl = m_lens.node_tree.nodes.get('Principled BSDF')
-    bl.inputs['Base Color'].default_value = (0.018, 0.020, 0.024, 1.0)
-    bl.inputs['Roughness'].default_value = 0.08
-    if 'Coat Weight' in bl.inputs: bl.inputs['Coat Weight'].default_value = 0.90
-    if 'Coat Roughness' in bl.inputs: bl.inputs['Coat Roughness'].default_value = 0.05
-    if 'Specular IOR Level' in bl.inputs: bl.inputs['Specular IOR Level'].default_value = 0.62
-    if 'Alpha' in bl.inputs: bl.inputs['Alpha'].default_value = 0.92
+    bl.inputs['Base Color'].default_value = (0.008, 0.009, 0.012, 1.0)
+    bl.inputs['Roughness'].default_value = 0.04
+    if 'Coat Weight' in bl.inputs: bl.inputs['Coat Weight'].default_value = 1.0
+    if 'Coat Roughness' in bl.inputs: bl.inputs['Coat Roughness'].default_value = 0.03
+    if 'Specular IOR Level' in bl.inputs: bl.inputs['Specular IOR Level'].default_value = 0.68
+    if 'Alpha' in bl.inputs: bl.inputs['Alpha'].default_value = 0.96
 
     # Classify lens faces inside left/right openings near front rim
     half_h = 0.5 * h_span * sc
@@ -1077,7 +1093,7 @@ class PunjabiAnimator(base.RigAnimator):
         super().key_neutral(frame)
         # Drop both arms from wide 30-deg A-pose naturally down alongside thighs with slight breathing clearance
         for side in ('L', 'R'):
-            self.anim_arm(side, frame, up_tilt=0.0, fwd_tilt=0.05, out_tilt=-0.43, elbow_flex=0.16, hand_in=0.10)
+            self.anim_arm(side, frame, up_tilt=0.0, fwd_tilt=0.04, out_tilt=-0.46, elbow_flex=0.12, hand_in=0.16)
 
     def key_face(self, frame, jaw=0.0, blink=0.0, puff=0.0, belly=0.0, look_x=0.0, look_y=0.0, tongue_out=0.0, tongue_up=0.0, tongue_x=0.0):
         super().key_face(frame, jaw=jaw, blink=blink, puff=puff, belly=belly,
@@ -1093,20 +1109,20 @@ class PunjabiAnimator(base.RigAnimator):
         if th is not None:
             th.hide_render = hide_mouth
             th.keyframe_insert('hide_render', frame=frame)
-        # Seat teeth & tongue seamlessly inside oval cavity
+        # Seat gleaming teeth & tongue symmetrically inside smooth oval cavity
         up_t, up_loc0, up_inv_p = self.organs['up_teeth']
-        up_delta_w = Vector((0, 0, -0.004 * self.H * jaw)) + self.fwd * (0.011 * self.H * jaw)
+        up_delta_w = Vector((0, 0, -0.010 * self.H * jaw)) + self.fwd * (0.018 * self.H * jaw)
         up_t.location = up_loc0 + (up_inv_p @ up_delta_w)
         up_t.keyframe_insert('location', frame=frame)
         lo_t, lo_loc0, lo_inv_p = self.organs['lo_teeth']
-        lo_delta_w = Vector((0, 0, -0.028 * self.H * jaw)) + self.fwd * (0.010 * self.H * jaw)
+        lo_delta_w = Vector((0, 0, -0.025 * self.H * jaw)) + self.fwd * (0.014 * self.H * jaw)
         lo_t.location = lo_loc0 + (lo_inv_p @ lo_delta_w)
         lo_t.keyframe_insert('location', frame=frame)
         tg, tg_loc0, tg_sc0, tg_inv_p = self.organs['tongue']
         tg_delta_w = (
-            Vector((0, 0, (-0.017 * jaw + 0.009 * tongue_up) * self.H))
-            + self.fwd * ((0.009 * jaw + 0.032 * tongue_out) * self.H)
-            + self.cam_right * (0.009 * tongue_x * self.H)
+            Vector((0, 0, (-0.016 * jaw + 0.008 * tongue_up) * self.H))
+            + self.fwd * ((0.012 * jaw + 0.032 * tongue_out) * self.H)
+            + self.cam_right * (0.008 * tongue_x * self.H)
         )
         tg.location = tg_loc0 + (tg_inv_p @ tg_delta_w)
         tg.keyframe_insert('location', frame=frame)
@@ -1174,10 +1190,10 @@ class PunjabiAnimator(base.RigAnimator):
         ):
             self.key_neutral(f)
             self.key_bone('spine', f, base.axis_rot(self.pos_x, -0.12) @ base.axis_rot(self.fwd, roll * 0.5))
-            self.key_bone('head', f, base.axis_rot(up, yaw) @ base.axis_rot(self.fwd, roll) @ base.axis_rot(self.pos_x, -0.18))
+            self.key_bone('head', f, base.axis_rot(up, yaw) @ base.axis_rot(self.fwd, roll) @ base.axis_rot(self.pos_x, -0.22))
             # Right hand jammed RIGHT AT mouth level while left hand flinches outward in panic!
-            self.anim_arm('R', f, up_tilt=0.76, fwd_tilt=0.92, out_tilt=-0.18, elbow_flex=1.22)
-            self.anim_arm('L', f, up_tilt=0.35, fwd_tilt=0.45, out_tilt=0.28, elbow_flex=0.68)
+            self.anim_arm('R', f, up_tilt=1.08, fwd_tilt=0.96, out_tilt=-0.20, elbow_flex=1.35)
+            self.anim_arm('L', f, up_tilt=0.25, fwd_tilt=0.45, out_tilt=0.18, elbow_flex=0.68)
             self.key_face(f, jaw=jw, blink=blk, puff=0.30, look_x=yaw * 1.4)
             self.key_glasses(f, down=0.012, tilt_roll=-roll * 0.9)
 
@@ -1189,10 +1205,10 @@ class PunjabiAnimator(base.RigAnimator):
             (36, -0.35,  0.10, 0.72),
         ):
             self.key_neutral(f)
-            self.key_bone('spine', f, base.axis_rot(self.pos_x, -0.16) @ base.axis_rot(up, -yaw * 0.5))
-            self.key_bone('head', f, base.axis_rot(self.pos_x, -0.18) @ base.axis_rot(up, yaw))
-            self.anim_arm('R', f, up_tilt=0.62 + 0.14 * (1 if shk > 0 else -1), fwd_tilt=0.88, out_tilt=0.14 + shk * 0.25, elbow_flex=1.05 + shk * 0.35, hand_up=shk * 0.8)
-            self.anim_arm('L', f, up_tilt=0.22, fwd_tilt=0.42, out_tilt=0.18, elbow_flex=0.55)
+            self.key_bone('spine', f, base.axis_rot(self.pos_x, -0.14) @ base.axis_rot(up, -yaw * 0.5))
+            self.key_bone('head', f, base.axis_rot(self.pos_x, -0.16) @ base.axis_rot(up, yaw))
+            self.anim_arm('R', f, up_tilt=0.92 + 0.14 * (1 if shk > 0 else -1), fwd_tilt=0.90, out_tilt=0.10 + shk * 0.22, elbow_flex=1.18 + shk * 0.28, hand_up=shk * 0.85)
+            self.anim_arm('L', f, up_tilt=0.18, fwd_tilt=0.38, out_tilt=-0.22, elbow_flex=0.52)
             self.key_face(f, jaw=jw, blink=0.45 if f in (27, 33) else 0.08, look_x=0.25 if shk > 0 else -0.25)
             self.key_glasses(f, down=0.010, tilt_roll=shk * 0.25)
 
@@ -1201,7 +1217,7 @@ class PunjabiAnimator(base.RigAnimator):
             self.key_neutral(f)
             self.key_bone('spine', f, base.axis_rot(self.pos_x, 0.08))
             self.key_bone('head', f, base.axis_rot(self.pos_x, 0.10) @ base.axis_rot(up, -0.10))
-            self.anim_arm('R', f, up_tilt=0.66, fwd_tilt=0.92, out_tilt=-0.10, elbow_flex=1.18)
+            self.anim_arm('R', f, up_tilt=0.96, fwd_tilt=0.96, out_tilt=-0.16, elbow_flex=1.30)
             self.key_face(f, jaw=0.08, puff=pu, blink=0.22, look_y=-0.15)
             self.key_glasses(f, down=0.004, tilt_roll=0.0)
 
@@ -1274,13 +1290,13 @@ class PunjabiAnimator(base.RigAnimator):
         whole_p = build_burger('BurgW_', False)
         bitten_p = build_burger('BurgB_', True)
         self.key_visibility(whole_p, [(1, 16)])
-        self.key_visibility(bitten_p, [(17, 21)])
+        self.key_visibility(bitten_p, [(17, 19)])
         for f, m_mix, sc, rot_b in (
             (1,  0.00, 1.00, (0.30, 0.0, 0.0)),
             (8,  0.30, 1.00, (0.40, 0.0, 0.0)),
             (12, 0.62, 0.98, (0.46, 0.0, 0.0)),
             (17, 1.00, 0.88, (0.28, 0.0, 0.0)),
-            (20, 1.05, 0.35, (0.34, 0.0, 0.0)),
+            (19, 1.02, 0.25, (0.34, 0.0, 0.0)),
         ):
             p_l = self.hand_pos('L', f); p_r = self.hand_pos('R', f)
             hp = 0.5 * (p_l + p_r) + fwd * (0.072 * H) + Vector((0, 0, 0.012 * H))
@@ -1336,8 +1352,8 @@ class PunjabiAnimator(base.RigAnimator):
             self.key_neutral(f)
             self.key_bone('spine', f, base.axis_rot(self.pos_x, pitch_h * 0.55) @ base.axis_rot(up, yaw_h * 0.5))
             self.key_bone('head', f, base.axis_rot(self.pos_x, pitch_h) @ base.axis_rot(up, yaw_h))
-            self.anim_arm('L', f, up_tilt=0.14, out_tilt=-0.10, elbow_flex=0.48)
-            self.anim_arm('R', f, up_tilt=0.14, out_tilt=-0.10, elbow_flex=0.48)
+            self.anim_arm('L', f, up_tilt=0.08, fwd_tilt=0.18, out_tilt=-0.36, elbow_flex=0.36)
+            self.anim_arm('R', f, up_tilt=0.08, fwd_tilt=0.18, out_tilt=-0.36, elbow_flex=0.36)
             self.key_face(f, belly=1.0, jaw=jw, tongue_out=t_o, puff=pu, blink=0.35 if jw > 0.5 else 0.0)
             self.key_glasses(f, down=0.008 if jw > 0.5 else 0.0, tilt_pitch=pitch_h * 0.25)
 
@@ -1397,31 +1413,31 @@ class PunjabiAnimator(base.RigAnimator):
             mel_root.keyframe_insert('location', frame=f); mel_root.keyframe_insert('scale', frame=f)
         self.key_visibility([mel, st_m], [(1, 26)])
 
-        # ---- 10 Glossy Black Teardrop Watermelon Seeds bursting from mouth! ----
+        # ---- 10 Glossy Black Teardrop Watermelon Seeds spraying forward & DOWN cleanly below sunglasses! ----
         seed_specs = [
             # (start_frame, end_frame, side_vel, fwd_dist, lift_h)
-            (43, 52, -0.22, 0.78, 0.08),
-            (43, 53,  0.18, 0.84, 0.12),
-            (44, 54, -0.06, 0.92, 0.16),
-            (45, 55,  0.28, 0.76, 0.06),
-            (46, 56, -0.16, 0.88, 0.10),
-            (53, 62,  0.20, 0.86, 0.14),
-            (53, 63, -0.26, 0.80, 0.09),
-            (54, 64,  0.04, 0.96, 0.18),
-            (55, 65, -0.14, 0.82, 0.07),
-            (56, 66,  0.24, 0.88, 0.11),
+            (41, 50, -0.34, 0.88, -0.02),
+            (42, 51,  0.28, 0.94, -0.04),
+            (43, 52, -0.10, 1.05,  0.00),
+            (43, 52,  0.38, 0.84, -0.06),
+            (44, 53, -0.24, 0.96, -0.05),
+            (51, 60,  0.32, 0.96, -0.02),
+            (52, 61, -0.36, 0.88, -0.04),
+            (53, 62,  0.08, 1.08,  0.00),
+            (53, 62, -0.22, 0.92, -0.06),
+            (54, 63,  0.30, 0.98, -0.05),
         ]
         for idx, (fs, fe, sv, fd, lh) in enumerate(seed_specs):
             bm_sd = bmesh.new()
-            bmesh.ops.create_uvsphere(bm_sd, u_segments=12, v_segments=10, radius=0.014 * H)
+            bmesh.ops.create_uvsphere(bm_sd, u_segments=12, v_segments=10, radius=0.018 * H)
             for v in bm_sd.verts:
                 v.co.x *= 0.62
-                v.co.y *= 1.45 if v.co.y > 0 else 0.95
+                v.co.y *= 1.48 if v.co.y > 0 else 0.92
                 v.co.z *= 0.36
             sd = self.make_bmesh_obj(f'MelonSeed_{idx}', bm_sd, m_seed, smooth=True)
-            m0 = self.mouth_pos(fs, fwd_off=0.025, up_off=-0.018)
+            m0 = self.mouth_pos(fs, fwd_off=0.075, up_off=-0.036)
             mid_f = (fs + fe) // 2
-            p_mid = m0 + fwd * (fd * 0.52 * H) + cam_right * (sv * 0.55 * H) + up * (lh * H)
+            p_mid = m0 + fwd * (fd * 0.56 * H) + cam_right * (sv * 0.58 * H) + up * (lh * H)
             p_end = m0 + fwd * (fd * H) + cam_right * (sv * H) - up * (0.48 * H)
             sd.location = m0; sd.rotation_euler = (0.0, 0.0, 0.0)
             sd.keyframe_insert('location', frame=fs); sd.keyframe_insert('rotation_euler', frame=fs)
@@ -1582,7 +1598,7 @@ def main():
     lm = measure_character_landmarks(mesh_obj, fwd, pos_x)
     lip_side = sculpt_chibi_mouth_and_sockets(mesh_obj, fwd, pos_x, lm)
     clean_weights_punjabi(mesh_obj, arm, fwd, pos_x, lm['z_min'], lm['H'], lm['cx'])
-    mat, chili_val = setup_punjabi_materials(mesh_obj, fwd, pos_x, lm['z_min'], lm['H'], lm['cx'], args.front_tex, args.back_tex)
+    mat, chili_val = setup_punjabi_materials(mesh_obj, fwd, pos_x, lm['z_min'], lm['H'], lm['cx'], args.front_tex, args.back_tex, lip_surf_yf=lm['lip_surf_yf'])
     add_chibi_shape_keys(mesh_obj, fwd, pos_x, lm, lip_side)
     organs = build_punjabi_organs_and_glasses(arm, fwd, pos_x, lm, args.eyeball_tex, args.sunglasses, args.mouth_obj)
 
