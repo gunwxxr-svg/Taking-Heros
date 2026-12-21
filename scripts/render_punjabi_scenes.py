@@ -454,8 +454,8 @@ def setup_punjabi_materials(mesh_obj, fwd, pos_x, z_min, H, cx, front_tex_path, 
             dx = wp.dot(pos_x) - cx
             dz = wp.z - cz
             vc = 0.5 + dz * scale_uv
-            uv_front[li].uv = (0.5 - dx * scale_uv, vc)
-            uv_back[li].uv = (0.5 + dx * scale_uv, vc)
+            uv_front[li].uv = (0.5 + dx * scale_uv, vc)
+            uv_back[li].uv = (0.5 - dx * scale_uv, vc)
 
     def make_float_attr(name, vals):
         if name in mesh.attributes:
@@ -472,7 +472,7 @@ def setup_punjabi_materials(mesh_obj, fwd, pos_x, z_min, H, cx, front_tex_path, 
         lat = abs(wp.dot(pos_x) - cx) / H
         yf = wp.dot(fwd) / H
 
-        t = max(0.0, min(1.0, (ndf + 0.18) / 0.36))
+        t = max(0.0, min(1.0, (ndf + 0.12) / 0.24))
         front_blend.append(3 * t * t - 2 * t * t * t)
 
         # Crisp PBR zone roughness: glossy shoes, matte beard/hair/cotton tee/denim, satin warm skin
@@ -680,11 +680,9 @@ def _load_and_fit_mouth_obj(mouth_obj_path, arm, fwd, pos_x, lm, m_teeth, m_gums
     print(f"Mouth OBJ imported: {len(verts)}v span=({span_w:.2f},{span_d:.2f},{maxz-minz:.2f}) front_sign_y={front_sign}")
 
     H, cx, z_lip, lip_surf_yf = lm['H'], lm['cx'], lm['z_lip'], lm['lip_surf_yf']
-    target_w = 0.088 * H
+    target_w = 0.066 * H
     sc = target_w / span_w
-    target_c = pos_x * cx + fwd * (lip_surf_yf - 0.032 * H) + Vector((0, 0, z_lip - 0.002 * H))
-    src_front = Vector((0.0, front_sign, 0.0))
-    rot_m = src_front.to_track_quat('Z', 'Y').inverted()
+    target_c = pos_x * cx + fwd * (lip_surf_yf - 0.056 * H) + Vector((0, 0, z_lip - 0.002 * H))
     # Map src_front -> world fwd keeping world +Z upright!
     ang = math.atan2(fwd.y, fwd.x) - math.atan2(front_sign, 0.0)
     R_align = Matrix.Rotation(ang, 3, 'Z')
@@ -702,7 +700,7 @@ def _load_and_fit_mouth_obj(mouth_obj_path, arm, fwd, pos_x, lm, m_teeth, m_gums
         if to_del:
             bmesh.ops.delete(bm, geom=to_del, context='FACES')
         for v in bm.verts:
-            p_rel = Vector((v.co.x - cx0, v.co.y - cy0, v.co.z - cz0)) * sc
+            p_rel = Vector((v.co.x - cx0, v.co.y - cy0, (v.co.z - cz0) * 0.62)) * sc
             v.co = target_c + (R_align @ p_rel)
 
         # Assign teeth vs gums vs tongue based on arch anatomy relative to center
@@ -736,6 +734,10 @@ def _load_and_fit_mouth_obj(mouth_obj_path, arm, fwd, pos_x, lm, m_teeth, m_gums
         obj.data.materials.append(m_teeth)
         obj.data.materials.append(m_gums)
         obj.data.materials.append(m_tongue)
+        bpy.ops.object.select_all(action='DESELECT')
+        obj.select_set(True)
+        bpy.context.view_layer.objects.active = obj
+        bpy.ops.object.origin_set(type='ORIGIN_GEOMETRY', center='BOUNDS')
         inv_p = base.parent_to_head_bone(obj, arm)
         return obj, obj.location.copy(), inv_p
 
@@ -874,11 +876,11 @@ def build_punjabi_organs_and_glasses(arm, fwd, pos_x, lm, eyeball_tex_path, sung
         up_res = build_fb('UpperTeeth3D', True)
         lo_res = build_fb('LowerTeeth3D', False)
 
-    # Articulated smooth pink licking tongue (extends dynamically out for kulfi/chilli/cake/talk!)
+    # Articulated smooth pink licking tongue tucked deep on floor of lower jaw (extends out for licks/chilli!)
     bpy.ops.mesh.primitive_uv_sphere_add(segments=26, ring_count=16, radius=1.0)
     tongue = bpy.context.active_object; tongue.name = 'Tongue3D'
-    tongue.scale = (0.026 * H, 0.030 * H, 0.009 * H)
-    tongue.location = pos_x * cx + fwd * (lip_surf_yf - 0.036 * H) + Vector((0, 0, z_lip - 0.006 * H))
+    tongue.scale = (0.022 * H, 0.028 * H, 0.008 * H)
+    tongue.location = pos_x * cx + fwd * (lip_surf_yf - 0.056 * H) + Vector((0, 0, z_lip - 0.016 * H))
     for p in tongue.data.polygons: p.use_smooth = True
     tongue.data.materials.append(m_tongue)
     tg_inv_p = base.parent_to_head_bone(tongue, arm)
@@ -979,22 +981,29 @@ def _load_and_fit_sunglasses(fbx_path, arm, fwd, pos_x, lm):
         p_local = (v.co - c_src) * sc
         v.co = front_target + (R_fit @ p_local)
 
-    # Dual materials: 0 = sleek matte-satin black acetate frame, 1 = smoky semi-translucent glass lenses!
+    # Dual materials: 0 = deep jet-black matte-satin acetate frame, 1 = smoky translucent glass lenses (eyes show cleanly!)
     m_frame = bpy.data.materials.new('GlassesFrameMat'); m_frame.use_nodes = True
     bf = m_frame.node_tree.nodes.get('Principled BSDF')
-    bf.inputs['Base Color'].default_value = (0.018, 0.019, 0.022, 1.0)
-    bf.inputs['Roughness'].default_value = 0.30
-    if 'Coat Weight' in bf.inputs: bf.inputs['Coat Weight'].default_value = 0.35
-    if 'Specular IOR Level' in bf.inputs: bf.inputs['Specular IOR Level'].default_value = 0.55
+    bf.inputs['Base Color'].default_value = (0.005, 0.005, 0.006, 1.0)
+    bf.inputs['Roughness'].default_value = 0.42
+    if 'Coat Weight' in bf.inputs: bf.inputs['Coat Weight'].default_value = 0.08
+    if 'Specular IOR Level' in bf.inputs: bf.inputs['Specular IOR Level'].default_value = 0.28
 
     m_lens = bpy.data.materials.new('GlassesLensTint'); m_lens.use_nodes = True
-    bl = m_lens.node_tree.nodes.get('Principled BSDF')
-    bl.inputs['Base Color'].default_value = (0.015, 0.018, 0.024, 1.0)
-    bl.inputs['Roughness'].default_value = 0.04
-    if 'Coat Weight' in bl.inputs: bl.inputs['Coat Weight'].default_value = 1.0
-    if 'IOR' in bl.inputs: bl.inputs['IOR'].default_value = 1.50
-    # Stylish semi-translucent dark smoky glass so expressive Pixar eyes & blinks subtly read through!
-    if 'Alpha' in bl.inputs: bl.inputs['Alpha'].default_value = 0.56
+    lnt = m_lens.node_tree; lnt.nodes.clear()
+    l_out = lnt.nodes.new('ShaderNodeOutputMaterial')
+    l_trans = lnt.nodes.new('ShaderNodeBsdfTransparent')
+    l_trans.inputs['Color'].default_value = (0.34, 0.36, 0.40, 1.0)  # Smoky dark neutral tint (Pixar eyes readable!)
+    l_gloss = lnt.nodes.new('ShaderNodeBsdfGlossy')
+    l_gloss.inputs['Color'].default_value = (0.88, 0.92, 1.0, 1.0)
+    l_gloss.inputs['Roughness'].default_value = 0.06
+    l_wt = lnt.nodes.new('ShaderNodeLayerWeight')
+    l_wt.inputs['Blend'].default_value = 0.22
+    l_mix = lnt.nodes.new('ShaderNodeMixShader')
+    lnt.links.new(l_wt.outputs['Fresnel'], l_mix.inputs['Fac'])
+    lnt.links.new(l_trans.outputs['BSDF'], l_mix.inputs[1])
+    lnt.links.new(l_gloss.outputs['BSDF'], l_mix.inputs[2])
+    lnt.links.new(l_mix.outputs['Shader'], l_out.inputs['Surface'])
 
     # Classify lens faces inside left/right openings near front rim
     half_h = 0.5 * h_span * sc
@@ -1019,8 +1028,13 @@ def _load_and_fit_sunglasses(fbx_path, arm, fwd, pos_x, lm):
     keep.data.materials.clear()
     keep.data.materials.append(m_frame)
     keep.data.materials.append(m_lens)
+    # CRITICAL: move object origin from floor (0,0,0) to sunglasses center so tilt/roll NEVER swings off head!
+    bpy.ops.object.select_all(action='DESELECT')
+    keep.select_set(True)
+    bpy.context.view_layer.objects.active = keep
+    bpy.ops.object.origin_set(type='ORIGIN_GEOMETRY', center='BOUNDS')
     inv_p = base.parent_to_head_bone(keep, arm)
-    print(f"Fitted Sunglasses3D: target_w={target_w/H:.4f}H lens_faces={lens_faces}/{len(keep.data.polygons)}")
+    print(f"Fitted Sunglasses3D: target_w={target_w/H:.4f}H lens_faces={lens_faces}/{len(keep.data.polygons)} origin={tuple(round(x,3) for x in keep.location)}")
     return (keep, keep.location.copy(), keep.rotation_euler.copy(), inv_p)
 
 
@@ -1036,6 +1050,34 @@ class PunjabiAnimator(base.RigAnimator):
                 go.animation_data_clear()
             go.location = gloc.copy()
             go.rotation_euler = grot.copy()
+
+    def key_face(self, frame, jaw=0.0, blink=0.0, puff=0.0, belly=0.0, look_x=0.0, look_y=0.0, tongue_out=0.0, tongue_up=0.0, tongue_x=0.0):
+        super().key_face(frame, jaw=jaw, blink=blink, puff=puff, belly=belly,
+                         look_x=look_x, look_y=look_y, tongue_out=tongue_out,
+                         tongue_up=tongue_up, tongue_x=tongue_x)
+        # Keep teeth & tongue 100% hidden behind closed neutral lips (zero beard/mustache clipping!)
+        hide_mouth = (jaw < 0.08 and tongue_out < 0.08)
+        for k in ('up_teeth', 'lo_teeth', 'tongue'):
+            obj = self.organs[k][0]
+            obj.hide_render = hide_mouth
+            obj.keyframe_insert('hide_render', frame=frame)
+        # Slightly tuck upper teeth back inside oral lip border even at jaw=1.0
+        up_t, up_loc0, up_inv_p = self.organs['up_teeth']
+        up_delta_w = Vector((0, 0, -0.002 * self.H * jaw)) + self.fwd * (0.005 * self.H * jaw)
+        up_t.location = up_loc0 + (up_inv_p @ up_delta_w)
+        up_t.keyframe_insert('location', frame=frame)
+        lo_t, lo_loc0, lo_inv_p = self.organs['lo_teeth']
+        lo_delta_w = Vector((0, 0, -0.032 * self.H * jaw)) + self.fwd * (0.004 * self.H * jaw)
+        lo_t.location = lo_loc0 + (lo_inv_p @ lo_delta_w)
+        lo_t.keyframe_insert('location', frame=frame)
+        tg, tg_loc0, tg_sc0, tg_inv_p = self.organs['tongue']
+        tg_delta_w = (
+            Vector((0, 0, (-0.018 * jaw + 0.009 * tongue_up) * self.H))
+            + self.fwd * ((0.006 * jaw + 0.032 * tongue_out) * self.H)
+            + self.cam_right * (0.009 * tongue_x * self.H)
+        )
+        tg.location = tg_loc0 + (tg_inv_p @ tg_delta_w)
+        tg.keyframe_insert('location', frame=frame)
 
     def key_glasses(self, frame, down=0.0, fwd_off=0.0, tilt_roll=0.0, tilt_pitch=0.0):
         gl = self.organs.get('glasses')
@@ -1069,29 +1111,28 @@ class PunjabiAnimator(base.RigAnimator):
 
     def build_03_chilli(self):
         super().build_03_chilli()
-        # Slides sunglasses down slightly during burning spice panic so wide panicked eyes show clearly!
         self.key_glasses(1, down=0.0, tilt_pitch=0.0)
-        self.key_glasses(30, down=0.018, fwd_off=0.008, tilt_pitch=0.10)
-        self.key_glasses(46, down=0.022, fwd_off=0.010, tilt_pitch=0.14, tilt_roll=-0.08)
-        self.key_glasses(80, down=0.022, fwd_off=0.010, tilt_pitch=0.12, tilt_roll=0.10)
-        self.key_glasses(112, down=0.014, fwd_off=0.006, tilt_pitch=0.06)
+        self.key_glasses(30, down=0.016, fwd_off=0.006, tilt_pitch=0.08)
+        self.key_glasses(46, down=0.020, fwd_off=0.008, tilt_pitch=0.10, tilt_roll=-0.06)
+        self.key_glasses(80, down=0.020, fwd_off=0.008, tilt_pitch=0.10, tilt_roll=0.08)
+        self.key_glasses(112, down=0.012, fwd_off=0.004, tilt_pitch=0.05)
         self.key_glasses(125, down=0.0, fwd_off=0.0, tilt_pitch=0.0, tilt_roll=0.0)
 
     def build_12_poke_head(self):
         super().build_12_poke_head()
         self.key_glasses(1, tilt_roll=0.0)
-        self.key_glasses(4, down=0.014, tilt_roll=-0.22, tilt_pitch=0.08)
-        self.key_glasses(8, down=0.016, tilt_roll=0.26, tilt_pitch=-0.06)
-        self.key_glasses(12, down=0.008, tilt_roll=-0.12)
+        self.key_glasses(4, down=0.010, tilt_roll=-0.18, tilt_pitch=0.06)
+        self.key_glasses(8, down=0.012, tilt_roll=0.22, tilt_pitch=-0.04)
+        self.key_glasses(12, down=0.006, tilt_roll=-0.10)
         self.key_glasses(22, down=0.0, tilt_roll=0.0, tilt_pitch=0.0)
 
     def build_13_poke_knockout(self):
         super().build_13_poke_knockout()
         self.key_glasses(1, tilt_roll=0.0)
-        self.key_glasses(7, down=0.012, tilt_roll=0.28, tilt_pitch=0.12)
-        self.key_glasses(28, down=0.016, tilt_roll=-0.34, tilt_pitch=0.18)
-        self.key_glasses(56, down=0.016, tilt_roll=-0.34, tilt_pitch=0.18)
-        self.key_glasses(70, down=0.010, tilt_roll=0.15)
+        self.key_glasses(7, down=0.010, tilt_roll=0.22, tilt_pitch=0.08)
+        self.key_glasses(28, down=0.012, tilt_roll=-0.26, tilt_pitch=0.10)
+        self.key_glasses(56, down=0.012, tilt_roll=-0.26, tilt_pitch=0.10)
+        self.key_glasses(70, down=0.008, tilt_roll=0.12)
         self.key_glasses(83, down=0.0, tilt_roll=0.0, tilt_pitch=0.0)
 
     def render_lookdev(self, out_dir):
@@ -1122,26 +1163,21 @@ class PunjabiAnimator(base.RigAnimator):
         H, z_min, fwd, cam_right = self.H, self.z_min, self.fwd, self.cam_right
         head_tgt = Vector((0, 0, z_min + 0.74 * H))
 
-        # 1. Full Front
         self.cleanup_scene_animation(); self.key_neutral(1); self.key_face(1); sc.frame_set(1)
         sc.render.filepath = os.path.join(out_dir, 'lookdev_01_front.png'); bpy.ops.render.render(write_still=True)
 
-        # 2. Tight Face + Sunglasses + Eyeballs Close-Up
         set_cam(head_tgt + fwd * (0.62 * H) + cam_right * (0.04 * H), head_tgt, lens=50.0)
         sc.render.filepath = os.path.join(out_dir, 'lookdev_02_face_closeup.png'); bpy.ops.render.render(write_still=True)
 
-        # 3. 3/4 Side View (check sunglasses temples & ear fit!)
         set_cam(head_tgt + fwd * (0.58 * H) + cam_right * (0.55 * H) + Vector((0, 0, 0.05 * H)), head_tgt, lens=45.0)
         sc.render.filepath = os.path.join(out_dir, 'lookdev_03_side_3q.png'); bpy.ops.render.render(write_still=True)
 
-        # 4. Close-Up Mouth Open (check sculpted base.obj teeth, gums & tongue!)
         self.cleanup_scene_animation(); self.key_neutral(1)
-        self.key_face(1, jaw=1.0, tongue_out=0.50, look_x=-0.25); self.key_glasses(1, down=0.016)
+        self.key_face(1, jaw=1.0, tongue_out=0.45, look_x=-0.25); self.key_glasses(1, down=0.012)
         sc.frame_set(1)
         set_cam(head_tgt + fwd * (0.60 * H) - Vector((0, 0, 0.03 * H)), head_tgt - Vector((0, 0, 0.03 * H)), lens=50.0)
         sc.render.filepath = os.path.join(out_dir, 'lookdev_04_mouth_open.png'); bpy.ops.render.render(write_still=True)
 
-        # 5. Back View (check seamless back texture projection & hair!)
         body_tgt = Vector((0, 0, z_min + 0.56 * H))
         self.cleanup_scene_animation(); self.key_neutral(1); sc.frame_set(1)
         set_cam(body_tgt - fwd * (1.38 * H) + Vector((0, 0, 0.06 * H)), body_tgt, lens=35.0)
@@ -1162,7 +1198,7 @@ class PunjabiAnimator(base.RigAnimator):
 
 
 def setup_punjabi_camera_lights(fwd, cam_right, z_min, H):
-    """Crisp 4-light Pixar studio rig with warm key, cool fill, golden hair rim & subtle top glasses glint."""
+    """Rich cinematic Pixar studio lighting with deep blacks, warm golden skin & AgX contrast."""
     sc = bpy.context.scene
     cam_d = bpy.data.cameras.new('Cam'); cam_d.lens = 35.0
     cam_o = bpy.data.objects.new('Cam', cam_d); sc.collection.objects.link(cam_o)
@@ -1178,14 +1214,22 @@ def setup_punjabi_camera_lights(fwd, cam_right, z_min, H):
         lo.location = loc; lo.rotation_euler = (tgt - loc).normalized().to_track_quat('-Z', 'Y').to_euler()
 
     head_tgt = Vector((0, 0, z_min + 0.74 * H))
-    add_area('KeyWarm', cam_pos + cam_right * (1.05 * H) + Vector((0, 0, 0.95 * H)), 145.0 * H * H, (1.0, 0.92, 0.80), 1.3 * H)
-    add_area('FillCool', cam_pos - cam_right * (1.25 * H) + Vector((0, 0, 0.45 * H)), 58.0 * H * H, (0.76, 0.86, 1.0), 1.9 * H)
-    add_area('RimGolden', -fwd * (1.10 * H) - cam_right * (0.35 * H) + Vector((0, 0, 1.55 * H)), 115.0 * H * H, (1.0, 0.82, 0.56), 1.3 * H, tgt=head_tgt)
-    add_area('GlintTop', cam_pos - cam_right * (0.55 * H) + Vector((0, 0, 0.85 * H)), 42.0 * H * H, (0.95, 0.97, 1.0), 0.7 * H, tgt=head_tgt)
+    add_area('KeyWarm', cam_pos + cam_right * (1.05 * H) + Vector((0, 0, 0.95 * H)), 96.0 * H * H, (1.0, 0.91, 0.78), 1.3 * H)
+    add_area('FillCool', cam_pos - cam_right * (1.25 * H) + Vector((0, 0, 0.45 * H)), 32.0 * H * H, (0.76, 0.86, 1.0), 1.9 * H)
+    add_area('RimGolden', -fwd * (1.10 * H) - cam_right * (0.35 * H) + Vector((0, 0, 1.55 * H)), 72.0 * H * H, (1.0, 0.82, 0.54), 1.3 * H, tgt=head_tgt)
+    add_area('GlintTop', cam_pos - cam_right * (0.55 * H) + Vector((0, 0, 0.85 * H)), 18.0 * H * H, (0.95, 0.97, 1.0), 0.7 * H, tgt=head_tgt)
 
     w = bpy.data.worlds.new('World'); sc.world = w; w.use_nodes = True
     bg = w.node_tree.nodes.get('Background')
-    bg.inputs['Color'].default_value = (0.16, 0.14, 0.12, 1.0); bg.inputs['Strength'].default_value = 0.72
+    bg.inputs['Color'].default_value = (0.14, 0.12, 0.10, 1.0); bg.inputs['Strength'].default_value = 0.42
+
+    # Crisp Blender 4.2 AgX look for deep jet-black hair/beard/shades & punchy shirt colors
+    try:
+        sc.view_settings.view_transform = 'AgX'
+        sc.view_settings.look = 'AgX - Medium High Contrast'
+        sc.view_settings.exposure = -0.15
+    except Exception:
+        pass
 
 
 def main():
