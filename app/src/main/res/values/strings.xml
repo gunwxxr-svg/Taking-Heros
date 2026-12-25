@@ -5,8 +5,8 @@
     <string name="tagline">AI Comedy Heroes (Entertainment)</string>
     <string name="copyright_notice">© 2026 X INC. Entertainment Only.</string>
 
-    <!-- Google Official AdMob Test App ID (Swap with real App ID from AdMob Console before release) -->
-    <string name="admob_app_id">ca-app-pub-3940256099942544~3347511713</string>
+    <!-- Google AdMob Production App ID -->
+    <string name="admob_app_id">ca-app-pub-8638743912680638~4181907560</string>
 
     <string name="gallery_title">My Hero Videos</string>
     <string name="info_title">Info &amp; Settings</string>

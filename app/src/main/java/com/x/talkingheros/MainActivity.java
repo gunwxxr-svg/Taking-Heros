@@ -6,6 +6,7 @@ import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.OvershootInterpolator;
@@ -25,6 +26,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.FragmentManager;
 
+import com.x.talkingheros.ads.AdConfig;
 import com.x.talkingheros.ads.AdManager;
 import com.x.talkingheros.ai.AiVoiceEngine;
 import com.x.talkingheros.ai.PersonaLoader;
@@ -48,9 +50,9 @@ import java.util.Locale;
 import java.util.Random;
 
 /**
- * Talking Heros (com.x.talkingheros) by X INC.
- * Interactive 3D Chai Wala stage with 64-bit SoundTouch voice repeater,
- * classic zones, 23 actions (1,147 frames), food economy, AdMob banner/rewarded/interstitial,
+ * Talking Heros (com.x.talkingheros.punjabi) by X INC.
+ * Dual 3D Heroes (Punjabi Hero + Modi), 64-bit SoundTouch voice repeater, Streaming AI Voice,
+ * 23 actions (1,147 frames each), food economy, AdMob App Open / Banner / Rewarded / Interstitial,
  * age gate + privacy consent + 5-star rate prompts, and MP4 recording/sharing.
  */
 public final class MainActivity extends AppCompatActivity {
@@ -58,6 +60,8 @@ public final class MainActivity extends AppCompatActivity {
     private static final int REQ_RECORD_AUDIO = 101;
     private static final long IDLE_EVENT_DELAY_MS = 22_000L;
     private static final long SPLASH_MIN_WAIT_MS = 2_200L;
+    private static final long APP_OPEN_COLD_GRACE_MS = 2_000L;
+    private static final long APP_OPEN_BG_RETURN_MIN_MS = 4_000L;
 
     private HeroStageView stageView;
     private OverlayEffectsView overlayView;
@@ -92,6 +96,13 @@ public final class MainActivity extends AppCompatActivity {
     private boolean foodTrayOpen = false;
     private boolean stageReady = false;
     private boolean onboardingDone = false;
+    private boolean activeTurnIsAi = false;
+    private int aiRepliesSinceAd = 0;
+    private long lastTalkAdAnchorMs = 0L;
+    private long onboardingDoneAtMs = 0L;
+    private long backgroundedAtMs = 0L;
+    private boolean subActivityOpen = false;
+    private boolean userHasInteracted = false;
     private long lastInteractionMs = System.currentTimeMillis();
     private long recordStartMs = 0L;
 
@@ -104,8 +115,12 @@ public final class MainActivity extends AppCompatActivity {
             });
 
     private final Runnable unsuppressMicRunnable = () -> {
-        if (voiceEngine != null) voiceEngine.setSuppressed(false);
+        if (voiceEngine != null && (adManager == null || !adManager.isShowingFullScreenAd())) {
+            voiceEngine.setSuppressed(false);
+        }
     };
+
+    private final Runnable breakAdRunnable = () -> tryShowBreakInterstitial(false);
 
     private final Runnable hideRewardBubbleRunnable = () -> {
         if (rewardBubbleLayout != null && rewardBubbleLayout.getVisibility() == View.VISIBLE) {
@@ -152,12 +167,44 @@ public final class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        splashStartMs = android.os.SystemClock.uptimeMillis();
+        splashStartMs = SystemClock.uptimeMillis();
         setContentView(R.layout.activity_main);
 
         prefs = new GamePreferences(this);
         foodManager = new FoodManager(this);
         adManager = new AdManager(this);
+        adManager.setFullScreenAdListener(new AdManager.FullScreenAdListener() {
+            @Override
+            public void onFullScreenAdOpened() {
+                uiHandler.post(() -> {
+                    uiHandler.removeCallbacks(unsuppressMicRunnable);
+                    uiHandler.removeCallbacks(breakAdRunnable);
+                    if (voiceEngine != null) {
+                        if (voiceEngine.isBusy()) {
+                            voiceEngine.cancelCurrentTurn();
+                        }
+                        voiceEngine.setSuppressed(true);
+                    }
+                });
+            }
+
+            @Override
+            public void onFullScreenAdClosed() {
+                uiHandler.post(() -> {
+                    if (voiceEngine != null) {
+                        voiceEngine.suppressFor(850L);
+                        voiceEngine.setSuppressed(false);
+                    }
+                    updateMicBadge();
+                });
+            }
+        });
+
+        // Preload App Open & Ad Units during splash when privacy onboarding is already completed
+        if (prefs.hasCompletedAgeGate() && (prefs.hasCompletedConsent() || prefs.isUnderAge13())) {
+            adManager.applyPrivacySettings(prefs.isUnderAge13(), prefs.isPersonalizedAdsAllowed());
+            adManager.initialize();
+        }
 
         stageView = findViewById(R.id.heroStageView);
         overlayView = findViewById(R.id.overlayEffectsView);
@@ -202,6 +249,7 @@ public final class MainActivity extends AppCompatActivity {
                     public void onListeningStarted() {
                         uiHandler.post(() -> {
                             lastInteractionMs = System.currentTimeMillis();
+                            uiHandler.removeCallbacks(breakAdRunnable);
                             stageView.triggerAction(HeroAction.LISTEN, 12_000L);
                             tvMicBadge.setText("Listening…");
                         });
@@ -210,6 +258,7 @@ public final class MainActivity extends AppCompatActivity {
                     @Override
                     public void onListeningCancelled() {
                         uiHandler.post(() -> {
+                            activeTurnIsAi = false;
                             if (stageView.getCurrentAction() == HeroAction.LISTEN) {
                                 stageView.triggerAction(HeroAction.IDLE, 100L);
                             }
@@ -221,6 +270,9 @@ public final class MainActivity extends AppCompatActivity {
                     public void onThinkingStarted() {
                         uiHandler.post(() -> {
                             lastInteractionMs = System.currentTimeMillis();
+                            userHasInteracted = true;
+                            activeTurnIsAi = true;
+                            uiHandler.removeCallbacks(breakAdRunnable);
                             stageView.triggerAction(HeroAction.LISTEN, 30_000L);
                             tvMicBadge.setText(R.string.mic_thinking);
                         });
@@ -230,6 +282,7 @@ public final class MainActivity extends AppCompatActivity {
                     public void onTalkingStarted() {
                         uiHandler.post(() -> {
                             lastInteractionMs = System.currentTimeMillis();
+                            uiHandler.removeCallbacks(breakAdRunnable);
                             stageView.triggerAction(HeroAction.TALK, 90_000L);
                             tvMicBadge.setText(R.string.mic_speaking);
                         });
@@ -247,6 +300,13 @@ public final class MainActivity extends AppCompatActivity {
                             stageView.setTalkAmplitude(0f);
                             stageView.triggerAction(HeroAction.IDLE, 100L);
                             updateMicBadge();
+
+                            boolean wasAiTurn = activeTurnIsAi;
+                            activeTurnIsAi = false;
+                            if (wasAiTurn) {
+                                aiRepliesSinceAd++;
+                            }
+                            scheduleBreakInterstitialCheck(380L);
                         });
                     }
 
@@ -326,12 +386,14 @@ public final class MainActivity extends AppCompatActivity {
                 new HeroStageView.TouchCallback() {
                     @Override
                     public void onZoneTapped(HeroAction zoneAction) {
+                        userHasInteracted = true;
                         if (foodTrayOpen) toggleFoodTray(false);
                         playCharacterAction(zoneAction);
                     }
 
                     @Override
                     public void onStrokeProgress(float screenX, float screenY) {
+                        userHasInteracted = true;
                         if (foodTrayOpen) toggleFoodTray(false);
                         lastInteractionMs = System.currentTimeMillis();
                         overlayView.triggerStrokeSparkles(screenX, screenY);
@@ -375,6 +437,8 @@ public final class MainActivity extends AppCompatActivity {
     private void onOnboardingCompleted() {
         if (onboardingDone || isFinishing()) return;
         onboardingDone = true;
+        onboardingDoneAtMs = SystemClock.uptimeMillis();
+        lastTalkAdAnchorMs = onboardingDoneAtMs;
 
         adManager.applyPrivacySettings(prefs.isUnderAge13(), prefs.isPersonalizedAdsAllowed());
         adManager.initialize();
@@ -384,10 +448,60 @@ public final class MainActivity extends AppCompatActivity {
 
         ensureMicPermission();
 
+        boolean showingRate = false;
         if (foodManager.getAppStartCount() >= 4 && !prefs.isRatePromptDone()) {
             if (getSupportFragmentManager().findFragmentByTag("rate") == null) {
                 new RateAppDialogFragment().show(getSupportFragmentManager(), "rate");
+                showingRate = true;
             }
+        }
+
+        if (!showingRate) {
+            if (!tryShowLaunchAppOpen()) {
+                adManager.setOneShotAppOpenLoadedListener(() -> uiHandler.post(() -> {
+                    if (!isFinishing() && !userHasInteracted && !hasBlockingDialogOpen()
+                            && (videoRecorder == null || !videoRecorder.isRecording())
+                            && SystemClock.uptimeMillis() - onboardingDoneAtMs <= APP_OPEN_COLD_GRACE_MS) {
+                        adManager.maybeShowAppOpen(MainActivity.this);
+                    }
+                }));
+            }
+        }
+    }
+
+    private boolean tryShowLaunchAppOpen() {
+        if (isFinishing() || !onboardingDone || hasBlockingDialogOpen()) return false;
+        if (videoRecorder != null && videoRecorder.isRecording()) return false;
+        return adManager.maybeShowAppOpen(this);
+    }
+
+    private boolean hasBlockingDialogOpen() {
+        FragmentManager fm = getSupportFragmentManager();
+        return fm.findFragmentByTag("age_gate") != null
+                || fm.findFragmentByTag("consent") != null
+                || fm.findFragmentByTag("rate") != null
+                || fm.findFragmentByTag("food_shop") != null
+                || fm.findFragmentByTag("recorder_share") != null;
+    }
+
+    private void scheduleBreakInterstitialCheck(long delayMs) {
+        uiHandler.removeCallbacks(breakAdRunnable);
+        uiHandler.postDelayed(breakAdRunnable, Math.max(0L, delayMs));
+    }
+
+    private void tryShowBreakInterstitial(boolean forceTrigger) {
+        if (isFinishing() || !onboardingDone || hasBlockingDialogOpen()) return;
+        if (videoRecorder != null && videoRecorder.isRecording()) return;
+        if (voiceEngine != null && (voiceEngine.isBusy() || voiceEngine.isPlaybackActive())) return;
+
+        long now = SystemClock.uptimeMillis();
+        boolean hitAiCount = aiRepliesSinceAd >= AdConfig.AI_REPLIES_PER_INTERSTITIAL;
+        boolean hitFiveMin = (now - lastTalkAdAnchorMs) >= AdConfig.TALK_INTERSTITIAL_INTERVAL_MS;
+        if (!forceTrigger && !hitAiCount && !hitFiveMin) return;
+
+        if (adManager.maybeShowInterstitial(this)) {
+            aiRepliesSinceAd = 0;
+            lastTalkAdAnchorMs = now;
         }
     }
 
@@ -519,14 +633,22 @@ public final class MainActivity extends AppCompatActivity {
 
     private void wireButtons() {
         btnRecord.setOnClickListener(v -> {
+            userHasInteracted = true;
+            uiHandler.removeCallbacks(breakAdRunnable);
             animateBounce(v);
             toggleRecording();
         });
         findViewById(R.id.btnGallery).setOnClickListener(v -> {
+            userHasInteracted = true;
+            uiHandler.removeCallbacks(breakAdRunnable);
+            subActivityOpen = true;
             animateBounce(v);
             startActivity(new Intent(this, VideoGalleryActivity.class));
         });
         findViewById(R.id.btnInfo).setOnClickListener(v -> {
+            userHasInteracted = true;
+            uiHandler.removeCallbacks(breakAdRunnable);
+            subActivityOpen = true;
             animateBounce(v);
             infoLauncher.launch(new Intent(this, InfoActivity.class));
         });
@@ -640,6 +762,7 @@ public final class MainActivity extends AppCompatActivity {
         uiHandler.removeCallbacksAndMessages(sfxToken);
         uiHandler.removeCallbacksAndMessages(postActionToken);
         uiHandler.removeCallbacks(unsuppressMicRunnable);
+        uiHandler.removeCallbacks(breakAdRunnable);
 
         if (voiceEngine != null) {
             if (voiceEngine.isBusy()) {
@@ -677,9 +800,9 @@ public final class MainActivity extends AppCompatActivity {
                             new RateAppDialogFragment().show(getSupportFragmentManager(), "rate");
                         }
                     } else {
-                        adManager.maybeShowInterstitial(MainActivity.this);
+                        tryShowBreakInterstitial(true);
                     }
-                }, postActionToken, android.os.SystemClock.uptimeMillis() + durMs + 400L);
+                }, postActionToken, SystemClock.uptimeMillis() + durMs + 400L);
                 break;
             case POKE_BELLY:
             case POKE_SIDE:
@@ -755,6 +878,13 @@ public final class MainActivity extends AppCompatActivity {
             uiHandler.postDelayed(unsuppressMicRunnable, muteWindowMs);
         }
 
+        if (action != HeroAction.IDLE
+                && action != HeroAction.KNOCKOUT
+                && action != HeroAction.YAWN
+                && action != HeroAction.HUNGRY) {
+            scheduleBreakInterstitialCheck(Math.max(durMs, sfxEndMs) + 320L);
+        }
+
         stageView.triggerAction(action, durMs);
     }
 
@@ -827,15 +957,35 @@ public final class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (adManager != null) adManager.onResume();
+        long awayMs = (backgroundedAtMs > 0L) ? (SystemClock.uptimeMillis() - backgroundedAtMs) : 0L;
+        backgroundedAtMs = 0L;
+        boolean returningFromInternal = subActivityOpen;
+        subActivityOpen = false;
+
+        if (adManager != null) {
+            adManager.onResume();
+            adManager.retryPreloadsIfNeeded();
+        }
         stageView.onResume();
         if (onboardingDone && hasMicPermission()) {
             voiceEngine.start();
+        }
+        if (!returningFromInternal
+                && onboardingDone
+                && awayMs >= APP_OPEN_BG_RETURN_MIN_MS
+                && !hasBlockingDialogOpen()
+                && (videoRecorder == null || !videoRecorder.isRecording())) {
+            uiHandler.post(() -> {
+                if (!isFinishing()) {
+                    adManager.maybeShowAppOpen(MainActivity.this);
+                }
+            });
         }
     }
 
     @Override
     protected void onPause() {
+        uiHandler.removeCallbacks(breakAdRunnable);
         if (videoRecorder != null && videoRecorder.isRecording()) {
             uiHandler.removeCallbacks(recordTimerRunnable);
             videoRecorder.stop();
@@ -844,6 +994,16 @@ public final class MainActivity extends AppCompatActivity {
         voiceEngine.stop();
         stageView.onPause();
         super.onPause();
+    }
+
+    @Override
+    protected void onStop() {
+        if (!subActivityOpen
+                && (adManager == null || !adManager.isShowingFullScreenAd())
+                && !isChangingConfigurations()) {
+            backgroundedAtMs = SystemClock.uptimeMillis();
+        }
+        super.onStop();
     }
 
     @Override

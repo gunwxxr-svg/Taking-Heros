@@ -123,14 +123,14 @@ jobs:
             "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK_PATH"
           fi
 
-          cp "$APK_PATH" /tmp/release-out/TalkingHeros-v1.2.1-release.apk
-          cp "$AAB_PATH" /tmp/release-out/TalkingHeros-v1.2.1-playstore.aab
+          cp "$APK_PATH" /tmp/release-out/TalkingHeros-v1.2.2-release.apk
+          cp "$AAB_PATH" /tmp/release-out/TalkingHeros-v1.2.2-playstore.aab
           ls -lh /tmp/release-out/
 
       - name: Upload Release APK & AAB Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: talking-heros-release-v1.2.1
+          name: talking-heros-release-v1.2.2
           path: /tmp/release-out/
           retention-days: 30
 
@@ -138,19 +138,19 @@ jobs:
         if: steps.keystore.outputs.has_ks == 'true'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: "v1.2.1-b${{ github.run_number }}"
-          name: "Talking Heros v1.2.1 Release (Build #${{ github.run_number }})"
+          tag_name: "v1.2.2-b${{ github.run_number }}"
+          name: "Talking Heros v1.2.2 Release (Build #${{ github.run_number }})"
           body: |
-            - App Name: `Talking Heros` (`com.x.talkingheros.punjabi`, `versionCode 4`, `versionName 1.2.1`)
+            - App Name: `Talking Heros` (`com.x.talkingheros.punjabi`, `versionCode 5`, `versionName 1.2.2`)
+            - Live Google AdMob: App Open, Adaptive Banner, Rewarded (+10 food), and Interstitial (every 5 AI replies or 5 min chat break)
             - Company: `X INC` (updated splash screen + full game branding)
             - Dual Heroes: Punjabi Hero (`s3-pro-free` Theth Punjabi + `Gurpreet`/`Vikram`/`Diljit`/`Diljeet Dhillon`) & Modi
             - Tom-style LRU bitmap caching + background pre-warming in `HeroStageView`
-            - Anti-echo mic gating (`AudioRecord` paused during playback/SFX + hardware AEC + 850ms cooldown)
+            - Anti-echo mic gating (`AudioRecord` paused during playback/SFX/ads + hardware AEC + 850ms cooldown)
             - Tom-style high-contrast DOB wheel picker (`TomYearPickerView`)
-            - AdMob currently configured with Google Test IDs (`AdConfig.java` / `strings.xml`) ready for production ID swap
           files: |
-            /tmp/release-out/TalkingHeros-v1.2.1-release.apk
-            /tmp/release-out/TalkingHeros-v1.2.1-playstore.aab
+            /tmp/release-out/TalkingHeros-v1.2.2-release.apk
+            /tmp/release-out/TalkingHeros-v1.2.2-playstore.aab
 
       - name: Clean temporary keystore file
         if: always()
