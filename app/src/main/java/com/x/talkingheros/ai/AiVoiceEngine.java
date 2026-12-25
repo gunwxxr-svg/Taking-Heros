@@ -7,8 +7,11 @@ import android.media.AudioFormat;
 import android.media.AudioRecord;
 import android.media.AudioTrack;
 import android.media.MediaRecorder;
+import android.media.audiofx.AcousticEchoCanceler;
+import android.media.audiofx.NoiseSuppressor;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import android.util.Log;
@@ -32,9 +35,9 @@ import java.util.concurrent.atomic.AtomicInteger;
  * Dual-mode 16kHz mono Voice Engine:
  * <ul>
  *   <li><b>AI Reply Mode (default):</b> VAD captures utterance as WAV -> streams Gemini SSE
- *       reply (persona.md) -> splits line/clause immediately -> prefetches Fish Audio
- *       ({@code s2.1-pro-free}, Modi voice) across 2 concurrent workers -> plays every clause
- *       through ONE continuous {@link AudioTrack} with zero gap and real-time lip sync.</li>
+ *       reply -> splits line/clause immediately -> prefetches Fish Audio ({@code s3-pro-free})
+ *       across 2 concurrent workers -> plays every clause through ONE continuous {@link AudioTrack}
+ *       with zero gap and real-time lip sync.</li>
  *   <li><b>Classic Echo Mode:</b> Native SoundTouch pitch/rate echo fallback.</li>
  * </ul>
  */
@@ -58,6 +61,8 @@ public final class AiVoiceEngine {
     private static final int MAX_FRAMES = MAX_RECORD_SECONDS * 10;
     private static final int SILENCE_FRAMES_TO_STOP = 5; // 500ms tail silence
     private static final int PLAY_SLICE_SAMPLES = 640;   // 40ms lip-sync cadence
+    private static final int TRAILING_SILENCE_SAMPLES = 3840; // 240ms speaker tail flush
+    private static final long POST_PLAYBACK_COOLDOWN_MS = 850L;
     private static final short[] PCM_EOF = new short[0];
 
     private final Context appContext;
@@ -79,11 +84,12 @@ public final class AiVoiceEngine {
 
     private volatile boolean running = false;
     private volatile boolean suppressed = false;
+    private volatile long muteUntilUptimeMs = 0L;
     private volatile boolean processingActive = false;
     private volatile boolean playbackActive = false;
     private volatile int micMode = MODE_AI;
     private volatile String activeCharacter = PersonaLoader.CHAR_PUNJABI;
-    private volatile String fishVoiceId = FishTtsClient.VOICE_DILJEET_DHILLON;
+    private volatile String fishVoiceId = FishTtsClient.VOICE_PUNJABI_GURPREET;
     private volatile String fishModel = FishTtsClient.MODEL_FREE;
 
     private volatile AtomicBoolean activeTurnCancel = new AtomicBoolean(false);
@@ -143,7 +149,7 @@ public final class AiVoiceEngine {
             this.fishModel = fishModel.trim();
         }
         String persona = PersonaLoader.load(appContext, this.activeCharacter);
-        this.geminiClient = new GeminiStreamClient(geminiApiKey, persona);
+        this.geminiClient = new GeminiStreamClient(geminiApiKey, persona, this.activeCharacter);
 
         this.soundTouch = new SoundTouchNative(SAMPLE_RATE, 1);
         this.soundTouch.setPitchSemiTones(6.0f);
@@ -160,7 +166,7 @@ public final class AiVoiceEngine {
         }
         if (changed) {
             cancelCurrentTurn();
-            geminiClient.setSystemPersona(PersonaLoader.load(appContext, norm));
+            geminiClient.setSystemPersona(PersonaLoader.load(appContext, norm), norm);
             TextToSpeech tts = fallbackTts;
             if (tts != null && fallbackTtsReady) {
                 mainHandler.post(() -> applyFallbackLocale(tts, norm));
@@ -212,7 +218,18 @@ public final class AiVoiceEngine {
     }
 
     public void setSuppressed(boolean suppressed) {
+        boolean was = this.suppressed;
         this.suppressed = suppressed;
+        if (was && !suppressed) {
+            suppressFor(350L);
+        }
+    }
+
+    public void suppressFor(long durationMs) {
+        long until = SystemClock.uptimeMillis() + Math.max(0L, durationMs);
+        if (until > muteUntilUptimeMs) {
+            muteUntilUptimeMs = until;
+        }
     }
 
     public boolean isBusy() {
@@ -298,49 +315,118 @@ public final class AiVoiceEngine {
             return;
         }
 
+        AcousticEchoCanceler aec = null;
+        NoiseSuppressor ns = null;
+        try {
+            int sessionId = recorder.getAudioSessionId();
+            if (AcousticEchoCanceler.isAvailable()) {
+                aec = AcousticEchoCanceler.create(sessionId);
+                if (aec != null) aec.setEnabled(true);
+            }
+            if (NoiseSuppressor.isAvailable()) {
+                ns = NoiseSuppressor.create(sessionId);
+                if (ns != null) ns.setEnabled(true);
+            }
+        } catch (Throwable ignored) {
+        }
+
         short[] frame = new short[FRAME_SAMPLES];
         short[] preRoll = new short[FRAME_SAMPLES];
+        short[] confirmFrame = new short[FRAME_SAMPLES];
         short[] captureBuf = new short[SAMPLE_RATE * MAX_RECORD_SECONDS];
         boolean hasPreRoll = false;
-        double noiseFloor = 450.0;
+        int speechConfirmCount = 0;
+        double noiseFloor = 550.0;
+        boolean isRecording = false;
         boolean speechActive = false;
         int capturedSamples = 0;
         int capturedFrames = 0;
         int silenceCount = 0;
 
         try {
-            recorder.startRecording();
             while (running) {
-                int read = recorder.read(frame, 0, FRAME_SAMPLES);
-                if (read <= 0) continue;
+                boolean blocked = suppressed
+                        || micMode == MODE_OFF
+                        || processingActive
+                        || playbackActive
+                        || SystemClock.uptimeMillis() < muteUntilUptimeMs;
 
-                if (suppressed || micMode == MODE_OFF || processingActive || playbackActive) {
+                if (blocked) {
                     if (speechActive) {
                         speechActive = false;
                         soundTouch.clear();
                         listener.onListeningCancelled();
                     }
+                    if (isRecording) {
+                        try {
+                            recorder.stop();
+                        } catch (Exception ignored) {
+                        }
+                        isRecording = false;
+                    }
                     hasPreRoll = false;
+                    speechConfirmCount = 0;
                     capturedSamples = 0;
                     capturedFrames = 0;
                     silenceCount = 0;
+                    try {
+                        Thread.sleep(40L);
+                    } catch (InterruptedException e) {
+                        break;
+                    }
                     continue;
                 }
 
+                if (!isRecording) {
+                    try {
+                        recorder.startRecording();
+                        isRecording = true;
+                    } catch (Throwable t) {
+                        break;
+                    }
+                    // Discard first 200ms mic startup transient and reset baseline cleanly
+                    for (int k = 0; k < 2 && running; k++) {
+                        recorder.read(frame, 0, FRAME_SAMPLES);
+                    }
+                    hasPreRoll = false;
+                    speechConfirmCount = 0;
+                    capturedSamples = 0;
+                    capturedFrames = 0;
+                    silenceCount = 0;
+                    noiseFloor = 550.0;
+                    continue;
+                }
+
+                int read = recorder.read(frame, 0, FRAME_SAMPLES);
+                if (read <= 0) continue;
+
                 if (!speechActive) {
                     if (isSpeechStart(frame, read, noiseFloor)) {
-                        speechActive = true;
-                        capturedSamples = 0;
-                        capturedFrames = 0;
-                        silenceCount = 0;
-                        if (hasPreRoll) {
-                            capturedSamples = appendSamples(captureBuf, capturedSamples, preRoll, preRoll.length);
+                        if (speechConfirmCount == 0) {
+                            System.arraycopy(frame, 0, confirmFrame, 0, read);
+                            speechConfirmCount = 1;
+                        } else {
+                            speechActive = true;
+                            speechConfirmCount = 0;
+                            capturedSamples = 0;
+                            capturedFrames = 0;
+                            silenceCount = 0;
+                            if (hasPreRoll) {
+                                capturedSamples = appendSamples(captureBuf, capturedSamples, preRoll, preRoll.length);
+                                capturedFrames++;
+                            }
+                            capturedSamples = appendSamples(captureBuf, capturedSamples, confirmFrame, FRAME_SAMPLES);
                             capturedFrames++;
+                            capturedSamples = appendSamples(captureBuf, capturedSamples, frame, read);
+                            capturedFrames++;
+                            listener.onListeningStarted();
                         }
-                        capturedSamples = appendSamples(captureBuf, capturedSamples, frame, read);
-                        capturedFrames++;
-                        listener.onListeningStarted();
                     } else {
+                        if (speechConfirmCount > 0) {
+                            double cRms = computeRms(confirmFrame, FRAME_SAMPLES);
+                            noiseFloor = noiseFloor * 0.88 + Math.min(cRms, 2200.0) * 0.12;
+                            speechConfirmCount = 0;
+                        }
                         double rms = computeRms(frame, read);
                         noiseFloor = noiseFloor * 0.88 + Math.min(rms, 2200.0) * 0.12;
                         System.arraycopy(frame, 0, preRoll, 0, read);
@@ -358,11 +444,21 @@ public final class AiVoiceEngine {
                     if (silenceCount >= SILENCE_FRAMES_TO_STOP || capturedFrames >= MAX_FRAMES) {
                         speechActive = false;
                         hasPreRoll = false;
+                        speechConfirmCount = 0;
 
-                        if (capturedFrames <= SILENCE_FRAMES_TO_STOP + 1) {
+                        if (capturedFrames <= SILENCE_FRAMES_TO_STOP + 2) {
                             capturedSamples = 0;
                             listener.onListeningCancelled();
                             continue;
+                        }
+
+                        // Stop mic capture BEFORE AI thinking/TTS playback so speaker output is never buffered
+                        if (isRecording) {
+                            try {
+                                recorder.stop();
+                            } catch (Exception ignored) {
+                            }
+                            isRecording = false;
                         }
 
                         // Keep ~150ms of trailing silence so final consonants remain intact
@@ -378,19 +474,27 @@ public final class AiVoiceEngine {
                         } else {
                             listener.onListeningCancelled();
                         }
-
-                        // Drain stale mic buffers after speaker playback ends
-                        for (int k = 0; k < 3 && running; k++) {
-                            recorder.read(frame, 0, FRAME_SAMPLES);
-                        }
+                        suppressFor(POST_PLAYBACK_COOLDOWN_MS);
                     }
                 }
             }
         } catch (Throwable ignored) {
         } finally {
             try {
-                recorder.stop();
+                if (isRecording) recorder.stop();
             } catch (Exception ignored) {
+            }
+            if (aec != null) {
+                try {
+                    aec.release();
+                } catch (Throwable ignored) {
+                }
+            }
+            if (ns != null) {
+                try {
+                    ns.release();
+                } catch (Throwable ignored) {
+                }
             }
             recorder.release();
         }
@@ -535,6 +639,9 @@ public final class AiVoiceEngine {
             if (sliceFill > 0 && track != null && running && !cancelled.get()) {
                 writeSlice(track, sliceBuf, sliceFill);
             }
+            if (track != null && running && !cancelled.get()) {
+                writeTrailingSilence(track);
+            }
             if (talkingStarted) {
                 listener.onTalkingAmplitude(0f);
             }
@@ -556,8 +663,17 @@ public final class AiVoiceEngine {
             }
             if (talkingStarted) {
                 playbackActive = false;
+                suppressFor(POST_PLAYBACK_COOLDOWN_MS);
                 listener.onTalkingFinished();
             }
+        }
+    }
+
+    private static void writeTrailingSilence(AudioTrack track) {
+        try {
+            short[] silence = new short[TRAILING_SILENCE_SAMPLES];
+            track.write(silence, 0, silence.length);
+        } catch (Throwable ignored) {
         }
     }
 
@@ -692,6 +808,9 @@ public final class AiVoiceEngine {
                 System.arraycopy(shifted, off, slice, 0, len);
                 writeSlice(track, slice, len);
             }
+            if (running) {
+                writeTrailingSilence(track);
+            }
             listener.onTalkingAmplitude(0f);
         } catch (Throwable ignored) {
         } finally {
@@ -701,6 +820,7 @@ public final class AiVoiceEngine {
             }
             track.release();
             playbackActive = false;
+            suppressFor(POST_PLAYBACK_COOLDOWN_MS);
             listener.onTalkingFinished();
         }
     }
@@ -773,7 +893,7 @@ public final class AiVoiceEngine {
     }
 
     private static boolean isSpeechStart(short[] buf, int len, double noiseFloor) {
-        double limit = Math.max(noiseFloor * 1.6, noiseFloor + 1600.0);
+        double limit = Math.max(noiseFloor * 1.75, noiseFloor + 1700.0);
         int hits = 0;
         long absSum = 0;
         for (int i = 0; i < len; i++) {
@@ -781,7 +901,7 @@ public final class AiVoiceEngine {
             absSum += v;
             if (v > limit) hits++;
         }
-        return hits >= 18 && absSum >= (long) len * 70L;
+        return hits >= 20 && absSum >= (long) len * 80L;
     }
 
     private static boolean isSilence(short[] buf, int len, double noiseFloor) {

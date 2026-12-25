@@ -12,6 +12,7 @@ import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.SystemClock;
 import android.util.AttributeSet;
+import android.util.LruCache;
 import android.util.SparseArray;
 import android.view.MotionEvent;
 import android.view.View;
@@ -20,12 +21,12 @@ import android.view.ViewConfiguration;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Locale;
-import java.util.concurrent.ConcurrentLinkedQueue;
 
 /**
  * High-precision 10fps Pixar Cycles WebP stage engine matching all 23 animations (1,147 frames)
- * over the rebranded brick alleyway background, with bounded memory bitmap pooling and
- * thread-safe direct canvas rendering for both UI display and MediaCodec MP4 recording.
+ * over the rebranded brick alleyway background, featuring an outfit7-style memory-budgeted
+ * LRU frame cache, background pre-warming of common clips, and thread-safe canvas rendering
+ * for both UI display and MediaCodec MP4 recording.
  */
 public final class HeroStageView extends View {
 
@@ -43,11 +44,30 @@ public final class HeroStageView extends View {
     private static final float STAGE_H = 1024f;
     private static final long FRAME_MS = 100L; // Exact original 10fps timing
     private static final long TICK_MS = 33L;   // 30fps UI refresh cadence
-    private static final int PREFETCH_AHEAD = 5;
-    private static final int MAX_POOL = 8;
+    private static final int PREFETCH_AHEAD = 8;
 
     private static final String[] TALK_CLIPS = {
             "18_talk02_DC", "19_talk02_IC", "20_talk04_DC", "21_talk04_IC"
+    };
+
+    private static final String[] PREWARM_CLIPS = {
+            "04_fart",
+            "12_pokeHead",
+            "14_pokeTail",
+            "16_stomach",
+            "10_pokeFootLeft",
+            "11_pokeFootRight",
+            "15_skretchScreen",
+            "17_strokeHappyLong",
+            "19_talk02_IC",
+            "20_talk04_DC",
+            "21_talk04_IC",
+            "03_chilli",
+            "05_frenchSandwich",
+            "09_milk",
+            "02_cake",
+            "07_iceCream",
+            "22_watermelon"
     };
 
     private ReadyListener readyListener;
@@ -55,7 +75,7 @@ public final class HeroStageView extends View {
 
     private final Paint drawPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final Object frameLock = new Object();
-    private final ConcurrentLinkedQueue<Bitmap> bitmapPool = new ConcurrentLinkedQueue<>();
+    private final LruCache<String, Bitmap> frameCache;
     private final SparseArray<Bitmap> activeClipFrames = new SparseArray<>();
 
     private volatile Bitmap alleyBitmap;
@@ -103,12 +123,30 @@ public final class HeroStageView extends View {
 
     public HeroStageView(Context context) {
         super(context);
+        this.frameCache = createFrameCache();
         init();
     }
 
     public HeroStageView(Context context, AttributeSet attrs) {
         super(context, attrs);
+        this.frameCache = createFrameCache();
         init();
+    }
+
+    private static LruCache<String, Bitmap> createFrameCache() {
+        long maxKb = Runtime.getRuntime().maxMemory() / 1024L;
+        int budgetKb = (int) Math.max(24_576L, Math.min(98_304L, maxKb / 4L));
+        return new LruCache<String, Bitmap>(budgetKb) {
+            @Override
+            protected int sizeOf(String key, Bitmap value) {
+                if (value == null || value.isRecycled()) return 0;
+                return Math.max(1, value.getAllocationByteCount() / 1024);
+            }
+        };
+    }
+
+    private static String cacheKey(String charId, String dir, int frameIdx) {
+        return charId + "/" + dir + "/" + frameIdx;
     }
 
     private void init() {
@@ -141,7 +179,7 @@ public final class HeroStageView extends View {
             currentAction = HeroAction.IDLE;
             activeClipDir = "01_blink";
             activeClipCount = 3;
-            recycleActiveClipFramesLocked();
+            activeClipFrames.clear();
         }
         if (decodeHandler != null && !released) {
             decodeHandler.post(() -> preloadBaseAssets(norm, false));
@@ -160,17 +198,24 @@ public final class HeroStageView extends View {
         if (released) return;
         AssetManager am = getContext().getAssets();
         if (alleyBitmap == null || alleyBitmap.isRecycled()) {
-            alleyBitmap = decodeAsset(am, "alley_orig_clean.webp", false);
+            alleyBitmap = decodeAsset(am, "alley_orig_clean.webp", Bitmap.Config.RGB_565);
         }
         String prefix = "frames/" + charId + "/";
-        Bitmap b0 = decodeAsset(am, prefix + "01_blink/0001.webp", false);
-        Bitmap b1 = decodeAsset(am, prefix + "01_blink/0002.webp", false);
-        Bitmap b2 = decodeAsset(am, prefix + "01_blink/0003.webp", false);
-        Bitmap lb = decodeAsset(am, prefix + "08_listen/0001.webp", false);
+        Bitmap b0 = decodeAsset(am, prefix + "01_blink/0001.webp", Bitmap.Config.ARGB_8888);
+        Bitmap b1 = decodeAsset(am, prefix + "01_blink/0002.webp", Bitmap.Config.ARGB_8888);
+        Bitmap b2 = decodeAsset(am, prefix + "01_blink/0003.webp", Bitmap.Config.ARGB_8888);
+        Bitmap lb = decodeAsset(am, prefix + "08_listen/0001.webp", Bitmap.Config.ARGB_8888);
         Bitmap[] talk = new Bitmap[17];
         for (int i = 0; i < 17 && !released; i++) {
             String p = String.format(Locale.US, "%s18_talk02_DC/%04d.webp", prefix, i + 1);
-            talk[i] = decodeAsset(am, p, false);
+            Bitmap tb = frameCache.get(cacheKey(charId, "18_talk02_DC", i + 1));
+            if (tb == null || tb.isRecycled()) {
+                tb = decodeAsset(am, p, Bitmap.Config.ARGB_8888);
+                if (tb != null) {
+                    frameCache.put(cacheKey(charId, "18_talk02_DC", i + 1), tb);
+                }
+            }
+            talk[i] = tb;
         }
         synchronized (frameLock) {
             if (released || !charId.equals(activeCharacter)) return;
@@ -187,6 +232,39 @@ public final class HeroStageView extends View {
             });
         }
         postInvalidate();
+        schedulePrewarmPass(charId, 0, 1);
+    }
+
+    /**
+     * Background Tom-style pre-warming: caches initial lead frames of frequent tap/food/talk clips
+     * one step at a time while IDLE so every tap responds instantaneously without stalling UI.
+     */
+    private void schedulePrewarmPass(final String charId, final int clipIdx, final int frameIdx) {
+        if (released || decodeHandler == null || clipIdx >= PREWARM_CLIPS.length) return;
+        decodeHandler.postDelayed(() -> {
+            if (released || !charId.equals(activeCharacter)) return;
+            if (currentAction != HeroAction.IDLE) {
+                // Pause prewarming while an active animation needs decoder bandwidth
+                schedulePrewarmPass(charId, clipIdx, frameIdx);
+                return;
+            }
+            String dir = PREWARM_CLIPS[clipIdx];
+            int maxLeadFrames = "04_fart".equals(dir) ? 14 : 4;
+            if (frameIdx <= maxLeadFrames) {
+                String k = cacheKey(charId, dir, frameIdx);
+                Bitmap existing = frameCache.get(k);
+                if (existing == null || existing.isRecycled()) {
+                    String path = String.format(Locale.US, "frames/%s/%s/%04d.webp", charId, dir, frameIdx);
+                    Bitmap bmp = decodeAsset(getContext().getAssets(), path, Bitmap.Config.ARGB_8888);
+                    if (bmp != null) {
+                        frameCache.put(k, bmp);
+                    }
+                }
+                schedulePrewarmPass(charId, clipIdx, frameIdx + 1);
+            } else {
+                schedulePrewarmPass(charId, clipIdx + 1, 1);
+            }
+        }, 16L);
     }
 
     public long getRecommendedDurationMs(HeroAction action) {
@@ -213,7 +291,8 @@ public final class HeroStageView extends View {
                 activeClipCount = 17;
                 actionStartMs = now;
                 actionDurationMs = effDur;
-                recycleActiveClipFramesLocked();
+                activeClipFrames.clear();
+                hydrateFromCacheLocked(activeCharacter, tDir, 1, 17);
             }
             scheduleClipPrefetch(tDir, 17, 1, 17, gen);
             return;
@@ -227,7 +306,7 @@ public final class HeroStageView extends View {
                 activeClipCount = (target == HeroAction.LISTEN) ? 1 : 3;
                 actionStartMs = now;
                 actionDurationMs = effDur;
-                recycleActiveClipFramesLocked();
+                activeClipFrames.clear();
             }
             return;
         }
@@ -241,9 +320,19 @@ public final class HeroStageView extends View {
             activeClipCount = count;
             actionStartMs = now;
             actionDurationMs = effDur;
-            recycleActiveClipFramesLocked();
+            activeClipFrames.clear();
+            hydrateFromCacheLocked(activeCharacter, dir, 1, Math.min(count, 1 + PREFETCH_AHEAD));
         }
         scheduleClipPrefetch(dir, count, 1, Math.min(count, 1 + PREFETCH_AHEAD), gen);
+    }
+
+    private void hydrateFromCacheLocked(String charId, String dir, int fromFrame, int toFrame) {
+        for (int f = fromFrame; f <= toFrame; f++) {
+            Bitmap cached = frameCache.get(cacheKey(charId, dir, f));
+            if (cached != null && !cached.isRecycled()) {
+                activeClipFrames.put(f, cached);
+            }
+        }
     }
 
     public void setTalkAmplitude(float amp) {
@@ -291,7 +380,7 @@ public final class HeroStageView extends View {
             synchronized (frameLock) {
                 clipSessionGen++;
                 currentAction = HeroAction.IDLE;
-                recycleActiveClipFramesLocked();
+                activeClipFrames.clear();
             }
             return;
         }
@@ -312,24 +401,26 @@ public final class HeroStageView extends View {
             for (int f = fromFrame; f <= toFrame && f <= totalCount; f++) {
                 synchronized (frameLock) {
                     if (gen != clipSessionGen || released || !charId.equals(activeCharacter)) return;
-                    if (activeClipFrames.get(f) != null) continue;
+                    Bitmap cur = activeClipFrames.get(f);
+                    if (cur != null && !cur.isRecycled()) continue;
                 }
-                String path = String.format(Locale.US, "frames/%s/%s/%04d.webp", charId, dir, f);
-                Bitmap bmp = decodeAsset(am, path, true);
+                String cKey = cacheKey(charId, dir, f);
+                Bitmap bmp = frameCache.get(cKey);
+                if (bmp == null || bmp.isRecycled()) {
+                    String path = String.format(Locale.US, "frames/%s/%s/%04d.webp", charId, dir, f);
+                    bmp = decodeAsset(am, path, Bitmap.Config.ARGB_8888);
+                    if (bmp != null) {
+                        frameCache.put(cKey, bmp);
+                    }
+                }
                 if (bmp == null) continue;
                 synchronized (frameLock) {
-                    if (gen != clipSessionGen || released || !charId.equals(activeCharacter)) {
-                        offerPoolLocked(bmp);
-                        return;
-                    }
+                    if (gen != clipSessionGen || released || !charId.equals(activeCharacter)) return;
                     activeClipFrames.put(f, bmp);
-                    // Evict stale frames well behind current playback index (>400ms past RenderThread)
                     for (int i = activeClipFrames.size() - 1; i >= 0; i--) {
                         int key = activeClipFrames.keyAt(i);
-                        if (key < fromFrame - 4) {
-                            Bitmap old = activeClipFrames.valueAt(i);
+                        if (key < fromFrame - 6) {
                             activeClipFrames.removeAt(i);
-                            offerPoolLocked(old);
                         }
                     }
                 }
@@ -337,46 +428,14 @@ public final class HeroStageView extends View {
         });
     }
 
-    private Bitmap decodeAsset(AssetManager am, String assetPath, boolean allowPool) {
+    private Bitmap decodeAsset(AssetManager am, String assetPath, Bitmap.Config config) {
         BitmapFactory.Options opts = new BitmapFactory.Options();
-        opts.inPreferredConfig = Bitmap.Config.ARGB_8888;
-        opts.inMutable = true;
-        Bitmap reused = allowPool ? bitmapPool.poll() : null;
-        if (reused != null && !reused.isRecycled()) {
-            opts.inBitmap = reused;
-        }
+        opts.inPreferredConfig = config;
         try (InputStream is = am.open(assetPath)) {
             return BitmapFactory.decodeStream(is, null, opts);
-        } catch (IllegalArgumentException e) {
-            if (reused != null && !reused.isRecycled()) {
-                bitmapPool.offer(reused);
-            }
-            BitmapFactory.Options fallback = new BitmapFactory.Options();
-            fallback.inPreferredConfig = Bitmap.Config.ARGB_8888;
-            fallback.inMutable = true;
-            try (InputStream is2 = am.open(assetPath)) {
-                return BitmapFactory.decodeStream(is2, null, fallback);
-            } catch (IOException ex) {
-                return null;
-            }
         } catch (IOException e) {
-            if (reused != null && !reused.isRecycled()) {
-                bitmapPool.offer(reused);
-            }
             return null;
         }
-    }
-
-    private void offerPoolLocked(Bitmap bmp) {
-        if (bmp != null && !bmp.isRecycled() && bmp.isMutable()) {
-            if (bitmapPool.size() < MAX_POOL) {
-                bitmapPool.offer(bmp);
-            }
-        }
-    }
-
-    private void recycleActiveClipFramesLocked() {
-        activeClipFrames.clear();
     }
 
     private Bitmap selectCurrentForegroundLocked() {
@@ -391,7 +450,9 @@ public final class HeroStageView extends View {
             }
             int f = ((int) talkPhase) % 17 + 1;
             Bitmap bm = activeClipFrames.get(f);
-            if (bm != null) return bm;
+            if (bm != null && !bm.isRecycled()) return bm;
+            Bitmap cached = frameCache.get(cacheKey(activeCharacter, activeClipDir, f));
+            if (cached != null && !cached.isRecycled()) return cached;
             Bitmap loop = talkLoopFrames[f - 1];
             return loop != null ? loop : idleBitmap;
         }
@@ -408,11 +469,20 @@ public final class HeroStageView extends View {
         int count = activeClipCount;
         int targetIdx = Math.max(1, Math.min(count, (int) (elapsed / FRAME_MS) + 1));
         Bitmap exact = activeClipFrames.get(targetIdx);
-        if (exact != null) return exact;
+        if (exact != null && !exact.isRecycled()) return exact;
+        Bitmap cachedExact = frameCache.get(cacheKey(activeCharacter, activeClipDir, targetIdx));
+        if (cachedExact != null && !cachedExact.isRecycled()) {
+            activeClipFrames.put(targetIdx, cachedExact);
+            return cachedExact;
+        }
         // Fallback to closest already-decoded frame in this clip (never flash blank or jump to idle!)
-        for (int off = 1; off <= 4; off++) {
-            Bitmap prev = activeClipFrames.get(targetIdx - off);
-            if (prev != null) return prev;
+        for (int off = 1; off <= 6; off++) {
+            int idx = targetIdx - off;
+            if (idx < 1) break;
+            Bitmap prev = activeClipFrames.get(idx);
+            if (prev != null && !prev.isRecycled()) return prev;
+            Bitmap prevCached = frameCache.get(cacheKey(activeCharacter, activeClipDir, idx));
+            if (prevCached != null && !prevCached.isRecycled()) return prevCached;
         }
         return idleBitmap;
     }
@@ -610,7 +680,7 @@ public final class HeroStageView extends View {
         synchronized (frameLock) {
             clipSessionGen++;
             activeClipFrames.clear();
-            bitmapPool.clear();
+            frameCache.evictAll();
         }
         if (decodeThread != null) {
             decodeThread.quitSafely();

@@ -248,6 +248,55 @@
                         android:textColor="@color/th_brown_ink"
                         android:textSize="12sp" />
                 </RadioGroup>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="@string/ai_voice_label"
+                    android:textColor="@color/th_brown_ink"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <RadioGroup
+                    android:id="@+id/rgPunjabiVoice"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:orientation="vertical">
+
+                    <RadioButton
+                        android:id="@+id/rbVoiceGurpreet"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/ai_voice_gurpreet"
+                        android:textColor="@color/th_brown_ink"
+                        android:textSize="13sp" />
+
+                    <RadioButton
+                        android:id="@+id/rbVoiceVikram"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/ai_voice_vikram"
+                        android:textColor="@color/th_brown_ink"
+                        android:textSize="13sp" />
+
+                    <RadioButton
+                        android:id="@+id/rbVoiceDiljit"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/ai_voice_diljit"
+                        android:textColor="@color/th_brown_ink"
+                        android:textSize="13sp" />
+
+                    <RadioButton
+                        android:id="@+id/rbVoiceDhillon"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/ai_voice_diljeet"
+                        android:textColor="@color/th_brown_ink"
+                        android:textSize="13sp" />
+                </RadioGroup>
             </LinearLayout>
 
             <!-- Original Styled Big Buttons -->

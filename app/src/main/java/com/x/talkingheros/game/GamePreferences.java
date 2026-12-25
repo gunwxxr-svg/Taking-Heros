@@ -136,11 +136,19 @@ public final class GamePreferences {
         prefs.edit().putString(KEY_CHARACTER_ID, com.x.talkingheros.ai.PersonaLoader.normalizeCharacterId(characterId)).apply();
     }
 
+    public String getPunjabiVoiceId() {
+        String saved = prefs.getString(KEY_AI_VOICE_ID, com.x.talkingheros.ai.FishTtsClient.VOICE_PUNJABI_GURPREET);
+        if (saved == null || saved.trim().isEmpty()) {
+            return com.x.talkingheros.ai.FishTtsClient.VOICE_PUNJABI_GURPREET;
+        }
+        return saved.trim();
+    }
+
     public String getVoiceIdForCharacter(String characterId) {
         if (com.x.talkingheros.ai.PersonaLoader.CHAR_MODI.equals(com.x.talkingheros.ai.PersonaLoader.normalizeCharacterId(characterId))) {
             return com.x.talkingheros.ai.FishTtsClient.VOICE_MODI;
         }
-        return com.x.talkingheros.ai.FishTtsClient.VOICE_DILJEET_DHILLON;
+        return getPunjabiVoiceId();
     }
 
     public String getAiVoiceId() {
@@ -148,11 +156,18 @@ public final class GamePreferences {
     }
 
     public void setAiVoiceId(String voiceId) {
-        prefs.edit().putString(KEY_AI_VOICE_ID, voiceId).apply();
+        if (voiceId != null && !voiceId.trim().isEmpty()) {
+            prefs.edit().putString(KEY_AI_VOICE_ID, voiceId.trim()).apply();
+        }
     }
 
     public String getAiTtsModel() {
-        return prefs.getString(KEY_AI_TTS_MODEL, com.x.talkingheros.ai.FishTtsClient.MODEL_FREE);
+        String stored = prefs.getString(KEY_AI_TTS_MODEL, com.x.talkingheros.ai.FishTtsClient.MODEL_FREE);
+        if (stored == null || stored.trim().isEmpty()
+                || com.x.talkingheros.ai.FishTtsClient.MODEL_LEGACY_FREE.equals(stored)) {
+            return com.x.talkingheros.ai.FishTtsClient.MODEL_FREE;
+        }
+        return stored;
     }
 
     public void setAiTtsModel(String model) {

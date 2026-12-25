@@ -40,11 +40,17 @@ public final class GeminiStreamClient {
 
     private final String apiKey;
     private volatile String systemPersona;
+    private volatile String characterId;
     private final Deque<String> recentModelReplies = new ArrayDeque<>();
 
     public GeminiStreamClient(String apiKey, String systemPersona) {
+        this(apiKey, systemPersona, PersonaLoader.CHAR_PUNJABI);
+    }
+
+    public GeminiStreamClient(String apiKey, String systemPersona, String characterId) {
         this.apiKey = apiKey != null ? apiKey.trim() : "";
         this.systemPersona = systemPersona != null ? systemPersona : "";
+        this.characterId = PersonaLoader.normalizeCharacterId(characterId);
     }
 
     public boolean isConfigured() {
@@ -52,7 +58,12 @@ public final class GeminiStreamClient {
     }
 
     public void setSystemPersona(String persona) {
+        setSystemPersona(persona, this.characterId);
+    }
+
+    public void setSystemPersona(String persona, String characterId) {
         this.systemPersona = persona != null ? persona : "";
+        this.characterId = PersonaLoader.normalizeCharacterId(characterId);
         clearHistory();
     }
 
@@ -131,9 +142,13 @@ public final class GeminiStreamClient {
         userParts.put(new JSONObject().put("inlineData", new JSONObject()
                 .put("mimeType", "audio/wav")
                 .put("data", wavB64)));
-        userParts.put(new JSONObject().put("text",
-                "User ne upar audio mein jo kaha uska direct spoken reply do. "
-                        + "Apna pehla chhota punchy sentence turant bolo. Koi emoji ya markdown mat likho."));
+        String turnPrompt = PersonaLoader.CHAR_MODI.equals(characterId)
+                ? "User ne upar audio mein jo kaha uska direct spoken reply do. "
+                        + "Apna pehla chhota punchy sentence turant bolo. Koi emoji ya markdown mat likho."
+                : "ਯੂਜ਼ਰ ਨੇ ਉੱਪਰ ਆਡੀਓ ਵਿੱਚ ਜੋ ਕਿਹਾ ਹੈ, ਉਸ ਦਾ ਸਿੱਧਾ, ਹਾਸੇ-ਮਜ਼ਾਕ ਵਾਲਾ ਅਤੇ ਕੁਦਰਤੀ ਠੇਠ ਪੰਜਾਬੀ (ਗੁਰਮੁਖੀ) ਵਿੱਚ ਜਵਾਬ ਦਿਓ। "
+                        + "ਹਿੰਦੀ ਸ਼ਬਦ (ਜਿਵੇਂ ਕਿਆ, ਅੱਛਾ, ਮਗਰ, ਲੇਕਿਨ, ਤੁਮ, ਹੂੰ) ਬਿਲਕੁਲ ਨਾ ਵਰਤੋ। "
+                        + "ਪਹਿਲਾ ਛੋਟਾ ਤੇ ਦਮਦਾਰ ਵਾਕ ਤੁਰੰਤ ਬੋਲੋ, ਕੋਈ ਇਮੋਜੀ ਜਾਂ ਮਾਰਕਡਾਊਨ ਨਾ ਲਿਖੋ।";
+        userParts.put(new JSONObject().put("text", turnPrompt));
         contents.put(new JSONObject()
                 .put("role", "user")
                 .put("parts", userParts));

@@ -17,7 +17,9 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.x.talkingheros.BuildConfig;
 import com.x.talkingheros.R;
+import com.x.talkingheros.ai.FishTtsClient;
 import com.x.talkingheros.ai.PersonaLoader;
 import com.x.talkingheros.game.GamePreferences;
 
@@ -57,7 +59,7 @@ public final class InfoActivity extends AppCompatActivity {
         wvHowToPlay.loadUrl("file:///android_asset/info/about.html");
 
         TextView tvMeta = findViewById(R.id.tvInfoAppMeta);
-        tvMeta.setText(getString(R.string.company_name) + "  •  v1.1.0 (2 Heroes)");
+        tvMeta.setText(getString(R.string.company_name) + "  •  v" + BuildConfig.VERSION_NAME + " (2 Heroes)");
 
         findViewById(R.id.btnInfoClose).setOnClickListener(v -> finish());
         findViewById(R.id.btnWebBack).setOnClickListener(v -> showMainMenu());
@@ -147,6 +149,30 @@ public final class InfoActivity extends AppCompatActivity {
                 prefs.setVoicePreset(-3.0f, 5.0f);
             } else {
                 prefs.setVoicePreset(6.0f, 15.0f);
+            }
+        });
+
+        RadioGroup rgVoice = findViewById(R.id.rgPunjabiVoice);
+        String curVoice = prefs.getPunjabiVoiceId();
+        if (FishTtsClient.VOICE_PUNJABI_VIKRAM.equals(curVoice)) {
+            ((RadioButton) findViewById(R.id.rbVoiceVikram)).setChecked(true);
+        } else if (FishTtsClient.VOICE_PUNJABI_DILJIT.equals(curVoice)) {
+            ((RadioButton) findViewById(R.id.rbVoiceDiljit)).setChecked(true);
+        } else if (FishTtsClient.VOICE_DILJEET_DHILLON.equals(curVoice)) {
+            ((RadioButton) findViewById(R.id.rbVoiceDhillon)).setChecked(true);
+        } else {
+            ((RadioButton) findViewById(R.id.rbVoiceGurpreet)).setChecked(true);
+        }
+
+        rgVoice.setOnCheckedChangeListener((group, checkedId) -> {
+            if (checkedId == R.id.rbVoiceVikram) {
+                prefs.setAiVoiceId(FishTtsClient.VOICE_PUNJABI_VIKRAM);
+            } else if (checkedId == R.id.rbVoiceDiljit) {
+                prefs.setAiVoiceId(FishTtsClient.VOICE_PUNJABI_DILJIT);
+            } else if (checkedId == R.id.rbVoiceDhillon) {
+                prefs.setAiVoiceId(FishTtsClient.VOICE_DILJEET_DHILLON);
+            } else {
+                prefs.setAiVoiceId(FishTtsClient.VOICE_PUNJABI_GURPREET);
             }
         });
     }

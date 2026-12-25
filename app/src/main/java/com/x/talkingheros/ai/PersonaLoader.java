@@ -20,8 +20,8 @@ public final class PersonaLoader {
 
     private static final String FALLBACK_ASSET_PATH = "persona.md";
     private static final String FALLBACK_PUNJABI =
-            "Tu X INC da banaya hoya stylish funny Punjabi entertainment AI character hain. "
-                    + "Har jawab 2 ton 3 chhote Gurmukhi Punjabi sentences vich de. Koi emoji ya markdown na likh.";
+            "ਤੂੰ X INC ਦਾ ਬਣਾਇਆ ਹੋਇਆ ਮਜ਼ੇਦਾਰ ਪੰਜਾਬੀ ਗੱਭਰੂ AI ਕਿਰਦਾਰ ਏਂ। "
+                    + "ਹਰ ਜਵਾਬ 2 ਛੋਟੇ ਠੇਠ ਗੁਰਮੁਖੀ ਪੰਜਾਬੀ ਵਾਕਾਂ ਵਿੱਚ ਦੇ, ਹਿੰਦੀ ਸ਼ਬਦ ਨਾ ਵਰਤ। ਕੋਈ ਇਮੋਜੀ ਜਾਂ ਮਾਰਕਡਾਊਨ ਨਾ ਲਿਖ।";
     private static final String FALLBACK_MODI =
             "Tum X INC ke banaye hue mazedaar Chai Wala (Modi parody) entertainment AI character ho. "
                     + "Har jawab 2 se 3 chhote Devanagari Hindi sentences mein do. Koi emoji ya markdown mat likho.";
@@ -29,6 +29,11 @@ public final class PersonaLoader {
     private static final Map<String, String> CACHE = new HashMap<>();
 
     private PersonaLoader() {}
+
+    public static void prewarmAll(Context context) {
+        load(context, CHAR_PUNJABI);
+        load(context, CHAR_MODI);
+    }
 
     public static String normalizeCharacterId(String characterId) {
         return CHAR_MODI.equalsIgnoreCase(characterId) ? CHAR_MODI : CHAR_PUNJABI;

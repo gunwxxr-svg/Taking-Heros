@@ -27,6 +27,7 @@ import androidx.fragment.app.FragmentManager;
 
 import com.x.talkingheros.ads.AdManager;
 import com.x.talkingheros.ai.AiVoiceEngine;
+import com.x.talkingheros.ai.PersonaLoader;
 import com.x.talkingheros.audio.SoundEffectsPlayer;
 import com.x.talkingheros.engine.HeroAction;
 import com.x.talkingheros.engine.HeroStageView;
@@ -187,6 +188,7 @@ public final class MainActivity extends AppCompatActivity {
             return insets;
         });
 
+        new Thread(() -> PersonaLoader.prewarmAll(this), "PersonaPrewarm").start();
         sfxPlayer = new SoundEffectsPlayer(this);
         voiceEngine = new AiVoiceEngine(
                 this,
@@ -621,24 +623,33 @@ public final class MainActivity extends AppCompatActivity {
         }
     }
 
-    private void playSfxDelayed(String sfxName, long delayMs) {
+    private long playSfxDelayed(String sfxName, long delayMs) {
         if (delayMs <= 0L) {
-            sfxPlayer.play(sfxName);
-            return;
+            return sfxPlayer.play(sfxName);
         }
         uiHandler.postAtTime(() -> {
             if (!isFinishing()) {
                 sfxPlayer.play(sfxName);
             }
         }, sfxToken, android.os.SystemClock.uptimeMillis() + delayMs);
+        return delayMs + sfxPlayer.getDurationMs(sfxName);
     }
 
     private void playCharacterAction(HeroAction requested) {
         lastInteractionMs = System.currentTimeMillis();
         uiHandler.removeCallbacksAndMessages(sfxToken);
         uiHandler.removeCallbacksAndMessages(postActionToken);
-        HeroAction action = requested;
+        uiHandler.removeCallbacks(unsuppressMicRunnable);
 
+        if (voiceEngine != null) {
+            if (voiceEngine.isBusy()) {
+                voiceEngine.cancelCurrentTurn();
+            }
+            voiceEngine.setSuppressed(true);
+            voiceEngine.suppressFor(1_200L);
+        }
+
+        HeroAction action = requested;
         if (action == HeroAction.POKE_HEAD) {
             headPokeCount++;
             if (headPokeCount >= 3) {
@@ -650,14 +661,15 @@ public final class MainActivity extends AppCompatActivity {
         }
 
         long durMs = Math.max(600L, stageView.getRecommendedDurationMs(action));
+        long sfxEndMs = durMs;
         switch (action) {
             case POKE_HEAD:
-                sfxPlayer.play(pickRandomSlap());
-                playSfxDelayed(SoundEffectsPlayer.POKE_HEAD, 600L);
+                sfxEndMs = Math.max(sfxEndMs, sfxPlayer.play(pickRandomSlap()));
+                sfxEndMs = Math.max(sfxEndMs, playSfxDelayed(SoundEffectsPlayer.POKE_HEAD, 600L));
                 break;
             case KNOCKOUT:
-                sfxPlayer.play(pickRandomSlap());
-                playSfxDelayed(SoundEffectsPlayer.POKE_KNOCKOUT, 450L);
+                sfxEndMs = Math.max(sfxEndMs, sfxPlayer.play(pickRandomSlap()));
+                sfxEndMs = Math.max(sfxEndMs, playSfxDelayed(SoundEffectsPlayer.POKE_KNOCKOUT, 450L));
                 uiHandler.postAtTime(() -> {
                     if (isFinishing()) return;
                     if (!prefs.isRatePromptDone()) {
@@ -672,69 +684,76 @@ public final class MainActivity extends AppCompatActivity {
             case POKE_BELLY:
             case POKE_SIDE:
                 durMs = Math.max(durMs, sfxPlayer.play(SoundEffectsPlayer.POKE_STOMACH));
+                sfxEndMs = durMs;
                 break;
             case POKE_LEFT_FOOT:
                 durMs = Math.max(durMs, sfxPlayer.play(SoundEffectsPlayer.POKE_FOOT_LEFT));
+                sfxEndMs = durMs;
                 break;
             case POKE_RIGHT_FOOT:
                 durMs = Math.max(durMs, sfxPlayer.play(SoundEffectsPlayer.POKE_FOOT_RIGHT));
+                sfxEndMs = durMs;
                 break;
             case POKE_TAIL:
                 tailAlternate = !tailAlternate;
-                playSfxDelayed(tailAlternate ? SoundEffectsPlayer.POKE_TAIL_1 : SoundEffectsPlayer.POKE_TAIL_2, 300L);
+                sfxEndMs = Math.max(sfxEndMs, playSfxDelayed(
+                        tailAlternate ? SoundEffectsPlayer.POKE_TAIL_1 : SoundEffectsPlayer.POKE_TAIL_2, 300L));
                 break;
             case STROKE:
                 durMs = Math.max(durMs, sfxPlayer.play(SoundEffectsPlayer.STROKE_HAPPY));
+                sfxEndMs = durMs;
                 break;
             case FART: {
                 String[] farts = {SoundEffectsPlayer.FART_1, SoundEffectsPlayer.FART_2, SoundEffectsPlayer.FART_3};
-                playSfxDelayed(farts[random.nextInt(farts.length)], 350L);
+                sfxEndMs = Math.max(sfxEndMs, playSfxDelayed(farts[random.nextInt(farts.length)], 350L));
                 overlayView.triggerFart();
                 break;
             }
             case SCRATCH:
-                playSfxDelayed(random.nextBoolean() ? SoundEffectsPlayer.SCRATCH_INTRO_1 : SoundEffectsPlayer.SCRATCH_INTRO_2, 200L);
-                playSfxDelayed(SoundEffectsPlayer.SCRATCH_LOOP, 1100L);
+                sfxEndMs = Math.max(sfxEndMs, playSfxDelayed(
+                        random.nextBoolean() ? SoundEffectsPlayer.SCRATCH_INTRO_1 : SoundEffectsPlayer.SCRATCH_INTRO_2, 200L));
+                sfxEndMs = Math.max(sfxEndMs, playSfxDelayed(SoundEffectsPlayer.SCRATCH_LOOP, 1100L));
                 overlayView.triggerScratch(durMs);
                 break;
             case CHILLI:
-                playSfxDelayed(SoundEffectsPlayer.CHILI, 400L);
+                sfxEndMs = Math.max(sfxEndMs, playSfxDelayed(SoundEffectsPlayer.CHILI, 400L));
                 break;
             case SANDWICH:
-                playSfxDelayed(SoundEffectsPlayer.FRENCH_SANDWICH, 400L);
+                sfxEndMs = Math.max(sfxEndMs, playSfxDelayed(SoundEffectsPlayer.FRENCH_SANDWICH, 400L));
                 break;
             case MILK:
-                playSfxDelayed(SoundEffectsPlayer.MILK_STRAW, 200L);
+                sfxEndMs = Math.max(sfxEndMs, playSfxDelayed(SoundEffectsPlayer.MILK_STRAW, 200L));
                 break;
             case CAKE:
-                playSfxDelayed(SoundEffectsPlayer.CAKE, 500L);
+                sfxEndMs = Math.max(sfxEndMs, playSfxDelayed(SoundEffectsPlayer.CAKE, 500L));
                 break;
             case ICE_CREAM:
                 durMs = Math.max(durMs, sfxPlayer.play(SoundEffectsPlayer.ICE_CREAM));
+                sfxEndMs = durMs;
                 break;
             case WATERMELON:
-                playSfxDelayed(SoundEffectsPlayer.WATERMELON, 100L);
+                sfxEndMs = Math.max(sfxEndMs, playSfxDelayed(SoundEffectsPlayer.WATERMELON, 100L));
                 break;
             case YAWN:
-                playSfxDelayed(SoundEffectsPlayer.YAWN, 100L);
+                sfxEndMs = Math.max(sfxEndMs, playSfxDelayed(SoundEffectsPlayer.YAWN, 100L));
                 break;
             case HUNGRY:
                 durMs = Math.max(durMs, sfxPlayer.play(SoundEffectsPlayer.HUNGRY));
+                sfxEndMs = durMs;
                 break;
             case DUMPSTER:
                 durMs = Math.max(1000L, sfxPlayer.play(random.nextBoolean() ? SoundEffectsPlayer.DUMPSTER_1 : SoundEffectsPlayer.DUMPSTER_2));
+                sfxEndMs = durMs;
                 break;
             default:
                 break;
         }
 
-        // Cancel any active AI turn and temporarily suppress mic VAD while character SFX plays
-        if (voiceEngine.isBusy()) {
-            voiceEngine.cancelCurrentTurn();
+        long muteWindowMs = Math.max(durMs, sfxEndMs) + 750L;
+        if (voiceEngine != null) {
+            voiceEngine.suppressFor(muteWindowMs);
+            uiHandler.postDelayed(unsuppressMicRunnable, muteWindowMs);
         }
-        voiceEngine.setSuppressed(true);
-        uiHandler.removeCallbacks(unsuppressMicRunnable);
-        uiHandler.postDelayed(unsuppressMicRunnable, durMs + 280L);
 
         stageView.triggerAction(action, durMs);
     }

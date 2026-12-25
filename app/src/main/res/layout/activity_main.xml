@@ -82,46 +82,53 @@
             android:layout_height="match_parent"
             android:padding="14dp">
 
-            <!-- Top Left: Record + Gallery + REC timer -->
+            <!-- Top Left: Record + Gallery + REC timer stacked cleanly -->
             <LinearLayout
                 android:id="@+id/topLeftControls"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_alignParentStart="true"
                 android:layout_alignParentTop="true"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:gravity="start"
+                android:orientation="vertical">
 
-                <ImageButton
-                    android:id="@+id/btnRecord"
-                    android:layout_width="60dp"
-                    android:layout_height="60dp"
-                    android:background="@android:color/transparent"
-                    android:contentDescription="@string/recording_started"
-                    android:scaleType="fitCenter"
-                    android:src="@drawable/button_rec0" />
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
-                <ImageButton
-                    android:id="@+id/btnGallery"
-                    android:layout_width="54dp"
-                    android:layout_height="54dp"
-                    android:layout_marginStart="6dp"
-                    android:background="@android:color/transparent"
-                    android:contentDescription="@string/gallery_title"
-                    android:scaleType="fitCenter"
-                    android:src="@drawable/btn_gallery" />
+                    <ImageButton
+                        android:id="@+id/btnRecord"
+                        android:layout_width="58dp"
+                        android:layout_height="58dp"
+                        android:background="@android:color/transparent"
+                        android:contentDescription="@string/recording_started"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/button_rec0" />
+
+                    <ImageButton
+                        android:id="@+id/btnGallery"
+                        android:layout_width="52dp"
+                        android:layout_height="52dp"
+                        android:layout_marginStart="6dp"
+                        android:background="@android:color/transparent"
+                        android:contentDescription="@string/gallery_title"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/btn_gallery" />
+                </LinearLayout>
 
                 <TextView
                     android:id="@+id/tvRecordTimer"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
+                    android:layout_marginTop="4dp"
                     android:background="@drawable/bg_pill_dark"
                     android:paddingHorizontal="10dp"
                     android:paddingVertical="4dp"
                     android:text="● 00:00"
                     android:textColor="@color/th_rec_red"
-                    android:textSize="13sp"
+                    android:textSize="12sp"
                     android:textStyle="bold"
                     android:visibility="gone" />
             </LinearLayout>
@@ -133,16 +140,19 @@
                 android:layout_height="wrap_content"
                 android:layout_alignParentTop="true"
                 android:layout_alignParentEnd="true"
-                android:gravity="center_vertical"
+                android:layout_toEndOf="@id/topLeftControls"
+                android:gravity="end|center_vertical"
                 android:orientation="horizontal">
 
                 <TextView
                     android:id="@+id/tvMicBadge"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginEnd="8dp"
+                    android:layout_marginEnd="6dp"
                     android:background="@drawable/bg_pill_dark"
-                    android:paddingHorizontal="12dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:paddingHorizontal="10dp"
                     android:paddingVertical="6dp"
                     android:text="@string/mic_disabled"
                     android:textColor="@color/th_text_primary"
@@ -151,8 +161,8 @@
 
                 <ImageButton
                     android:id="@+id/btnInfo"
-                    android:layout_width="54dp"
-                    android:layout_height="54dp"
+                    android:layout_width="52dp"
+                    android:layout_height="52dp"
                     android:background="@android:color/transparent"
                     android:contentDescription="@string/app_name"
                     android:scaleType="fitCenter"
@@ -171,8 +181,8 @@
 
                 <ImageButton
                     android:id="@+id/btnMicMode"
-                    android:layout_width="64dp"
-                    android:layout_height="64dp"
+                    android:layout_width="62dp"
+                    android:layout_height="62dp"
                     android:layout_marginBottom="10dp"
                     android:background="@android:color/transparent"
                     android:contentDescription="@string/mic_mode_ai"
@@ -181,8 +191,8 @@
 
                 <ImageButton
                     android:id="@+id/btnFart"
-                    android:layout_width="64dp"
-                    android:layout_height="64dp"
+                    android:layout_width="62dp"
+                    android:layout_height="62dp"
                     android:layout_marginBottom="10dp"
                     android:background="@android:color/transparent"
                     android:contentDescription="Fart"
@@ -191,8 +201,8 @@
 
                 <ImageButton
                     android:id="@+id/btnScratch"
-                    android:layout_width="64dp"
-                    android:layout_height="64dp"
+                    android:layout_width="62dp"
+                    android:layout_height="62dp"
                     android:background="@android:color/transparent"
                     android:contentDescription="Scratch"
                     android:scaleType="fitCenter"
@@ -212,59 +222,59 @@
 
                 <LinearLayout
                     android:id="@+id/foodTray"
-                    android:layout_width="68dp"
+                    android:layout_width="64dp"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="6dp"
                     android:background="@drawable/food_picker"
                     android:gravity="center_horizontal"
                     android:orientation="vertical"
-                    android:paddingVertical="8dp"
+                    android:paddingVertical="6dp"
                     android:visibility="gone">
 
                     <ImageButton
                         android:id="@+id/foodChilli"
-                        android:layout_width="50dp"
-                        android:layout_height="50dp"
+                        android:layout_width="46dp"
+                        android:layout_height="46dp"
                         android:background="@android:color/transparent"
                         android:scaleType="fitCenter"
                         android:src="@drawable/food_pepper" />
 
                     <ImageButton
                         android:id="@+id/foodSandwich"
-                        android:layout_width="50dp"
-                        android:layout_height="50dp"
+                        android:layout_width="46dp"
+                        android:layout_height="46dp"
                         android:background="@android:color/transparent"
                         android:scaleType="fitCenter"
                         android:src="@drawable/food_sandwich" />
 
                     <ImageButton
                         android:id="@+id/foodMilk"
-                        android:layout_width="50dp"
-                        android:layout_height="50dp"
+                        android:layout_width="46dp"
+                        android:layout_height="46dp"
                         android:background="@android:color/transparent"
                         android:scaleType="fitCenter"
                         android:src="@drawable/food_milk" />
 
                     <ImageButton
                         android:id="@+id/foodCake"
-                        android:layout_width="50dp"
-                        android:layout_height="50dp"
+                        android:layout_width="46dp"
+                        android:layout_height="46dp"
                         android:background="@android:color/transparent"
                         android:scaleType="fitCenter"
                         android:src="@drawable/food_cake" />
 
                     <ImageButton
                         android:id="@+id/foodIceCream"
-                        android:layout_width="50dp"
-                        android:layout_height="50dp"
+                        android:layout_width="46dp"
+                        android:layout_height="46dp"
                         android:background="@android:color/transparent"
                         android:scaleType="fitCenter"
                         android:src="@drawable/food_icecream" />
 
                     <ImageButton
                         android:id="@+id/foodWatermelon"
-                        android:layout_width="50dp"
-                        android:layout_height="50dp"
+                        android:layout_width="46dp"
+                        android:layout_height="46dp"
                         android:background="@android:color/transparent"
                         android:scaleType="fitCenter"
                         android:src="@drawable/food_watermelon" />

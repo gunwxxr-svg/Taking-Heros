@@ -102,6 +102,11 @@ public final class SoundEffectsPlayer {
         this.recorderSink = sink;
     }
 
+    public long getDurationMs(String name) {
+        short[] pcm = pcmCache.get(name);
+        return pcm != null ? (pcm.length * 1000L) / 16000L : 800L;
+    }
+
     public long play(String name) {
         short[] pcm = pcmCache.get(name);
         if (!sfxEnabled) {

@@ -15,14 +15,14 @@ android {
         applicationId "com.x.talkingheros.punjabi"
         minSdk 23
         targetSdk 35
-        versionCode 2
-        versionName "1.1.0-duo"
+        versionCode 3
+        versionName "1.2.0"
 
         def esc = { String s -> (s ?: "").replace("\\", "\\\\").replace("\"", "\\\"") }
         def gemKey = esc(System.getenv("GEMINI_API_KEY"))
         def fishKey = esc(System.getenv("FISH_API_KEY"))
-        def fishVoice = esc(System.getenv("FISH_VOICE_ID") ?: "f82f7ee6297f4d9fa26ef37d06d10777")
-        def fishModel = esc(System.getenv("FISH_TTS_MODEL") ?: "s2.1-pro-free")
+        def fishVoice = esc(System.getenv("FISH_VOICE_ID") ?: "4353f2ba29614cadbcd76e94538bbfcc")
+        def fishModel = esc(System.getenv("FISH_TTS_MODEL") ?: "s3-pro-free")
 
         buildConfigField "String", "GEMINI_API_KEY", "\"${gemKey}\""
         buildConfigField "String", "FISH_API_KEY", "\"${fishKey}\""

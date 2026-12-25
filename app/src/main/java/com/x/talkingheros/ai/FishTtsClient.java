@@ -13,7 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Streaming Fish Audio TTS client (default free model: s2.1-pro-free, Punjabi voice).
+ * Streaming Fish Audio TTS client (default free model: s3-pro-free with s2.1-pro-free fallback).
  * Emits 16kHz mono signed 16-bit PCM slices as soon as the first network chunk arrives,
  * guaranteeing zero resampling overhead for both AudioTrack and ScreenVideoRecorder.
  */
@@ -25,7 +25,11 @@ public final class FishTtsClient {
 
     private static final String TAG = "FishTtsClient";
     private static final String ENDPOINT = "https://api.fish.audio/v1/tts";
-    public static final String MODEL_FREE = "s2.1-pro-free";
+    public static final String MODEL_FREE = "s3-pro-free";
+    public static final String MODEL_LEGACY_FREE = "s2.1-pro-free";
+    public static final String VOICE_PUNJABI_GURPREET = "4353f2ba29614cadbcd76e94538bbfcc";
+    public static final String VOICE_PUNJABI_VIKRAM = "25c2cfd3d6194a3aa34850dfde4b20b5";
+    public static final String VOICE_PUNJABI_DILJIT = "be9729b30fe74e7ca3e96edf85cfe444";
     public static final String VOICE_PUNJABI_FAST = "3a642f544faf408a8e6c7a1c9539e052";
     public static final String VOICE_DILJEET_DHILLON = "f82f7ee6297f4d9fa26ef37d06d10777";
     public static final String VOICE_JAGDEEP_PUNJABI = "a72ab5e6c470403cbe33ed9ca0ff8399";
@@ -47,7 +51,7 @@ public final class FishTtsClient {
 
     /**
      * Streams raw 16kHz mono PCM for {@code text}.
-     * Falls back automatically to {@link #MODEL_FREE} if a paid model returns HTTP 402/400/404.
+     * Falls back automatically to {@link #MODEL_FREE} / {@link #MODEL_LEGACY_FREE} if primary model fails.
      *
      * @return number of PCM samples emitted (> 0 on success)
      */
@@ -65,16 +69,15 @@ public final class FishTtsClient {
 
         String ref = (voiceId != null && !voiceId.trim().isEmpty())
                 ? voiceId.trim()
-                : VOICE_DILJEET_DHILLON;
+                : VOICE_PUNJABI_GURPREET;
 
         try {
             return requestPcm(clean, ref, preferredModel, cancelled, consumer);
-        } catch (HttpStatusException e) {
-            if (!MODEL_FREE.equals(preferredModel) && (e.code == 402 || e.code == 400 || e.code == 404)) {
-                Log.w(TAG, "Model " + preferredModel + " returned HTTP " + e.code + ", retrying with " + MODEL_FREE);
-                return requestPcm(clean, ref, MODEL_FREE, cancelled, consumer);
-            }
-            throw e;
+        } catch (IOException e) {
+            if (cancelled.get()) throw e;
+            String fallbackModel = MODEL_FREE.equals(preferredModel) ? MODEL_LEGACY_FREE : MODEL_FREE;
+            Log.w(TAG, "Model " + preferredModel + " failed (" + e.getMessage() + "), retrying with " + fallbackModel);
+            return requestPcm(clean, ref, fallbackModel, cancelled, consumer);
         }
     }
 
@@ -98,7 +101,7 @@ public final class FishTtsClient {
             conn.setUseCaches(false);
             conn.setRequestProperty("Authorization", "Bearer " + apiKey);
             conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
-            conn.setRequestProperty("User-Agent", "TalkingHerosPunjabi/1.0");
+            conn.setRequestProperty("User-Agent", "TalkingHerosPunjabi/1.2");
             conn.setRequestProperty("model", model);
 
             JSONObject body = new JSONObject();
@@ -106,7 +109,7 @@ public final class FishTtsClient {
             body.put("reference_id", voiceId);
             body.put("format", "pcm");
             body.put("sample_rate", SAMPLE_RATE);
-            body.put("chunk_length", 120);
+            body.put("chunk_length", 150);
             body.put("normalize", true);
             body.put("latency", "balanced");
 

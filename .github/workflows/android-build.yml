@@ -83,8 +83,8 @@ jobs:
           TH_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           FISH_API_KEY: ${{ secrets.FISH_API_KEY }}
-          FISH_VOICE_ID: "f82f7ee6297f4d9fa26ef37d06d10777"
-          FISH_TTS_MODEL: "s2.1-pro-free"
+          FISH_VOICE_ID: "4353f2ba29614cadbcd76e94538bbfcc"
+          FISH_TTS_MODEL: "s3-pro-free"
         run: |
           test -n "$GEMINI_API_KEY" || (echo "ERROR: GEMINI_API_KEY secret missing" && exit 1)
           test -n "$FISH_API_KEY" || (echo "ERROR: FISH_API_KEY secret missing" && exit 1)
@@ -123,14 +123,14 @@ jobs:
             "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK_PATH"
           fi
 
-          cp "$APK_PATH" /tmp/release-out/TalkingHeros-Punjabi-v1.1.0-release.apk
-          cp "$AAB_PATH" /tmp/release-out/TalkingHeros-Punjabi-v1.1.0-playstore.aab
+          cp "$APK_PATH" /tmp/release-out/TalkingHeros-Punjabi-v1.2.0-release.apk
+          cp "$AAB_PATH" /tmp/release-out/TalkingHeros-Punjabi-v1.2.0-playstore.aab
           ls -lh /tmp/release-out/
 
       - name: Upload Release APK & AAB Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: talking-heros-punjabi-release-v1.1.0
+          name: talking-heros-punjabi-release-v1.2.0
           path: /tmp/release-out/
           retention-days: 30
 
@@ -138,19 +138,20 @@ jobs:
         if: steps.keystore.outputs.has_ks == 'true'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: "punjabi-v1.1.0-b${{ github.run_number }}"
-          name: "Talking Heros Punjabi v1.1.0 Duo (Build #${{ github.run_number }})"
+          tag_name: "punjabi-v1.2.0-b${{ github.run_number }}"
+          name: "Talking Heros Punjabi v1.2.0 Release (Build #${{ github.run_number }})"
           body: |
-            - Package: `com.x.talkingheros.punjabi` (`versionCode 2`, `versionName 1.1.0-duo` — installs cleanly over v1.0.0)
-            - Company: `X INC`
-            - New App Icon: **Comic Sticker Pop (#6)** adaptive icon + Play Store 512px
-            - Dual Heroes in One App (**2,294 WebP frames**): Switch anytime inside **Info / Settings** between:
-              - **Punjabi Hero** (82k-vert HD, relaxed pose, dark glossy sunglasses, burger hand-chomp, watermelon seed-spit, `Diljeet Dhillon` voice, `personas/punjabi.md`)
-              - **Modi (Chai Wala)** (23 clips, Modi parody voice, `personas/modi.md`)
-            - Controls: Round Mic Mode cycle button above Fart (`AI Mode → Mic Off → Copy Mode`)
+            - Package: `com.x.talkingheros.punjabi` (`versionCode 3`, `versionName 1.2.0`)
+            - Company: `X INC` (updated splash screen + all text)
+            - Punjabi AI Voice: upgraded to `s3-pro-free` + authentic Theth Punjabi persona + selectable native Punjabi voices (`Gurpreet`, `Vikram`, `Diljit`, `Diljeet Dhillon`)
+            - Modi persona updated cleanly (`personas/modi.md`)
+            - Tom-style LRU bitmap caching + background pre-warming in `HeroStageView`
+            - Anti-echo mic gating (`AudioRecord` paused during playback/SFX + hardware AEC + 850ms cooldown)
+            - Tom-style high-contrast DOB wheel picker (`TomYearPickerView`)
+            - AdMob currently configured with Google Test IDs (`AdConfig.java` / `strings.xml`) ready for production ID swap
           files: |
-            /tmp/release-out/TalkingHeros-Punjabi-v1.1.0-release.apk
-            /tmp/release-out/TalkingHeros-Punjabi-v1.1.0-playstore.aab
+            /tmp/release-out/TalkingHeros-Punjabi-v1.2.0-release.apk
+            /tmp/release-out/TalkingHeros-Punjabi-v1.2.0-playstore.aab
 
       - name: Clean temporary keystore file
         if: always()

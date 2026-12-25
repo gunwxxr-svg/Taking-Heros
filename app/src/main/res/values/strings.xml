@@ -17,7 +17,7 @@
     <string name="mic_mode_off">Mic Off</string>
     <string name="mic_mode_echo">Copy Mode</string>
     <string name="mic_thinking">Thinking…</string>
-    <string name="mic_speaking">Speaking · Tap Stop</string>
+    <string name="mic_speaking">Speaking · Stop</string>
     <string name="mic_disabled">Tap for Mic</string>
     <string name="mic_permission_rationale">Microphone permission lets your Punjabi Hero listen and reply with AI or repeat your voice in Copy Mode.</string>
     <string name="recording_started">Recording video…</string>
@@ -67,6 +67,9 @@
     <string name="character_switched_punjabi">Switched to Punjabi Hero!</string>
     <string name="character_switched_modi">Switched to Modi (Chai Wala)!</string>
     <string name="ai_voice_label">Punjabi AI Voice</string>
+    <string name="ai_voice_gurpreet">Gurpreet (Native PA)</string>
+    <string name="ai_voice_vikram">Vikram (Amritsari)</string>
+    <string name="ai_voice_diljit">Diljit (Energetic PA)</string>
     <string name="ai_voice_pa_fast">Punjabi (Fast)</string>
     <string name="ai_voice_diljeet">Diljeet Dhillon</string>
     <string name="ai_voice_jagdeep">Jagdeep (PA)</string>
@@ -81,7 +84,8 @@
 
     <!-- Age Gate (COPPA) -->
     <string name="age_gate_title">What year were you born?</string>
-    <string name="age_gate_subtitle">This helps us keep Talking Heros Punjabi safe &amp; fun for your age.</string>
+    <string name="age_gate_subtitle">Scroll the wheel below to pick your birth year.</string>
+    <string name="age_scroll_prompt">Scroll wheel to select birth year</string>
     <string name="age_preview_fmt">Birth Year: %1$d  •  Age %2$d</string>
     <string name="age_gate_continue">Continue</string>
     <string name="age_gate_ok">OK</string>

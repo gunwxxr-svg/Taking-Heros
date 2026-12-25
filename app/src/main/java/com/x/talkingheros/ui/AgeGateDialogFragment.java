@@ -6,7 +6,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
-import android.widget.NumberPicker;
+import android.widget.Button;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -22,7 +22,8 @@ import java.util.Calendar;
 
 /**
  * First-launch Age Gate screen modeled after original sharing_age_screening.xml / AgeGateDialog.
- * Records birth year cleanly, activates COPPA kid-safe mode under age 13, and triggers consent next.
+ * Uses high-contrast TomYearPickerView starting on "--", activates COPPA kid-safe mode under age 13,
+ * and triggers consent next.
  */
 public final class AgeGateDialogFragment extends DialogFragment {
 
@@ -50,16 +51,23 @@ public final class AgeGateDialogFragment extends DialogFragment {
         setCancelable(false);
 
         int maxYear = Calendar.getInstance().get(Calendar.YEAR);
-        NumberPicker np = v.findViewById(R.id.npBirthYear);
+        TomYearPickerView picker = v.findViewById(R.id.tomYearPicker);
         TextView tvPreview = v.findViewById(R.id.tvSelectedYearPreview);
-        np.setMinValue(1940);
-        np.setMaxValue(maxYear);
-        np.setWrapSelectorWheel(false);
-        int initialYear = Math.min(maxYear - 25, 1998);
-        np.setValue(initialYear);
-        tvPreview.setText(getString(R.string.age_preview_fmt, initialYear, Math.max(0, maxYear - initialYear)));
-        np.setOnValueChangedListener((picker, oldVal, newVal) ->
-                tvPreview.setText(getString(R.string.age_preview_fmt, newVal, Math.max(0, maxYear - newVal))));
+        Button btnOk = v.findViewById(R.id.btnAgeGateOk);
+
+        picker.setOnYearChangedListener(yearOrZero -> {
+            if (yearOrZero <= 0) {
+                tvPreview.setText(R.string.age_scroll_prompt);
+                btnOk.setEnabled(false);
+                btnOk.setAlpha(0.55f);
+                btnOk.setBackgroundResource(R.drawable.bg_btn_gray);
+            } else {
+                tvPreview.setText(getString(R.string.age_preview_fmt, yearOrZero, Math.max(0, maxYear - yearOrZero)));
+                btnOk.setEnabled(true);
+                btnOk.setAlpha(1f);
+                btnOk.setBackgroundResource(R.drawable.bg_btn_green);
+            }
+        });
 
         View inputGroup = v.findViewById(R.id.ageGateInputGroup);
         View kidGroup = v.findViewById(R.id.ageGateKidSafeGroup);
@@ -71,8 +79,10 @@ public final class AgeGateDialogFragment extends DialogFragment {
                         .setPositiveButton(R.string.close, null)
                         .show());
 
-        v.findViewById(R.id.btnAgeGateOk).setOnClickListener(view -> {
-            int chosenYear = np.getValue();
+        btnOk.setOnClickListener(view -> {
+            int chosenYear = picker.getSelectedYearOrZero();
+            if (chosenYear <= 0) return;
+
             GamePreferences prefs = new GamePreferences(requireContext());
             prefs.setBirthYear(chosenYear);
 

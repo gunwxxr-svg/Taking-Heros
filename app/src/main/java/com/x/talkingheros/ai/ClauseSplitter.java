@@ -10,10 +10,10 @@ public final class ClauseSplitter {
         void onClause(String clause);
     }
 
-    private static final int MIN_TERMINAL_CHARS = 3;
-    private static final int FIRST_CLAUSE_SOFT_LIMIT = 24;
-    private static final int NEXT_CLAUSE_SOFT_LIMIT = 58;
-    private static final int HARD_CLAUSE_LIMIT = 110;
+    private static final int MIN_TERMINAL_CHARS = 4;
+    private static final int FIRST_CLAUSE_SOFT_LIMIT = 48;
+    private static final int NEXT_CLAUSE_SOFT_LIMIT = 80;
+    private static final int HARD_CLAUSE_LIMIT = 135;
 
     private final Callback callback;
     private final StringBuilder buffer = new StringBuilder(160);
