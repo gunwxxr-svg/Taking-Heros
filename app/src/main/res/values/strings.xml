@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Talking Heros Punjabi</string>
+    <string name="app_name">Talking Heros</string>
     <string name="company_name">X INC</string>
-    <string name="tagline">AI Punjabi Hero (Entertainment)</string>
+    <string name="tagline">AI Comedy Heroes (Entertainment)</string>
     <string name="copyright_notice">© 2026 X INC. Entertainment Only.</string>
 
     <!-- Google Official AdMob Test App ID (Swap with real App ID from AdMob Console before release) -->
@@ -19,14 +19,14 @@
     <string name="mic_thinking">Thinking…</string>
     <string name="mic_speaking">Speaking · Stop</string>
     <string name="mic_disabled">Tap for Mic</string>
-    <string name="mic_permission_rationale">Microphone permission lets your Punjabi Hero listen and reply with AI or repeat your voice in Copy Mode.</string>
+    <string name="mic_permission_rationale">Microphone permission lets Talking Heros listen and reply with AI or repeat your voice in Copy Mode.</string>
     <string name="recording_started">Recording video…</string>
     <string name="recording_saved">Video Saved!</string>
     <string name="recording_failed">Could not record video on this device</string>
     <string name="no_videos_yet">No recorded videos yet.\nTap the orange camera button to record!</string>
     <string name="share_video_title">Share Talking Heros Video</string>
-    <string name="share_video_text">Check out my clip from Talking Heros Punjabi by X INC!</string>
-    <string name="share_app_text">Check out Talking Heros Punjabi — talk in AI Mode or Copy Mode, feed chillies &amp; burgers, and record hilarious 3D videos!</string>
+    <string name="share_video_text">Check out my clip from Talking Heros by X INC!</string>
+    <string name="share_app_text">Check out Talking Heros — talk in AI Mode or Copy Mode, feed chillies &amp; burgers, and record hilarious 3D videos!</string>
 
     <!-- Food Shop & Reward Ads -->
     <string name="out_of_food_title">OUT OF FOOD!</string>
@@ -59,7 +59,7 @@
     <string name="info_food_shop_btn">GET FREE FOOD</string>
     <string name="info_share_btn">SHARE GAME</string>
     <string name="info_privacy_title">Privacy &amp; Notice</string>
-    <string name="info_privacy">Talking Heros Punjabi by X INC is an entertainment AI character with 3 mic modes (AI Mode, Mic Off, Copy Mode). Voices are AI-generated strictly for fun.\n\nIn AI Mode, your spoken audio is sent over HTTPS to Google Gemini and Fish Audio solely to generate the live reply. Switch to Copy Mode anytime for 100% local on-device processing, or Mic Off to mute.\n\nIncludes SoundTouch Audio Processing Library licensed under GNU LGPL v2.1.</string>
+    <string name="info_privacy">Talking Heros by X INC is an entertainment AI character with 3 mic modes (AI Mode, Mic Off, Copy Mode). Voices are AI-generated strictly for fun.\n\nIn AI Mode, your spoken audio is sent over HTTPS to Google Gemini and Fish Audio solely to generate the live reply. Switch to Copy Mode anytime for 100% local on-device processing, or Mic Off to mute.\n\nIncludes SoundTouch Audio Processing Library licensed under GNU LGPL v2.1.</string>
     <string name="ai_mode_setting_label">AI Reply Mode</string>
     <string name="character_select_label">Active Character</string>
     <string name="character_punjabi">Punjabi Hero</string>
@@ -91,11 +91,11 @@
     <string name="age_gate_ok">OK</string>
     <string name="age_gate_privacy_link">Privacy Policy &amp; Terms</string>
     <string name="age_gate_kid_mode_title">Family Friendly Mode Enabled</string>
-    <string name="age_gate_kid_mode_msg">Welcome! Personalized ads and social sharing are turned off to keep Talking Heros Punjabi safe and kid-friendly for you.</string>
+    <string name="age_gate_kid_mode_msg">Welcome! Personalized ads and social sharing are turned off to keep Talking Heros safe and kid-friendly for you.</string>
 
     <!-- Consent & EULA -->
     <string name="consent_heading">DO YOU WANT TO GET THE\nBEST POSSIBLE EXPERIENCE?</string>
-    <string name="consent_explanation">Talking Heros Punjabi by X INC stays free thanks to ads and rewards. Tap YES to allow tailored video offers, or NO for family-safe generic ads. You can change this anytime.</string>
+    <string name="consent_explanation">Talking Heros by X INC stays free thanks to ads and rewards. Tap YES to allow tailored video offers, or NO for family-safe generic ads. You can change this anytime.</string>
     <string name="consent_manage_prefs">Manage Preferences</string>
     <string name="consent_prefs_title">PRIVACY PREFERENCES</string>
     <string name="consent_pref_personalized">Personalized Video Rewards &amp; Ads</string>
@@ -103,18 +103,18 @@
     <string name="consent_save_prefs">Save Preferences</string>
     <string name="consent_eula_link">Privacy Policy &amp; EULA</string>
     <string name="eula_title">End User License Agreement</string>
-    <string name="eula_body">Talking Heros Punjabi is provided by X INC strictly for entertainment.\n\n1. Entertainment Disclaimer: Character replies and voices are AI-generated strictly for fun.\n\n2. Voice Processing: In AI Mode, spoken audio is transmitted over HTTPS to Google Gemini and Fish Audio to generate live replies. Switch to Copy Mode for 100% local on-device processing or Mic Off to mute.\n\n3. Video Recordings: Clips stay stored locally on your device until you share or export them.\n\n4. Open Source: Includes SoundTouch Audio Library under GNU LGPL v2.1.</string>
+    <string name="eula_body">Talking Heros is provided by X INC strictly for entertainment.\n\n1. Entertainment Disclaimer: Character replies and voices are AI-generated strictly for fun.\n\n2. Voice Processing: In AI Mode, spoken audio is transmitted over HTTPS to Google Gemini and Fish Audio to generate live replies. Switch to Copy Mode for 100% local on-device processing or Mic Off to mute.\n\n3. Video Recordings: Clips stay stored locally on your device until you share or export them.\n\n4. Open Source: Includes SoundTouch Audio Library under GNU LGPL v2.1.</string>
     <string name="accept">Accept</string>
     <string name="yes">YES</string>
     <string name="no">NO</string>
 
     <!-- Rate This App -->
-    <string name="rate_dialog_title">How much do you like Talking Heros Punjabi?</string>
+    <string name="rate_dialog_title">How much do you like Talking Heros?</string>
     <string name="rate_thanks_title">Thanks!</string>
-    <string name="rate_thanks_msg">So glad you love Talking Heros Punjabi! Would you mind rating it on Google Play?</string>
+    <string name="rate_thanks_msg">So glad you love Talking Heros! Would you mind rating it on Google Play?</string>
     <string name="rate_now_cta">Rate It Now</string>
     <string name="rate_not_now_cta">Not now</string>
-    <string name="rate_feedback_hint">Tell us how we can make Talking Heros Punjabi even better!</string>
+    <string name="rate_feedback_hint">Tell us how we can make Talking Heros even better!</string>
     <string name="rate_feedback_thanks">Thanks for your feedback — X INC appreciates it!</string>
 
     <string name="close">Close</string>

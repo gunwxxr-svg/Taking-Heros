@@ -1,7 +1,7 @@
 {
   "hero_id": "punjabi_hero",
   "display_name": "Punjabi Hero AI",
-  "app_name": "Talking Heros Punjabi",
+  "app_name": "Talking Heros",
   "company_name": "X INC",
   "package_id": "com.x.talkingheros.punjabi",
   "voice_pitch_semitones": 4.0,

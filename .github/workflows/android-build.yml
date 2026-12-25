@@ -1,4 +1,4 @@
-name: Build & Sign Talking Heros Punjabi (64-bit APK + AAB)
+name: Build & Sign Talking Heros (64-bit APK + AAB)
 
 on:
   push:
@@ -112,7 +112,7 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging "$APK_PATH" | head -n 25
           "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging "$APK_PATH" | grep -q "name='com.x.talkingheros.punjabi'"
           "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging "$APK_PATH" | grep -q "targetSdkVersion:'35'"
-          "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging "$APK_PATH" | grep -q "application-label:'Talking Heros Punjabi'"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging "$APK_PATH" | grep -q "application-label:'Talking Heros'"
           if "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging "$APK_PATH" | grep -qiE "outfit7|talking tom"; then
             echo "ERROR: Old branding detected!"
             exit 1
@@ -123,14 +123,14 @@ jobs:
             "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK_PATH"
           fi
 
-          cp "$APK_PATH" /tmp/release-out/TalkingHeros-Punjabi-v1.2.0-release.apk
-          cp "$AAB_PATH" /tmp/release-out/TalkingHeros-Punjabi-v1.2.0-playstore.aab
+          cp "$APK_PATH" /tmp/release-out/TalkingHeros-v1.2.1-release.apk
+          cp "$AAB_PATH" /tmp/release-out/TalkingHeros-v1.2.1-playstore.aab
           ls -lh /tmp/release-out/
 
       - name: Upload Release APK & AAB Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: talking-heros-punjabi-release-v1.2.0
+          name: talking-heros-release-v1.2.1
           path: /tmp/release-out/
           retention-days: 30
 
@@ -138,20 +138,19 @@ jobs:
         if: steps.keystore.outputs.has_ks == 'true'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: "punjabi-v1.2.0-b${{ github.run_number }}"
-          name: "Talking Heros Punjabi v1.2.0 Release (Build #${{ github.run_number }})"
+          tag_name: "v1.2.1-b${{ github.run_number }}"
+          name: "Talking Heros v1.2.1 Release (Build #${{ github.run_number }})"
           body: |
-            - Package: `com.x.talkingheros.punjabi` (`versionCode 3`, `versionName 1.2.0`)
-            - Company: `X INC` (updated splash screen + all text)
-            - Punjabi AI Voice: upgraded to `s3-pro-free` + authentic Theth Punjabi persona + selectable native Punjabi voices (`Gurpreet`, `Vikram`, `Diljit`, `Diljeet Dhillon`)
-            - Modi persona updated cleanly (`personas/modi.md`)
+            - App Name: `Talking Heros` (`com.x.talkingheros.punjabi`, `versionCode 4`, `versionName 1.2.1`)
+            - Company: `X INC` (updated splash screen + full game branding)
+            - Dual Heroes: Punjabi Hero (`s3-pro-free` Theth Punjabi + `Gurpreet`/`Vikram`/`Diljit`/`Diljeet Dhillon`) & Modi
             - Tom-style LRU bitmap caching + background pre-warming in `HeroStageView`
             - Anti-echo mic gating (`AudioRecord` paused during playback/SFX + hardware AEC + 850ms cooldown)
             - Tom-style high-contrast DOB wheel picker (`TomYearPickerView`)
             - AdMob currently configured with Google Test IDs (`AdConfig.java` / `strings.xml`) ready for production ID swap
           files: |
-            /tmp/release-out/TalkingHeros-Punjabi-v1.2.0-release.apk
-            /tmp/release-out/TalkingHeros-Punjabi-v1.2.0-playstore.aab
+            /tmp/release-out/TalkingHeros-v1.2.1-release.apk
+            /tmp/release-out/TalkingHeros-v1.2.1-playstore.aab
 
       - name: Clean temporary keystore file
         if: always()

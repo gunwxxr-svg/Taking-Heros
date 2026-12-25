@@ -101,7 +101,7 @@ public final class FishTtsClient {
             conn.setUseCaches(false);
             conn.setRequestProperty("Authorization", "Bearer " + apiKey);
             conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
-            conn.setRequestProperty("User-Agent", "TalkingHerosPunjabi/1.2");
+            conn.setRequestProperty("User-Agent", "TalkingHeros/1.2.1");
             conn.setRequestProperty("model", model);
 
             JSONObject body = new JSONObject();
