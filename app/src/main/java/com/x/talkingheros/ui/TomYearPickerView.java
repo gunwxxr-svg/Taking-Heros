@@ -13,7 +13,7 @@ import android.view.MotionEvent;
 import android.view.VelocityTracker;
 import android.view.View;
 import android.view.ViewConfiguration;
-import android.widget.OverScroller;
+import android.widget.Scroller;
 
 import androidx.annotation.Nullable;
 
@@ -45,7 +45,7 @@ public final class TomYearPickerView extends View {
     private final Paint fadePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF bounds = new RectF();
 
-    private final OverScroller scroller;
+    private final Scroller scroller;
     private final int touchSlop;
     private final int minFlingVel;
     private final int maxFlingVel;
@@ -70,7 +70,7 @@ public final class TomYearPickerView extends View {
 
     public TomYearPickerView(Context context, @Nullable AttributeSet attrs) {
         super(context, attrs);
-        this.scroller = new OverScroller(context);
+        this.scroller = new Scroller(context);
         ViewConfiguration vc = ViewConfiguration.get(context);
         this.touchSlop = vc.getScaledTouchSlop();
         this.minFlingVel = vc.getScaledMinimumFlingVelocity();
