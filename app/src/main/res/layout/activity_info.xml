@@ -266,6 +266,15 @@
                     android:orientation="vertical">
 
                     <RadioButton
+                        android:id="@+id/rbVoiceArjan"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/ai_voice_arjan"
+                        android:textColor="@color/th_brown_ink"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <RadioButton
                         android:id="@+id/rbVoiceGurpreet"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"

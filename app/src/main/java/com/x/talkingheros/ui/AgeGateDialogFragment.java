@@ -46,9 +46,40 @@ public final class AgeGateDialogFragment extends DialogFragment {
         }
     }
 
+    private String selectedHero = com.x.talkingheros.ai.PersonaLoader.CHAR_PUNJABI;
+
     @Override
     public void onViewCreated(@NonNull View v, @Nullable Bundle savedInstanceState) {
         setCancelable(false);
+
+        GamePreferences prefs = new GamePreferences(requireContext());
+        selectedHero = prefs.getCharacterId();
+
+        View cardArjan = v.findViewById(R.id.cardHeroArjan);
+        View cardModi = v.findViewById(R.id.cardHeroModi);
+        Runnable syncHeroCards = () -> {
+            boolean isModi = com.x.talkingheros.ai.PersonaLoader.CHAR_MODI.equals(selectedHero);
+            cardArjan.setBackgroundResource(isModi ? R.drawable.bg_hero_card_unselected : R.drawable.bg_hero_card_selected);
+            cardModi.setBackgroundResource(isModi ? R.drawable.bg_hero_card_selected : R.drawable.bg_hero_card_unselected);
+        };
+        syncHeroCards.run();
+
+        cardArjan.setOnClickListener(view -> {
+            selectedHero = com.x.talkingheros.ai.PersonaLoader.CHAR_PUNJABI;
+            syncHeroCards.run();
+            prefs.setCharacterId(selectedHero);
+            if (getActivity() instanceof MainActivity) {
+                ((MainActivity) getActivity()).onOnboardingHeroPreviewChanged();
+            }
+        });
+        cardModi.setOnClickListener(view -> {
+            selectedHero = com.x.talkingheros.ai.PersonaLoader.CHAR_MODI;
+            syncHeroCards.run();
+            prefs.setCharacterId(selectedHero);
+            if (getActivity() instanceof MainActivity) {
+                ((MainActivity) getActivity()).onOnboardingHeroPreviewChanged();
+            }
+        });
 
         int maxYear = Calendar.getInstance().get(Calendar.YEAR);
         TomYearPickerView picker = v.findViewById(R.id.tomYearPicker);
@@ -83,8 +114,11 @@ public final class AgeGateDialogFragment extends DialogFragment {
             int chosenYear = picker.getSelectedYearOrZero();
             if (chosenYear <= 0) return;
 
-            GamePreferences prefs = new GamePreferences(requireContext());
             prefs.setBirthYear(chosenYear);
+            prefs.setCharacterId(selectedHero);
+            if (getActivity() instanceof MainActivity) {
+                ((MainActivity) getActivity()).onOnboardingHeroPreviewChanged();
+            }
 
             if (prefs.isUnderAge13()) {
                 prefs.saveConsentChoices(false, false);

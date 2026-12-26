@@ -16,6 +16,7 @@
         android:required="false" />
 
     <application
+        android:name=".TalkingHerosApp"
         android:allowBackup="true"
         android:hardwareAccelerated="true"
         android:icon="@mipmap/ic_launcher"
@@ -35,12 +36,90 @@
             android:configChanges="keyboard|keyboardHidden|orientation|screenLayout|uiMode|screenSize|smallestScreenSize"
             android:exported="true"
             android:launchMode="singleTask"
-            android:screenOrientation="portrait">
+            android:screenOrientation="portrait" />
+
+        <activity-alias
+            android:name=".MainAliasDefault"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:roundIcon="@mipmap/ic_launcher_round"
+            android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".MainAliasCrazy1"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_crazy_1"
+            android:roundIcon="@mipmap/ic_launcher_crazy_1_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".MainAliasCrazy2"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_crazy_2"
+            android:roundIcon="@mipmap/ic_launcher_crazy_2_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".MainAliasCrazy3"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_crazy_3"
+            android:roundIcon="@mipmap/ic_launcher_crazy_3_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".MainAliasCrazy4"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_crazy_4"
+            android:roundIcon="@mipmap/ic_launcher_crazy_4_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".MainAliasCrazy5"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_crazy_5"
+            android:roundIcon="@mipmap/ic_launcher_crazy_5_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <service
+            android:name=".game.ChargingIconJobService"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
 
         <activity
             android:name=".ui.VideoGalleryActivity"

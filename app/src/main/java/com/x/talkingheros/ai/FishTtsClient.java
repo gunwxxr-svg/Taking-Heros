@@ -27,6 +27,7 @@ public final class FishTtsClient {
     private static final String ENDPOINT = "https://api.fish.audio/v1/tts";
     public static final String MODEL_FREE = "s3-pro-free";
     public static final String MODEL_LEGACY_FREE = "s2.1-pro-free";
+    public static final String VOICE_ARJAN_DHILLON = "8ca3def343114226b8081439fad15496";
     public static final String VOICE_PUNJABI_GURPREET = "4353f2ba29614cadbcd76e94538bbfcc";
     public static final String VOICE_PUNJABI_VIKRAM = "25c2cfd3d6194a3aa34850dfde4b20b5";
     public static final String VOICE_PUNJABI_DILJIT = "be9729b30fe74e7ca3e96edf85cfe444";
@@ -69,7 +70,7 @@ public final class FishTtsClient {
 
         String ref = (voiceId != null && !voiceId.trim().isEmpty())
                 ? voiceId.trim()
-                : VOICE_PUNJABI_GURPREET;
+                : VOICE_ARJAN_DHILLON;
 
         try {
             return requestPcm(clean, ref, preferredModel, cancelled, consumer);

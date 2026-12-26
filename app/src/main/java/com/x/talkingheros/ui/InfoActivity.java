@@ -160,8 +160,10 @@ public final class InfoActivity extends AppCompatActivity {
             ((RadioButton) findViewById(R.id.rbVoiceDiljit)).setChecked(true);
         } else if (FishTtsClient.VOICE_DILJEET_DHILLON.equals(curVoice)) {
             ((RadioButton) findViewById(R.id.rbVoiceDhillon)).setChecked(true);
-        } else {
+        } else if (FishTtsClient.VOICE_PUNJABI_GURPREET.equals(curVoice)) {
             ((RadioButton) findViewById(R.id.rbVoiceGurpreet)).setChecked(true);
+        } else {
+            ((RadioButton) findViewById(R.id.rbVoiceArjan)).setChecked(true);
         }
 
         rgVoice.setOnCheckedChangeListener((group, checkedId) -> {
@@ -171,8 +173,10 @@ public final class InfoActivity extends AppCompatActivity {
                 prefs.setAiVoiceId(FishTtsClient.VOICE_PUNJABI_DILJIT);
             } else if (checkedId == R.id.rbVoiceDhillon) {
                 prefs.setAiVoiceId(FishTtsClient.VOICE_DILJEET_DHILLON);
-            } else {
+            } else if (checkedId == R.id.rbVoiceGurpreet) {
                 prefs.setAiVoiceId(FishTtsClient.VOICE_PUNJABI_GURPREET);
+            } else {
+                prefs.setAiVoiceId(FishTtsClient.VOICE_ARJAN_DHILLON);
             }
         });
     }

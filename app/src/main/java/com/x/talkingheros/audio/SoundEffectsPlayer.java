@@ -52,6 +52,12 @@ public final class SoundEffectsPlayer {
     public static final String STROKE_HAPPY = "strokeHappyLong_F-00";
     public static final String WATERMELON = "watermelon_F-02";
     public static final String YAWN = "yawn_F-01";
+    public static final String ARJAN_SCRATCH_ENK = "arjan_scratch_enk";
+    public static final String ARJAN_INTRO_MAI = "arjan_intro_mai";
+    public static final String ARJAN_PHONE_DILOG = "arjan_phone_dilog";
+    public static final String ARJAN_GWAGON_DILOG = "arjan_gwagon_dilog";
+    public static final String MODI_FULL_DILOG = "modi_full_dilog";
+    public static final String MODI_PRIVATE_TAP = "modi_private_tap";
 
     private static final String[] ALL_SOUNDS = {
             CAKE, CHILI, DUMPSTER_1, DUMPSTER_2,
@@ -61,7 +67,9 @@ public final class SoundEffectsPlayer {
             POKE_SLAP_1, POKE_SLAP_2, POKE_SLAP_3, POKE_SLAP_4, POKE_SLAP_5,
             POKE_STOMACH, POKE_TAIL_1, POKE_TAIL_2,
             SCRATCH_INTRO_1, SCRATCH_INTRO_2, SCRATCH_LOOP,
-            STROKE_HAPPY, WATERMELON, YAWN
+            STROKE_HAPPY, WATERMELON, YAWN,
+            ARJAN_SCRATCH_ENK, ARJAN_INTRO_MAI, ARJAN_PHONE_DILOG,
+            ARJAN_GWAGON_DILOG, MODI_FULL_DILOG, MODI_PRIVATE_TAP
     };
 
     private final SoundPool soundPool;
@@ -125,6 +133,11 @@ public final class SoundEffectsPlayer {
 
     public void release() {
         soundPool.release();
+    }
+
+    public static short[] loadSoundPcm(Context context, String name) {
+        if (context == null || name == null || name.isEmpty()) return null;
+        return loadWavPcm(context.getAssets(), "sounds/16000/" + name + ".wav");
     }
 
     private static short[] loadWavPcm(AssetManager am, String assetPath) {

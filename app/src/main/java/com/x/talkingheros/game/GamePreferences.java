@@ -108,6 +108,10 @@ public final class GamePreferences {
 
     private static final String KEY_MIC_MODE = "mic_mode_state";
     private static final String KEY_CHARACTER_ID = "active_character_id";
+    private static final String KEY_ARJAN_VOICE_V2_DONE = "arjan_voice_v2_migrated";
+    private static final String KEY_LAUNCHER_ICON_IDX = "launcher_icon_idx";
+    private static final String KEY_WAS_CHARGING = "was_charging_connected";
+    private static final String KEY_PENDING_ICON_IDX = "pending_launcher_icon_idx";
 
     public boolean isAiModeEnabled() {
         return getMicMode() == com.x.talkingheros.ai.AiVoiceEngine.MODE_AI;
@@ -137,9 +141,20 @@ public final class GamePreferences {
     }
 
     public String getPunjabiVoiceId() {
-        String saved = prefs.getString(KEY_AI_VOICE_ID, com.x.talkingheros.ai.FishTtsClient.VOICE_PUNJABI_GURPREET);
+        String saved = prefs.getString(KEY_AI_VOICE_ID, null);
+        if (!prefs.getBoolean(KEY_ARJAN_VOICE_V2_DONE, false)) {
+            if (saved == null || saved.trim().isEmpty()
+                    || com.x.talkingheros.ai.FishTtsClient.VOICE_PUNJABI_GURPREET.equals(saved.trim())) {
+                prefs.edit()
+                        .putString(KEY_AI_VOICE_ID, com.x.talkingheros.ai.FishTtsClient.VOICE_ARJAN_DHILLON)
+                        .putBoolean(KEY_ARJAN_VOICE_V2_DONE, true)
+                        .apply();
+                return com.x.talkingheros.ai.FishTtsClient.VOICE_ARJAN_DHILLON;
+            }
+            prefs.edit().putBoolean(KEY_ARJAN_VOICE_V2_DONE, true).apply();
+        }
         if (saved == null || saved.trim().isEmpty()) {
-            return com.x.talkingheros.ai.FishTtsClient.VOICE_PUNJABI_GURPREET;
+            return com.x.talkingheros.ai.FishTtsClient.VOICE_ARJAN_DHILLON;
         }
         return saved.trim();
     }
@@ -157,7 +172,10 @@ public final class GamePreferences {
 
     public void setAiVoiceId(String voiceId) {
         if (voiceId != null && !voiceId.trim().isEmpty()) {
-            prefs.edit().putString(KEY_AI_VOICE_ID, voiceId.trim()).apply();
+            prefs.edit()
+                    .putString(KEY_AI_VOICE_ID, voiceId.trim())
+                    .putBoolean(KEY_ARJAN_VOICE_V2_DONE, true)
+                    .apply();
         }
     }
 
@@ -172,5 +190,29 @@ public final class GamePreferences {
 
     public void setAiTtsModel(String model) {
         prefs.edit().putString(KEY_AI_TTS_MODEL, model).apply();
+    }
+
+    public int getLauncherIconIndex() {
+        return prefs.getInt(KEY_LAUNCHER_ICON_IDX, 0);
+    }
+
+    public void setLauncherIconIndex(int idx) {
+        prefs.edit().putInt(KEY_LAUNCHER_ICON_IDX, idx).apply();
+    }
+
+    public boolean wasChargingConnected() {
+        return prefs.getBoolean(KEY_WAS_CHARGING, false);
+    }
+
+    public void setWasChargingConnected(boolean charging) {
+        prefs.edit().putBoolean(KEY_WAS_CHARGING, charging).apply();
+    }
+
+    public int getPendingLauncherIconIndex() {
+        return prefs.getInt(KEY_PENDING_ICON_IDX, -1);
+    }
+
+    public void setPendingLauncherIconIndex(int idx) {
+        prefs.edit().putInt(KEY_PENDING_ICON_IDX, idx).apply();
     }
 }

@@ -36,6 +36,7 @@ import com.x.talkingheros.engine.HeroStageView;
 import com.x.talkingheros.engine.OverlayEffectsView;
 import com.x.talkingheros.game.FoodManager;
 import com.x.talkingheros.game.GamePreferences;
+import com.x.talkingheros.game.LauncherIconRotator;
 import com.x.talkingheros.recorder.ScreenVideoRecorder;
 import com.x.talkingheros.ui.AgeGateDialogFragment;
 import com.x.talkingheros.ui.ConsentDialogFragment;
@@ -51,7 +52,7 @@ import java.util.Random;
 
 /**
  * Talking Heros (com.x.talkingheros.punjabi) by X INC.
- * Dual 3D Heroes (Punjabi Hero + Modi), 64-bit SoundTouch voice repeater, Streaming AI Voice,
+ * Dual 3D Heroes (Arjan Dhillon + Modi), 64-bit SoundTouch voice repeater, Streaming AI Voice,
  * 23 actions (1,147 frames each), food economy, AdMob App Open / Banner / Rewarded / Interstitial,
  * age gate + privacy consent + 5-star rate prompts, and MP4 recording/sharing.
  */
@@ -105,6 +106,8 @@ public final class MainActivity extends AppCompatActivity {
     private boolean userHasInteracted = false;
     private long lastInteractionMs = System.currentTimeMillis();
     private long recordStartMs = 0L;
+    private String currentAppliedCharacter = PersonaLoader.CHAR_PUNJABI;
+    private boolean pendingIntroGreeting = false;
 
     private final ActivityResultLauncher<Intent> infoLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -196,9 +199,15 @@ public final class MainActivity extends AppCompatActivity {
                         voiceEngine.setSuppressed(false);
                     }
                     updateMicBadge();
+                    if (pendingIntroGreeting) {
+                        pendingIntroGreeting = false;
+                        triggerArjanIntroIfSelected();
+                    }
                 });
             }
         });
+
+        currentAppliedCharacter = prefs.getCharacterId();
 
         // Preload App Open & Ad Units during splash when privacy onboarding is already completed
         if (prefs.hasCompletedAgeGate() && (prefs.hasCompletedConsent() || prefs.isUnderAge13())) {
@@ -434,6 +443,28 @@ public final class MainActivity extends AppCompatActivity {
         uiHandler.post(this::runPostSplashOnboarding);
     }
 
+    public void onOnboardingHeroPreviewChanged() {
+        String activeChar = prefs.getCharacterId();
+        currentAppliedCharacter = activeChar;
+        if (stageView != null) {
+            stageView.setCharacter(activeChar);
+        }
+        if (voiceEngine != null) {
+            voiceEngine.setCharacterProfile(activeChar, prefs.getVoiceIdForCharacter(activeChar));
+        }
+    }
+
+    private void triggerArjanIntroIfSelected() {
+        if (isFinishing() || !onboardingDone || hasBlockingDialogOpen()) return;
+        if (adManager != null && adManager.isShowingFullScreenAd()) {
+            pendingIntroGreeting = true;
+            return;
+        }
+        if (PersonaLoader.CHAR_PUNJABI.equals(prefs.getCharacterId()) && voiceEngine != null) {
+            voiceEngine.playClipImmediate(SoundEffectsPlayer.ARJAN_INTRO_MAI);
+        }
+    }
+
     private void onOnboardingCompleted() {
         if (onboardingDone || isFinishing()) return;
         onboardingDone = true;
@@ -445,7 +476,9 @@ public final class MainActivity extends AppCompatActivity {
         adManager.attachBanner(this, bannerAdContainer);
         bannerAdContainer.post(() -> ViewCompat.requestApplyInsets(findViewById(R.id.rootContainer)));
         refreshRewardHandVisibility();
+        LauncherIconRotator.syncAndSchedule(this);
 
+        boolean hadMic = hasMicPermission();
         ensureMicPermission();
 
         boolean showingRate = false;
@@ -456,8 +489,10 @@ public final class MainActivity extends AppCompatActivity {
             }
         }
 
+        boolean adOpenedNow = false;
         if (!showingRate) {
-            if (!tryShowLaunchAppOpen()) {
+            adOpenedNow = tryShowLaunchAppOpen();
+            if (!adOpenedNow) {
                 adManager.setOneShotAppOpenLoadedListener(() -> uiHandler.post(() -> {
                     if (!isFinishing() && !userHasInteracted && !hasBlockingDialogOpen()
                             && (videoRecorder == null || !videoRecorder.isRecording())
@@ -465,6 +500,14 @@ public final class MainActivity extends AppCompatActivity {
                         adManager.maybeShowAppOpen(MainActivity.this);
                     }
                 }));
+            }
+        }
+
+        if (PersonaLoader.CHAR_PUNJABI.equals(prefs.getCharacterId())) {
+            if (!hadMic || adOpenedNow || showingRate) {
+                pendingIntroGreeting = true;
+            } else {
+                uiHandler.postDelayed(this::triggerArjanIntroIfSelected, 320L);
             }
         }
     }
@@ -545,6 +588,11 @@ public final class MainActivity extends AppCompatActivity {
 
     private void applyUserSettings() {
         String activeChar = prefs.getCharacterId();
+        boolean switchedToArjan = onboardingDone
+                && PersonaLoader.CHAR_PUNJABI.equals(activeChar)
+                && !activeChar.equals(currentAppliedCharacter);
+        currentAppliedCharacter = activeChar;
+
         if (sfxPlayer != null) {
             sfxPlayer.setSfxEnabled(prefs.isSfxEnabled());
         }
@@ -560,6 +608,10 @@ public final class MainActivity extends AppCompatActivity {
         updateMicModeButton();
         updateMicBadge();
         refreshRewardHandVisibility();
+
+        if (switchedToArjan && voiceEngine != null && !hasBlockingDialogOpen()) {
+            uiHandler.postDelayed(this::triggerArjanIntroIfSelected, 280L);
+        }
     }
 
     private void updateMicModeButton() {
@@ -818,9 +870,14 @@ public final class MainActivity extends AppCompatActivity {
                 sfxEndMs = durMs;
                 break;
             case POKE_TAIL:
-                tailAlternate = !tailAlternate;
-                sfxEndMs = Math.max(sfxEndMs, playSfxDelayed(
-                        tailAlternate ? SoundEffectsPlayer.POKE_TAIL_1 : SoundEffectsPlayer.POKE_TAIL_2, 300L));
+                if (PersonaLoader.CHAR_MODI.equals(prefs.getCharacterId())) {
+                    sfxEndMs = Math.max(sfxEndMs, playSfxDelayed(SoundEffectsPlayer.MODI_PRIVATE_TAP, 100L));
+                    durMs = Math.max(durMs, sfxEndMs);
+                } else {
+                    tailAlternate = !tailAlternate;
+                    sfxEndMs = Math.max(sfxEndMs, playSfxDelayed(
+                            tailAlternate ? SoundEffectsPlayer.POKE_TAIL_1 : SoundEffectsPlayer.POKE_TAIL_2, 300L));
+                }
                 break;
             case STROKE:
                 durMs = Math.max(durMs, sfxPlayer.play(SoundEffectsPlayer.STROKE_HAPPY));
@@ -836,6 +893,9 @@ public final class MainActivity extends AppCompatActivity {
                 sfxEndMs = Math.max(sfxEndMs, playSfxDelayed(
                         random.nextBoolean() ? SoundEffectsPlayer.SCRATCH_INTRO_1 : SoundEffectsPlayer.SCRATCH_INTRO_2, 200L));
                 sfxEndMs = Math.max(sfxEndMs, playSfxDelayed(SoundEffectsPlayer.SCRATCH_LOOP, 1100L));
+                if (!PersonaLoader.CHAR_MODI.equals(prefs.getCharacterId())) {
+                    sfxEndMs = Math.max(sfxEndMs, playSfxDelayed(SoundEffectsPlayer.ARJAN_SCRATCH_ENK, 260L));
+                }
                 overlayView.triggerScratch(durMs);
                 break;
             case CHILLI:
@@ -951,12 +1011,19 @@ public final class MainActivity extends AppCompatActivity {
             } else {
                 Toast.makeText(this, R.string.mic_permission_rationale, Toast.LENGTH_LONG).show();
             }
+            if (pendingIntroGreeting) {
+                pendingIntroGreeting = false;
+                uiHandler.postDelayed(this::triggerArjanIntroIfSelected, 280L);
+            }
         }
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        LauncherIconRotator.setForegroundActive(true);
+        LauncherIconRotator.syncAndSchedule(this);
+
         long awayMs = (backgroundedAtMs > 0L) ? (SystemClock.uptimeMillis() - backgroundedAtMs) : 0L;
         backgroundedAtMs = 0L;
         boolean returningFromInternal = subActivityOpen;
@@ -998,11 +1065,13 @@ public final class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onStop() {
+        LauncherIconRotator.setForegroundActive(false);
         if (!subActivityOpen
                 && (adManager == null || !adManager.isShowingFullScreenAd())
                 && !isChangingConfigurations()) {
             backgroundedAtMs = SystemClock.uptimeMillis();
         }
+        LauncherIconRotator.applyPendingWhenBackgrounded(this);
         super.onStop();
     }
 

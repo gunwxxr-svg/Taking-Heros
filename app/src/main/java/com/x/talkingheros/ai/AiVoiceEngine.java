@@ -16,6 +16,7 @@ import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import android.util.Log;
 
+import com.x.talkingheros.audio.SoundEffectsPlayer;
 import com.x.talkingheros.audio.SoundTouchNative;
 
 import java.io.ByteArrayOutputStream;
@@ -83,14 +84,16 @@ public final class AiVoiceEngine {
     public static final int MODE_ECHO = 2;
 
     private volatile boolean running = false;
+    private volatile boolean released = false;
     private volatile boolean suppressed = false;
     private volatile long muteUntilUptimeMs = 0L;
     private volatile boolean processingActive = false;
     private volatile boolean playbackActive = false;
     private volatile int micMode = MODE_AI;
     private volatile String activeCharacter = PersonaLoader.CHAR_PUNJABI;
-    private volatile String fishVoiceId = FishTtsClient.VOICE_PUNJABI_GURPREET;
+    private volatile String fishVoiceId = FishTtsClient.VOICE_ARJAN_DHILLON;
     private volatile String fishModel = FishTtsClient.MODEL_FREE;
+    private final AtomicInteger arjanDialogCursor = new AtomicInteger(0);
 
     private volatile AtomicBoolean activeTurnCancel = new AtomicBoolean(false);
     private final AtomicInteger utteranceCounter = new AtomicInteger(1);
@@ -273,6 +276,7 @@ public final class AiVoiceEngine {
     }
 
     public void release() {
+        released = true;
         stop();
         ttsPool.shutdownNow();
         soundTouch.close();
@@ -500,6 +504,54 @@ public final class AiVoiceEngine {
         }
     }
 
+    public void playClipImmediate(final String soundName) {
+        if (soundName == null || soundName.isEmpty()) return;
+        cancelCurrentTurn();
+        final AtomicBoolean cancelled = new AtomicBoolean(false);
+        activeTurnCancel = cancelled;
+        processingActive = true;
+        new Thread(() -> {
+            final BlockingQueue<TtsJob> jobQueue = new LinkedBlockingQueue<>();
+            final AtomicBoolean fallbackNotified = new AtomicBoolean(false);
+            final AtomicBoolean didTalk = new AtomicBoolean(false);
+            try {
+                if (enqueueBundledWavJob(jobQueue, soundName, cancelled, false)) {
+                    jobQueue.offer(new TtsJob("", true));
+                    playJobStreamLoop(jobQueue, cancelled, fallbackNotified, didTalk, false);
+                }
+            } finally {
+                processingActive = false;
+                if (!didTalk.get()) {
+                    listener.onListeningCancelled();
+                }
+            }
+        }, "ClipGreetingPlayer").start();
+    }
+
+    private boolean enqueueBundledWavJob(
+            BlockingQueue<TtsJob> jobQueue,
+            String soundName,
+            AtomicBoolean cancelled,
+            boolean trailingPause
+    ) {
+        if (cancelled.get()) return false;
+        short[] pcm = SoundEffectsPlayer.loadSoundPcm(appContext, soundName);
+        if (pcm == null || pcm.length == 0) return false;
+        TtsJob job = new TtsJob("", false);
+        jobQueue.offer(job);
+        int sliceLen = 2048;
+        for (int off = 0; off < pcm.length && !cancelled.get(); off += sliceLen) {
+            int n = Math.min(sliceLen, pcm.length - off);
+            short[] chunk = Arrays.copyOfRange(pcm, off, off + n);
+            job.offerPcm(chunk, n, cancelled);
+        }
+        if (trailingPause && !cancelled.get()) {
+            job.offerPcm(new short[3520], 3520, cancelled); // ~220ms pause between back-to-back clips
+        }
+        job.finish(true);
+        return true;
+    }
+
     private void runAiTurn(short[] pcmUtterance) {
         final AtomicBoolean cancelled = new AtomicBoolean(false);
         activeTurnCancel = cancelled;
@@ -511,40 +563,115 @@ public final class AiVoiceEngine {
         final TtsJob endSentinel = new TtsJob("", true);
         final FishTtsClient ttsClient = new FishTtsClient(fishApiKey, fishModel);
         final String voiceSnapshot = fishVoiceId;
+        final String charSnapshot = activeCharacter;
         final AtomicBoolean fallbackNotified = new AtomicBoolean(false);
         final AtomicBoolean didTalk = new AtomicBoolean(false);
 
         Thread playerThread = new Thread(
-                () -> playJobStreamLoop(jobQueue, cancelled, fallbackNotified, didTalk),
+                () -> playJobStreamLoop(jobQueue, cancelled, fallbackNotified, didTalk, true),
                 "AiStreamPlayer"
         );
         playerThread.start();
 
         try {
             final boolean[] emittedFlag = {false};
-            String fullReply = geminiClient.streamReplyFromWav(wavBytes, cancelled, clause -> {
-                if (cancelled.get() || !running) return;
-                emittedFlag[0] = true;
-                TtsJob job = new TtsJob(clause, false);
-                jobQueue.offer(job);
-                ttsPool.execute(() -> {
-                    if (cancelled.get() || !running) {
-                        job.finish(false);
-                        return;
+            final AtomicInteger remainingAiDialogues = new AtomicInteger(-1); // -1 = unlimited normal chat
+
+            String fullReply = geminiClient.streamReplyFromWav(wavBytes, cancelled, new GeminiStreamClient.StreamListener() {
+                @Override
+                public boolean onDirective(String directive, int count) {
+                    if (cancelled.get() || !running) return false;
+                    if ("WHO".equals(directive) && !PersonaLoader.CHAR_MODI.equals(charSnapshot)) {
+                        if (enqueueBundledWavJob(jobQueue, SoundEffectsPlayer.ARJAN_INTRO_MAI, cancelled, false)) {
+                            emittedFlag[0] = true;
+                            remainingAiDialogues.set(0);
+                            return false;
+                        }
+                        return true;
                     }
-                    try {
-                        int count = ttsClient.synthesizeStream(
-                                job.text,
-                                voiceSnapshot,
-                                cancelled,
-                                (samples, len) -> job.offerPcm(samples, len, cancelled)
-                        );
-                        job.finish(count > 0);
-                    } catch (IOException e) {
-                        Log.w(TAG, "Fish TTS clause failed: " + e.getMessage());
-                        job.finish(false);
+                    if ("GWAGON".equals(directive) && !PersonaLoader.CHAR_MODI.equals(charSnapshot)) {
+                        if (enqueueBundledWavJob(jobQueue, SoundEffectsPlayer.ARJAN_GWAGON_DILOG, cancelled, false)) {
+                            emittedFlag[0] = true;
+                            remainingAiDialogues.set(0);
+                            return false;
+                        }
+                        return true;
                     }
-                });
+                    if ("DIALOG".equals(directive)) {
+                        int n = Math.max(1, Math.min(5, count));
+                        int playedMp3 = 0;
+                        if (PersonaLoader.CHAR_MODI.equals(charSnapshot)) {
+                            if (enqueueBundledWavJob(jobQueue, SoundEffectsPlayer.MODI_FULL_DILOG, cancelled, n > 1)) {
+                                playedMp3 = 1;
+                                emittedFlag[0] = true;
+                            }
+                        } else {
+                            if (n == 1) {
+                                int step = arjanDialogCursor.getAndIncrement() % 3;
+                                if (step == 0) {
+                                    if (enqueueBundledWavJob(jobQueue, SoundEffectsPlayer.ARJAN_PHONE_DILOG, cancelled, false)) {
+                                        playedMp3 = 1;
+                                        emittedFlag[0] = true;
+                                    }
+                                } else if (step == 1) {
+                                    if (enqueueBundledWavJob(jobQueue, SoundEffectsPlayer.ARJAN_GWAGON_DILOG, cancelled, false)) {
+                                        playedMp3 = 1;
+                                        emittedFlag[0] = true;
+                                    }
+                                }
+                                // step == 2 -> let AI generate a fresh dialogue in Arjan's voice!
+                            } else {
+                                if (enqueueBundledWavJob(jobQueue, SoundEffectsPlayer.ARJAN_PHONE_DILOG, cancelled, true)) {
+                                    playedMp3++;
+                                    emittedFlag[0] = true;
+                                }
+                                if (playedMp3 < n && enqueueBundledWavJob(jobQueue, SoundEffectsPlayer.ARJAN_GWAGON_DILOG, cancelled, n > 2)) {
+                                    playedMp3++;
+                                    emittedFlag[0] = true;
+                                }
+                            }
+                        }
+                        int needAi = Math.max(0, n - playedMp3);
+                        remainingAiDialogues.set(needAi);
+                        return needAi > 0;
+                    }
+                    return true;
+                }
+
+                @Override
+                public void onClause(String clause) {
+                    if (cancelled.get() || !running) return;
+                    int budget = remainingAiDialogues.get();
+                    if (budget == 0) return;
+                    if (budget > 0) {
+                        String trimmed = clause != null ? clause.trim() : "";
+                        char last = trimmed.isEmpty() ? '\0' : trimmed.charAt(trimmed.length() - 1);
+                        if (last == '।' || last == '!' || last == '?' || last == '.') {
+                            remainingAiDialogues.decrementAndGet();
+                        }
+                    }
+                    emittedFlag[0] = true;
+                    TtsJob job = new TtsJob(clause, false);
+                    jobQueue.offer(job);
+                    ttsPool.execute(() -> {
+                        if (cancelled.get() || !running) {
+                            job.finish(false);
+                            return;
+                        }
+                        try {
+                            int count = ttsClient.synthesizeStream(
+                                    job.text,
+                                    voiceSnapshot,
+                                    cancelled,
+                                    (samples, len) -> job.offerPcm(samples, len, cancelled)
+                            );
+                            job.finish(count > 0);
+                        } catch (IOException e) {
+                            Log.w(TAG, "Fish TTS clause failed: " + e.getMessage());
+                            job.finish(false);
+                        }
+                    });
+                }
             });
             if (!emittedFlag[0] && !fullReply.isEmpty() && !cancelled.get()) {
                 listener.onAiStatusNotice("AI reply received empty speech text.");
@@ -572,7 +699,8 @@ public final class AiVoiceEngine {
             BlockingQueue<TtsJob> jobQueue,
             AtomicBoolean cancelled,
             AtomicBoolean fallbackNotified,
-            AtomicBoolean didTalk
+            AtomicBoolean didTalk,
+            boolean requireRunning
     ) {
         AudioTrack track = null;
         boolean talkingStarted = false;
@@ -580,12 +708,12 @@ public final class AiVoiceEngine {
         int sliceFill = 0;
 
         try {
-            while (running && !cancelled.get()) {
+            while ((requireRunning ? running : !released) && !cancelled.get()) {
                 TtsJob job = jobQueue.take();
                 if (job.isEndSentinel) break;
 
                 boolean playedFromFish = false;
-                while (running && !cancelled.get()) {
+                while ((requireRunning ? running : !released) && !cancelled.get()) {
                     short[] chunk = job.pcmQueue.poll(120, TimeUnit.MILLISECONDS);
                     if (chunk == null) continue;
                     if (chunk == PCM_EOF) break;
@@ -603,7 +731,7 @@ public final class AiVoiceEngine {
                     playedFromFish = true;
 
                     int pos = 0;
-                    while (pos < chunk.length && running && !cancelled.get()) {
+                    while (pos < chunk.length && (requireRunning ? running : !released) && !cancelled.get()) {
                         int need = PLAY_SLICE_SAMPLES - sliceFill;
                         int take = Math.min(need, chunk.length - pos);
                         System.arraycopy(chunk, pos, sliceBuf, sliceFill, take);
@@ -618,7 +746,7 @@ public final class AiVoiceEngine {
                 }
 
                 // If Fish returned zero audio for this clause, speak via Android Hindi TTS fallback
-                if (!playedFromFish && job.failed.get() && running && !cancelled.get()) {
+                if (!playedFromFish && job.failed.get() && (requireRunning ? running : !released) && !cancelled.get()) {
                     if (fallbackNotified.compareAndSet(false, true)) {
                         listener.onAiStatusNotice("Voice server busy — using phone voice fallback.");
                     }
@@ -636,10 +764,10 @@ public final class AiVoiceEngine {
                 }
             }
 
-            if (sliceFill > 0 && track != null && running && !cancelled.get()) {
+            if (sliceFill > 0 && track != null && (requireRunning ? running : !released) && !cancelled.get()) {
                 writeSlice(track, sliceBuf, sliceFill);
             }
-            if (track != null && running && !cancelled.get()) {
+            if (track != null && (requireRunning ? running : !released) && !cancelled.get()) {
                 writeTrailingSilence(track);
             }
             if (talkingStarted) {
@@ -652,7 +780,7 @@ public final class AiVoiceEngine {
         } finally {
             if (track != null) {
                 try {
-                    if (cancelled.get() || !running) {
+                    if (cancelled.get() || !(requireRunning ? running : !released)) {
                         track.pause();
                         track.flush();
                     }

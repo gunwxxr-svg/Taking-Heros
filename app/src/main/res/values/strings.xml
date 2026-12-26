@@ -62,11 +62,12 @@
     <string name="info_privacy">Talking Heros by X INC is an entertainment AI character with 3 mic modes (AI Mode, Mic Off, Copy Mode). Voices are AI-generated strictly for fun.\n\nIn AI Mode, your spoken audio is sent over HTTPS to Google Gemini and Fish Audio solely to generate the live reply. Switch to Copy Mode anytime for 100% local on-device processing, or Mic Off to mute.\n\nIncludes SoundTouch Audio Processing Library licensed under GNU LGPL v2.1.</string>
     <string name="ai_mode_setting_label">AI Reply Mode</string>
     <string name="character_select_label">Active Character</string>
-    <string name="character_punjabi">Punjabi Hero</string>
+    <string name="character_punjabi">Arjan Dhillon</string>
     <string name="character_modi">Modi (Chai Wala)</string>
-    <string name="character_switched_punjabi">Switched to Punjabi Hero!</string>
+    <string name="character_switched_punjabi">Switched to Arjan Dhillon!</string>
     <string name="character_switched_modi">Switched to Modi (Chai Wala)!</string>
-    <string name="ai_voice_label">Punjabi AI Voice</string>
+    <string name="ai_voice_label">Arjan Dhillon AI Voice</string>
+    <string name="ai_voice_arjan">Arjan Dhillon (Official Style)</string>
     <string name="ai_voice_gurpreet">Gurpreet (Native PA)</string>
     <string name="ai_voice_vikram">Vikram (Amritsari)</string>
     <string name="ai_voice_diljit">Diljit (Energetic PA)</string>
@@ -85,6 +86,7 @@
     <!-- Age Gate (COPPA) -->
     <string name="age_gate_title">What year were you born?</string>
     <string name="age_gate_subtitle">Scroll the wheel below to pick your birth year.</string>
+    <string name="age_gate_choose_hero">Choose Your Hero</string>
     <string name="age_scroll_prompt">Scroll wheel to select birth year</string>
     <string name="age_preview_fmt">Birth Year: %1$d  •  Age %2$d</string>
     <string name="age_gate_continue">Continue</string>

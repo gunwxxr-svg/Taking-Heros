@@ -83,7 +83,7 @@ jobs:
           TH_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           FISH_API_KEY: ${{ secrets.FISH_API_KEY }}
-          FISH_VOICE_ID: "4353f2ba29614cadbcd76e94538bbfcc"
+          FISH_VOICE_ID: "8ca3def343114226b8081439fad15496"
           FISH_TTS_MODEL: "s3-pro-free"
         run: |
           test -n "$GEMINI_API_KEY" || (echo "ERROR: GEMINI_API_KEY secret missing" && exit 1)
